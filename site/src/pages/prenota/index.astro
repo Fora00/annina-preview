@@ -1,0 +1,115 @@
+---
+import Container from "@factory/design-system/components/Container.astro";
+import Section from "@factory/design-system/components/Section.astro";
+import Stack from "@factory/design-system/components/Stack.astro";
+import Heading from "@factory/design-system/components/Heading.astro";
+import Button from "@factory/design-system/components/Button.astro";
+
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import FormField from "../../components/FormField.astro";
+import { contact, forms } from "../../contact.ts";
+import { i18n } from "../../i18n/dictionaries.ts";
+import { url } from "../../lib/path.ts";
+import { COMMON_BREEDS } from "../../lib/breeds.ts";
+
+const t = i18n.useTranslations("it");
+---
+
+<BaseLayout title={t("book.title")} description={t("book.lead")}>
+  <main id="main">
+    <Section space="md">
+      <Container width="reading">
+        <Stack gap="md">
+          <Heading level={1}>{t("book.title")}</Heading>
+          <p class="text-ink-muted text-pretty">{t("book.lead")}</p>
+
+          <!-- Same trick as #errore: the server sends us here with #orario when the chosen
+               time was taken between the calendar loading and the form being sent. -->
+          <p id="orario" role="alert" class="hidden rounded-lg border border-accent bg-accent-muted p-4 font-semibold text-ink target:block">
+            {t("book.slotTaken")}
+          </p>
+
+          <!-- Shown only when the server sent us back here with #errore (CSS :target,
+               no JavaScript). `role=alert` + the anchor scroll put it in front of the visitor. -->
+          <p id="errore" role="alert" class="hidden rounded-lg border border-accent bg-accent-muted p-4 font-semibold text-ink target:block">
+            {t("form.error")}
+          </p>
+
+          <!-- Plain POST, zero JS: the edge function stores the request and
+               answers with a redirect to /grazie/. -->
+          <form method="post" action={forms.request} class="grid gap-5">
+            <FormField id="nome" label={t("book.name")} required autocomplete="name" maxlength={120} />
+            <FormField id="telefono" label={t("book.phone")} type="tel" required autocomplete="tel" maxlength={40} />
+            <FormField id="email" label={t("book.email")} hint={t("book.emailHint")} type="email" required autocomplete="email" maxlength={160} />
+            <FormField id="cane" label={t("book.dog")} required maxlength={120} />
+            <!-- With JavaScript this becomes Annina's own list of breeds (each with the time she
+                 decided) and this box is only for "other breed". Without it, a visitor just types. -->
+            <div id="razza-field">
+              <FormField id="razza" label={t("book.breed")} maxlength={120} list="razze-comuni" />
+            </div>
+            <datalist id="razze-comuni">{COMMON_BREEDS.map((name) => <option value={name} />)}</datalist>
+            <input type="hidden" name="razza_id" value="" />
+
+            <!-- "Remember my details on this device": opt-in, filled in by the script, absent without it. -->
+            <div id="remember-prenota" data-i18n={JSON.stringify({ label: t("remember.label"), note: t("remember.note"), forget: t("remember.forget"), forgotten: t("remember.forgotten") })}></div>
+            <FormField id="servizio" label={t("book.service")} maxlength={120} />
+            <!-- The calendar needs JS and the endpoint; until it has loaded (or if it never
+                 does) it stays hidden and the text box below is the way to say when. -->
+            <div
+              id="booking-calendar"
+              hidden
+              data-endpoint={forms.availability}
+              data-i18n={JSON.stringify({
+                prev: t("book.calendar.prev"), next: t("book.calendar.next"),
+                pickDay: t("book.calendar.pickDay"), pickTime: t("book.calendar.pickTime"),
+                slotOne: t("book.calendar.slotOne"), slotMany: t("book.calendar.slotMany"),
+                unavailable: t("book.calendar.unavailable"), chosen: t("book.calendar.chosen"),
+                pickError: t("book.calendar.pickError"), none: t("book.calendar.none"),
+                duration: t("book.calendar.duration"), noDays: t("book.calendar.noDays"), slotGone: t("book.calendar.slotGone"),
+                breedLabel: t("book.calendar.breedLabel"), breedPlaceholder: t("book.calendar.breedPlaceholder"), breedOther: t("book.calendar.breedOther"),
+                hourShort: t("book.calendar.hourShort"), minuteShort: t("book.calendar.minuteShort"),
+              })}
+              class="grid gap-3 rounded-lg border border-line bg-surface-muted p-4"
+            >
+            </div>
+            <input type="hidden" name="slot" value="" />
+            <div id="giorni-field">
+              <FormField id="giorni" label={t("book.days")} multiline maxlength={600} />
+            </div>
+            <FormField id="messaggio" label={t("book.message")} multiline maxlength={1500} />
+
+            <!-- Honeypot: humans never see it; a bot that fills it is dropped. -->
+            <div class="sr-only" aria-hidden="true">
+              <label>Non compilare <input type="text" name="website" tabindex="-1" autocomplete="off" /></label>
+            </div>
+
+            <Stack direction="row" gap="sm" align="center" wrap>
+              <Button type="submit" size="lg">{t("book.submit")}</Button>
+              <Button href={contact.whatsapp} external variant="secondary" size="lg">{t("contact.whatsapp")}</Button>
+            </Stack>
+            <p class="text-sm text-ink-muted">{t("book.privacy")} {t("book.fallback")}</p>
+          </form>
+
+          <p class="text-ink-muted text-pretty">
+            {t("book.firstTime")} <a href={url("/scheda/")} class="font-semibold text-accent underline underline-offset-4">{t("book.firstTimeLink")}</a>
+          </p>
+        </Stack>
+      </Container>
+    </Section>
+  </main>
+</BaseLayout>
+
+<script>
+  // Scripts on the public site only ENHANCE this form: it works without them.
+  import { initBookingCalendar } from "../../lib/booking-calendar.ts";
+  import { initRemember } from "../../lib/remember.ts";
+
+  const root = document.querySelector<HTMLElement>("#booking-calendar");
+  const form = root?.closest("form");
+  const mount = document.querySelector<HTMLElement>("#remember-prenota");
+  // Order matters: remembered values go in first, so the calendar sees the remembered breed.
+  if (form && mount) {
+    initRemember(form, { owner_name: "nome", owner_phone: "telefono", owner_email: "email", dog_name: "cane", breed: "razza" }, mount, JSON.parse(mount.dataset.i18n ?? "{}"));
+  }
+  if (root) void initBookingCalendar(root);
+</script>

@@ -1,0 +1,22 @@
+{
+  "name": "annina-project",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@11.25.0",
+  "engines": {
+    "node": ">=20.12"
+  },
+  "scripts": {
+    "dev": "pnpm --filter annina dev",
+    "dev:app": "pnpm --filter annina-app dev",
+    "build": "pnpm --filter annina --filter annina-app build",
+    "check": "pnpm -r --if-present check",
+    "test": "pnpm -r --filter '!annina-e2e' --if-present test",
+    "vendor:check": "node vendor/scripts/vendor-check.mjs",
+    "a11y": "node vendor/scripts/a11y.mjs --package annina --dist site/dist"
+  },
+  "devDependencies": {
+    "astro": "^7.4.13",
+    "typescript": "^7.0.2"
+  }
+}

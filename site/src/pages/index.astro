@@ -1,0 +1,149 @@
+---
+import { Image } from "astro:assets";
+import Container from "@factory/design-system/components/Container.astro";
+import Section from "@factory/design-system/components/Section.astro";
+import Stack from "@factory/design-system/components/Stack.astro";
+import Heading from "@factory/design-system/components/Heading.astro";
+import Faq from "@factory/design-system/components/Faq.astro";
+import Button from "@factory/design-system/components/Button.astro";
+import Card from "@factory/design-system/components/Card.astro";
+
+import BaseLayout from "../layouts/BaseLayout.astro";
+import dog from "../assets/baubau-dog.png";
+import { site } from "../site.config.ts";
+import { contact } from "../contact.ts";
+import { i18n } from "../i18n/dictionaries.ts";
+import { url } from "../lib/path.ts";
+import { services, priceRows, steps, faq } from "../content.ts";
+
+/**
+ * PLACEHOLDER COPY: every string comes from `it.json`, and all of it is
+ * invented (see its `_note`). Replace in one place when Annina's words exist.
+ */
+const t = i18n.useTranslations("it");
+---
+
+<BaseLayout title={`${site.name} — ${t("home.tagline")}`} description={t("home.lead")} bareTitle>
+  <main id="main">
+    <Section space="md">
+      <Container>
+        <div class="grid items-center gap-10 md:grid-cols-[1fr_auto]">
+          <Stack gap="md" align="start">
+            <p class="text-sm font-semibold uppercase tracking-widest text-accent">{t("home.tagline")}</p>
+            <Heading level={1}>{site.name}</Heading>
+            <p class="max-w-reading text-lg text-ink-muted text-pretty">{t("home.lead")}</p>
+            <Stack direction="row" gap="sm" wrap>
+              <Button href={url("/prenota/")} size="lg">{t("home.cta")}</Button>
+              <Button href="#servizi" variant="secondary" size="lg">{t("home.ctaSecondary")}</Button>
+            </Stack>
+          </Stack>
+          <Image
+            src={dog}
+            alt="Il logo di BauBau Barber: un cane che si rilassa dentro una bolla di sapone"
+            width={320}
+            height={280}
+            widths={[200, 320, 400]}
+            sizes="(min-width: 768px) 320px, 60vw"
+            loading="eager"
+            class="mx-auto h-auto w-48 md:w-80"
+          />
+        </div>
+      </Container>
+    </Section>
+
+    <Section space="md" tone="muted" id="servizi">
+      <Container>
+        <Stack gap="lg">
+          <Stack gap="sm">
+            <Heading level={2}>{t("services.title")}</Heading>
+            <p class="max-w-reading text-ink-muted text-pretty">{t("services.lead")}</p>
+          </Stack>
+          <ul class="grid list-none gap-6 p-0 sm:grid-cols-2">
+            {
+              services.map((item) => (
+                <li>
+                  <Card as="div" class="h-full">
+                    <Heading level={3} size="md">{item.title}</Heading>
+                    <p class="mt-2 text-ink-muted text-pretty">{item.text}</p>
+                  </Card>
+                </li>
+              ))
+            }
+          </ul>
+        </Stack>
+      </Container>
+    </Section>
+
+    <Section space="md" id="prezzi">
+      <Container width="reading">
+        <Stack gap="md">
+          <Heading level={2}>{t("prices.title")}</Heading>
+          <p class="text-ink-muted text-pretty">{t("prices.lead")}</p>
+          <ul class="list-none divide-y divide-line border-y border-line p-0">
+            {
+              priceRows.map((row) => (
+                <li class="flex items-baseline justify-between gap-4 py-4">
+                  <span>
+                    <span class="font-semibold">{row.size}</span>
+                    <span class="block text-sm text-ink-muted">{row.example}</span>
+                  </span>
+                  <span class="font-semibold text-accent">{row.price}</span>
+                </li>
+              ))
+            }
+          </ul>
+          <p class="text-sm text-ink-muted">{t("prices.note")}</p>
+        </Stack>
+      </Container>
+    </Section>
+
+    <Section space="md" tone="muted" id="come-funziona">
+      <Container>
+        <Stack gap="lg">
+          <Heading level={2}>{t("how.title")}</Heading>
+          <ol class="grid list-none gap-6 p-0 md:grid-cols-3">
+            {
+              steps.map((step, i) => (
+                <li>
+                  <Card as="div" tone="outline" class="h-full">
+                    <p class="font-display text-3xl font-bold text-accent" aria-hidden="true">{i + 1}</p>
+                    <Heading level={3} size="md" class="mt-2">
+                      {"href" in step ? <a href={url(step.href)} class="text-accent underline-offset-4 hover:underline">{step.title}</a> : step.title}
+                    </Heading>
+                    <p class="mt-2 text-ink-muted text-pretty">{step.text}</p>
+                  </Card>
+                </li>
+              ))
+            }
+          </ol>
+        </Stack>
+      </Container>
+    </Section>
+
+    <Section space="md" id="faq">
+      <Container width="reading">
+        <Stack gap="md">
+          <Heading level={2}>{t("faq.title")}</Heading>
+          <Faq items={faq} />
+        </Stack>
+      </Container>
+    </Section>
+
+    <Section space="md" id="contatti">
+      <Container width="reading">
+        <Stack gap="md">
+          <Heading level={2}>{t("contact.title")}</Heading>
+          <p class="text-ink-muted text-pretty">{t("contact.lead")}</p>
+          <address class="not-italic">
+            <p>{t("contact.address")}</p>
+            <p class="text-ink-muted">{t("contact.hours")}</p>
+          </address>
+          <Stack direction="row" gap="sm" wrap>
+            <Button href={contact.whatsapp} external>{t("contact.whatsapp")}</Button>
+            <Button href={contact.email} variant="secondary">{t("contact.email")}</Button>
+          </Stack>
+        </Stack>
+      </Container>
+    </Section>
+  </main>
+</BaseLayout>

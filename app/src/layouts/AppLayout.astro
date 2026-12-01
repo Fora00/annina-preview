@@ -1,0 +1,68 @@
+---
+import "../styles/global.css";
+import AppShell from "@factory/design-system/components/AppShell.astro";
+import { mode } from "../lib/env";
+
+interface Props { title: string; active?: "oggi" | "cani" | "richieste" | "orari" | "altro" | ""; eyebrow?: string; plain?: boolean }
+const { title, active = "", eyebrow, plain = false } = Astro.props;
+const base = import.meta.env.BASE_URL.replace(/\/$/, "");
+const nav = [
+  { id: "oggi", label: "Oggi", href: `${base}/`, icon: "today" },
+  { id: "cani", label: "Cani", href: `${base}/cani/`, icon: "dogs" },
+  { id: "richieste", label: "Richieste", href: `${base}/richieste/`, icon: "inbox" },
+  { id: "orari", label: "Orari", href: `${base}/orari/`, icon: "hours" },
+  { id: "altro", label: "Altro", href: `${base}/impostazioni/`, icon: "more" },
+] as const;
+---
+
+<html lang="it">
+  <head>
+    <meta charset="utf-8" />
+    <!-- viewport-fit=cover: use the whole screen of an installed app, the CSS keeps clear of the notch -->
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <!-- Private app: behind a login, never to be indexed. -->
+    <meta name="robots" content="noindex, nofollow" />
+    <link rel="icon" href={`${base}/favicon.ico`} sizes="any" />
+    <link rel="apple-touch-icon" href={`${base}/icons/apple-touch-icon.png`} />
+    <link rel="manifest" href={`${base}/manifest.webmanifest`} />
+    <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0b2a35" media="(prefers-color-scheme: dark)" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="BauBau" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <title>{title} · Area Annina</title>
+  </head>
+  <body>
+    <AppShell
+      title={title} eyebrow={eyebrow} active={active} nav={plain ? [] : [...nav]} brand="BauBau · Area Annina" homeHref={`${base}/`}
+      banner={mode === "mock" ? "Modalità demo · dati di prova" : undefined}>
+      <slot name="actions" slot="actions" />
+      <slot />
+    </AppShell>
+    <script>
+      import { captureInstallPrompt, registerServiceWorker, setAppBadge, watchOnline } from "@factory/common/pwa-client";
+      import { data } from "../lib/data";
+      import { href } from "../lib/ui";
+
+      // The install offer must be captured on EVERY page: the browser fires the event once, whichever page is open.
+      captureInstallPrompt();
+      if (import.meta.env.PROD) void registerServiceWorker(href("/sw.js"), href("/"));
+
+      watchOnline((online) => {
+        const pill = document.getElementById("offline");
+        if (pill) pill.hidden = online;
+      });
+
+      // The number of requests waiting, on the tab and on the home-screen icon. Failures are silent:
+      // not signed in yet, offline, or the login page — the page's own script reports real problems.
+      if (!location.pathname.replace(/\/$/, "").endsWith("/login")) {
+        data.countOpenInbox().then((n) => {
+          const badge = document.querySelector<HTMLElement>('[data-badge-for="richieste"]');
+          if (badge) { badge.textContent = n > 99 ? "99+" : String(n); badge.hidden = n === 0; }
+          void setAppBadge(n);
+        }).catch(() => {});
+      }
+    </script>
+  </body>
+</html>

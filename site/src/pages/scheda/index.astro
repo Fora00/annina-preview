@@ -1,0 +1,112 @@
+---
+import Container from "@factory/design-system/components/Container.astro";
+import Section from "@factory/design-system/components/Section.astro";
+import Stack from "@factory/design-system/components/Stack.astro";
+import Heading from "@factory/design-system/components/Heading.astro";
+import Button from "@factory/design-system/components/Button.astro";
+
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import FormField from "../../components/FormField.astro";
+import { contact, forms } from "../../contact.ts";
+import { CONSENT_VERSION, consentParagraphs } from "../../consent.ts";
+import { COMMON_BREEDS } from "../../lib/breeds.ts";
+import { i18n } from "../../i18n/dictionaries.ts";
+
+const t = i18n.useTranslations("it");
+const group = "grid gap-5 rounded-lg border border-line p-4 sm:p-6";
+const legend = "px-1 text-lg font-bold text-ink";
+---
+
+<!-- An intake form with consent and health questions: for people who already booked, not a landing page. -->
+<BaseLayout title={t("intake.title")} description={t("intake.lead")} noindex>
+  <main id="main">
+    <Section space="md">
+      <Container width="reading">
+        <Stack gap="md">
+          <Heading level={1}>{t("intake.title")}</Heading>
+          <p class="text-ink-muted text-pretty">{t("intake.lead")}</p>
+
+          <!-- Shown only when the server sent us back here with #errore (CSS :target,
+               no JavaScript). `role=alert` + the anchor scroll put it in front of the visitor. -->
+          <p id="errore" role="alert" class="hidden rounded-lg border border-accent bg-accent-muted p-4 font-semibold text-ink target:block">
+            {t("form.error")}
+          </p>
+
+          <p class="text-sm text-ink-muted">{t("intake.required")}</p>
+
+          <!-- "Remember my details on this device": opt-in, filled in by the script, absent without it. -->
+          <div id="remember-scheda" data-i18n={JSON.stringify({ label: t("remember.label"), note: t("remember.note"), forget: t("remember.forget"), forgotten: t("remember.forgotten") })}></div>
+
+          <!-- Plain POST, zero JS: the `intake` edge function stores it and redirects to /grazie/. -->
+          <form method="post" action={forms.intake} class="grid gap-6">
+            <fieldset class={group}>
+              <legend class={legend}>{t("intake.you")}</legend>
+              <FormField id="owner_name" label={t("intake.ownerName")} required autocomplete="name" maxlength={120} />
+              <FormField id="owner_phone" label={t("intake.ownerPhone")} type="tel" required autocomplete="tel" maxlength={40} />
+              <FormField id="owner_email" label={t("intake.ownerEmail")} hint={t("intake.ownerEmailHint")} type="email" required autocomplete="email" maxlength={160} />
+            </fieldset>
+
+            <fieldset class={group}>
+              <legend class={legend}>{t("intake.dog")}</legend>
+              <FormField id="dog_name" label={t("intake.dogName")} required maxlength={120} />
+              <FormField id="breed" label={t("intake.breed")} maxlength={120} list="razze-comuni" />
+              <datalist id="razze-comuni">{COMMON_BREEDS.map((name) => <option value={name} />)}</datalist>
+              <FormField id="birth_year" label={t("intake.birthYear")} hint={t("intake.birthYearHint")} type="number" inputmode="numeric" min={1990} max={2100} step={1} />
+              <FormField id="weight_kg" label={t("intake.weight")} hint={t("intake.weightHint")} type="number" inputmode="decimal" min={0.5} max={200} step={0.1} />
+              <FormField id="coat" label={t("intake.coat")} hint={t("intake.coatHint")} maxlength={300} />
+            </fieldset>
+
+            <fieldset class={group}>
+              <legend class={legend}>{t("intake.health")}</legend>
+              <FormField id="health_notes" label={t("intake.healthNotes")} hint={t("intake.healthHint")} multiline rows={4} maxlength={1500} />
+              <FormField id="allergies" label={t("intake.allergies")} multiline maxlength={600} />
+              <FormField id="behaviour" label={t("intake.behaviour")} hint={t("intake.behaviourHint")} multiline maxlength={600} />
+            </fieldset>
+
+            <fieldset class={group}>
+              <legend class={legend}>{t("intake.consentTitle")}</legend>
+              <div class="grid gap-3 rounded-lg border border-line bg-surface-muted p-4 text-sm text-pretty">
+                <!-- DRAFT wording: loud on purpose, so it cannot go live unreviewed (src/consent.ts). -->
+                <p class="font-semibold text-accent">[{t("intake.consentExample")}]</p>
+                {consentParagraphs.map((paragraph) => <p>{paragraph}</p>)}
+              </div>
+              <label class="flex items-start gap-3">
+                <input type="checkbox" name="consent" required class="mt-1 size-5 accent-accent" />
+                <span class="font-semibold">{t("intake.consentCheck")} *</span>
+              </label>
+              <FormField id="signed_name" label={t("intake.signedName")} required autocomplete="name" maxlength={120} />
+              <input type="hidden" name="consent_version" value={CONSENT_VERSION} />
+            </fieldset>
+
+            <!-- Honeypot: humans never see it; a bot that fills it is dropped. -->
+            <div class="sr-only" aria-hidden="true">
+              <label>Non compilare <input type="text" name="website" tabindex="-1" autocomplete="off" /></label>
+            </div>
+
+            <Stack direction="row" gap="sm" align="center" wrap>
+              <Button type="submit" size="lg">{t("intake.submit")}</Button>
+              <Button href={contact.whatsapp} external variant="secondary" size="lg">{t("contact.whatsapp")}</Button>
+            </Stack>
+            <p class="text-sm text-ink-muted">{t("intake.privacy")}</p>
+          </form>
+        </Stack>
+      </Container>
+    </Section>
+  </main>
+</BaseLayout>
+
+<script>
+  // Enhances the form only; it works without it. Health, allergies and consent are never remembered.
+  import { initRemember } from "../../lib/remember.ts";
+
+  const mount = document.querySelector<HTMLElement>("#remember-scheda");
+  const form = mount?.closest("main")?.querySelector<HTMLFormElement>("form");
+  if (form && mount) {
+    initRemember(
+      form,
+      { owner_name: "owner_name", owner_phone: "owner_phone", owner_email: "owner_email", dog_name: "dog_name", breed: "breed", birth_year: "birth_year", weight_kg: "weight_kg", coat: "coat" },
+      mount,
+      JSON.parse(mount.dataset.i18n ?? "{}"),
+    );
+  }
+</script>

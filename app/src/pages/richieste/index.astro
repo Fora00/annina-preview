@@ -1,0 +1,211 @@
+---
+import AppLayout from "../../layouts/AppLayout.astro";
+---
+
+<AppLayout title="Richieste" active="richieste">
+  <p class="muted">Le prenotazioni e le schede inviate dai clienti dal sito.</p>
+  <div id="inbox" style="margin-top:1rem"></div>
+
+  <script>
+    import { requireStaff } from "../../lib/guard";
+    import { data } from "../../lib/data";
+    import { $, button, el, fmtDuration, fmtFull, render, say } from "../../lib/ui";
+    import { attempt, dogHref, whatsappUrl } from "../../lib/views";
+    import type { AvailabilitySettings, DogRow, EmailRow, InboxRow } from "../../lib/types";
+    import { mailMessage, setFlash } from "../../lib/mail";
+    import { durationFor } from "../../lib/availability";
+
+    // Payload keys → what Annina reads. Anything not listed is shown as is, so a
+    // new form field is visible immediately even before it gets a label.
+    const LABELS: Record<string, string> = {
+      nome: "Nome", telefono: "Telefono", email: "Email", cane: "Cane", razza: "Razza",
+      servizio: "Servizio", giorni: "Giorni preferiti", slot: "Orario scelto sul calendario", messaggio: "Messaggio",
+      owner_name: "Proprietario", owner_phone: "Telefono", owner_email: "Email", dog_name: "Cane",
+      breed: "Razza", birth_year: "Anno di nascita", weight_kg: "Peso (kg)", coat: "Pelo",
+      health_notes: "Salute", allergies: "Allergie", behaviour: "Carattere",
+      signed_name: "Firmato da", consent_version: "Testo del consenso",
+    };
+    // `consent` is shown as who signed; `razza_id` is a code, the breed's name is already shown under "Razza".
+    const HIDDEN = new Set(["consent", "razza_id"]);
+
+    /** "2026-11-10T09:00:00.000Z" → "2026-11-10T10:00" in this browser's zone, for a datetime-local input. */
+    const toLocalInput = (iso: string) => {
+      const d = new Date(iso);
+      if (Number.isNaN(d.getTime())) return "";
+      const p = (n: number) => String(n).padStart(2, "0");
+      return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`;
+    };
+
+    const phoneOf = (p: Record<string, string>) => p.telefono ?? p.owner_phone ?? "";
+
+    function details(payload: Record<string, string>) {
+      const dl = el("dl", { style: "display:grid;grid-template-columns:max-content 1fr;gap:.25rem 1rem;margin:.75rem 0" });
+      for (const [key, value] of Object.entries(payload)) {
+        if (!value || HIDDEN.has(key)) continue;
+        // textContent via el(): a stranger typed this, it is never parsed as HTML.
+        // The chosen slot is an ISO instant; show it as a date she can read.
+        const shown = key === "slot" && !Number.isNaN(new Date(value).getTime()) ? fmtFull(value) : value;
+        dl.append(el("dt", { class: "muted" }, LABELS[key] ?? key), el("dd", { style: "margin:0;white-space:pre-wrap" }, shown));
+      }
+      return dl;
+    }
+
+    /** Call and WhatsApp. `prefill` is a message already written (used to tell a client their request was declined). */
+    function contact(payload: Record<string, string>, prefill?: string) {
+      const phone = phoneOf(payload);
+      if (!phone) return null;
+      return el(
+        "span",
+        { class: "row", style: "justify-content:flex-start" },
+        el("a", { href: `tel:${phone.replace(/[^\d+]/g, "")}`, class: "btn secondary" }, "Chiama"),
+        el("a", { href: whatsappUrl(phone, prefill), class: "btn secondary", target: "_blank", rel: "noopener noreferrer" }, prefill ? "Avvisa su WhatsApp" : "WhatsApp"),
+      );
+    }
+
+    /** The message to send a client whose request was declined; her note, if any, goes in as written. */
+    function declineText(row: InboxRow) {
+      const p = row.payload;
+      const first = (p.nome ?? p.owner_name ?? "").trim().split(/\s+/)[0] || "";
+      const dog = p.cane ?? p.dog_name ?? "il tuo cane";
+      const note = (row.outcome_note ?? "").trim();
+      return `Ciao${first ? ` ${first}` : ""}, purtroppo non riesco a confermare la richiesta per ${dog}.${note ? ` ${note}` : ""} Grazie per aver pensato a BauBau Barber!`;
+    }
+
+    const emailOf = (p: Record<string, string>) => (p.email ?? p.owner_email ?? "").trim();
+
+    /** "Manda un'email al cliente": ticked by default when there is an address; otherwise it says what to do instead. */
+    function emailOption(row: InboxRow, what: string, role: "accept" | "decline") {
+      const address = emailOf(row.payload);
+      const box = el("input", { type: "checkbox", id: `mail-${role}-${row.id}`, checked: address !== "" });
+      const node = address
+        ? el("label", { class: "row actions", for: box.id, style: "gap:.6rem;min-height:2.75rem;cursor:pointer" }, box, el("span", {}, `${what} a ${address}`))
+        : el("p", { class: "muted", style: "margin:0" }, "Il cliente non ha lasciato un'email: avvisalo su WhatsApp.");
+      return { node, wanted: () => address !== "" && box.checked };
+    }
+
+    /** "Rifiuta…": a button that opens a small box with an optional note for the client. */
+    function declineControl(row: InboxRow, reload: () => Promise<void>) {
+      const note = el("textarea", {
+        id: `no-${row.id}`, class: "input", rows: 3, maxlength: 500,
+        placeholder: "Es. In quei giorni siamo chiusi: scrivimi per scegliere un'altra data.",
+      });
+      const mail = emailOption(row, "Avvisa il cliente con un'email", "decline");
+      const box = el("div", { class: "card", hidden: true, style: "margin-top:1rem" },
+        el("div", { class: "field" }, el("label", { for: note.id }, "Messaggio per il cliente (facoltativo)"), note),
+        el("div", { style: "margin-top:.5rem" }, mail.node),
+        el("p", { class: "muted", style: "margin:.5rem 0" }, "L'orario richiesto torna subito libero. Il messaggio resta nella richiesta e potrai mandarlo su WhatsApp."),
+        el("div", { class: "row", style: "justify-content:flex-start" },
+          button("Rifiuta la richiesta", () => attempt(async () => {
+            await data.declineRequest(row.id, note.value.trim() || null);
+            // The decision is made and stays made whatever happens to the email.
+            const sent = mail.wanted() ? mailMessage(await data.sendConfirmation(row.id, "declined", null, note.value.trim() || null)) : null;
+            await reload(); // reloading clears the status line, so say it AFTER
+            say(["Richiesta rifiutata: l'orario è di nuovo libero.", sent?.text].filter(Boolean).join(" "), sent?.error ?? false);
+          })),
+          button("Annulla", () => { box.hidden = true; }, "secondary")));
+      const toggle = button("Rifiuta…", () => { box.hidden = !box.hidden; if (!box.hidden) note.focus(); }, "secondary");
+      return { toggle, box };
+    }
+
+    function bookingActions(row: InboxRow, dogs: DogRow[], settings: AvailabilitySettings, reload: () => Promise<void>) {
+      const dogSel = el("select", { id: `dog-${row.id}`, class: "input" },
+        el("option", { value: "" }, "Nuovo cane (crea la scheda)"),
+        ...dogs.map((d) => el("option", { value: d.id }, d.owner_name ? `${d.name} (${d.owner_name})` : d.name)));
+      // If the client picked a slot on the calendar, it is already filled in: one tap to confirm.
+      const when = el("input", { id: `when-${row.id}`, type: "datetime-local", class: "input", value: row.payload.slot ? toLocalInput(row.payload.slot) : "" });
+      // The length comes from the breed the client picked; she can still change it.
+      // The time Annina set for the breed the client picked from her list; the base time otherwise.
+      const planned = durationFor(settings, row.payload.razza_id);
+      const lengths = [...new Set([15, 20, 30, 45, 60, 75, 90, 105, 120, 150, 180, 240, planned])].sort((a, b) => a - b);
+      const dur = el("select", { id: `dur-${row.id}`, class: "input" },
+        ...lengths.map((m) => el("option", { value: String(m), selected: m === planned }, m === planned && row.payload.razza_id ? `${fmtDuration(m)} (il tempo per questa razza)` : fmtDuration(m))));
+      const decline = declineControl(row, reload);
+      const mail = emailOption(row, "Manda la conferma con un'email", "accept");
+      return el("div", {},
+        el("div", { class: "grid-form", style: "margin-top:1rem" },
+          el("div", { class: "field" }, el("label", { for: dogSel.id }, "Cane"), dogSel),
+          el("div", { class: "field" }, el("label", { for: when.id }, "Giorno e ora (facoltativo)"), when),
+          el("div", { class: "field" }, el("label", { for: dur.id }, "Durata"), dur),
+          el("div", { class: "span-all" }, mail.node),
+          el("div", { class: "span-all row", style: "justify-content:flex-start" },
+            button("Conferma e crea scheda", () => attempt(async () => {
+              const startsAt = when.value ? new Date(when.value).toISOString() : null;
+              const dogId = await data.importBooking(row.id, dogSel.value || null, startsAt, Number(dur.value));
+              // Accepted is accepted: a mail problem is reported on the next page, never undoes it.
+              if (mail.wanted()) {
+                const sent = mailMessage(await data.sendConfirmation(row.id, "accepted", startsAt ? { startsAt, durationMin: Number(dur.value) } : null, null));
+                setFlash(sent.text, sent.error);
+              }
+              location.assign(dogHref(dogId));
+            })),
+            decline.toggle,
+            button("Già risposto altrove", () => attempt(async () => { await data.markInboxHandled(row.id); await reload(); }), "secondary"))),
+        decline.box);
+    }
+
+    /** The outbox, loaded with the list, so each answered request can say what happened to its email. */
+    let outbox: EmailRow[] = [];
+    function mailLine(row: InboxRow) {
+      if (!row.handled) return null;
+      const mine = outbox.filter((e) => e.inbox_id === row.id);
+      if (mine.length === 0) return null;
+      const last = mine[0]!; // newest first
+      const text = last.status === "sent" ? `Email inviata a ${last.to_email}.`
+        : last.status === "preview" ? `Email preparata per ${last.to_email} (demo: non è partita davvero).`
+        : `Email NON inviata a ${last.to_email}: ${last.error ?? "errore"}. Puoi riprovare da Impostazioni → Email ai clienti.`;
+      return el("p", { class: last.status === "failed" ? "font-semibold" : "muted", style: "margin:.5rem 0" }, text);
+    }
+
+    function card(row: InboxRow, dogs: DogRow[], settings: AvailabilitySettings, reload: () => Promise<void>) {
+      const title = row.kind === "booking" ? `Prenotazione · ${row.payload.cane}` : `Scheda cane · ${row.payload.dog_name}`;
+      const intakeDecline = row.kind === "intake" && !row.handled ? declineControl(row, reload) : null;
+      const intakeMail = row.kind === "intake" && !row.handled ? emailOption(row, "Manda la conferma, con la copia del consenso, a", "accept") : null;
+      const actions =
+        row.handled
+          ? null
+          : row.kind === "booking"
+            ? bookingActions(row, dogs, settings, reload)
+            : el("div", {},
+                el("div", { style: "margin-top:1rem" }, intakeMail!.node),
+                el("div", { class: "row", style: "justify-content:flex-start;margin-top:.5rem" },
+                  button("Crea scheda con consenso", () => attempt(async () => {
+                    const dogId = await data.importIntake(row.id);
+                    if (intakeMail!.wanted()) {
+                      const sent = mailMessage(await data.sendConfirmation(row.id, "accepted", null, null));
+                      setFlash(sent.text, sent.error);
+                    }
+                    location.assign(dogHref(dogId));
+                  })),
+                  intakeDecline!.toggle,
+                  button("Già risposto altrove", () => attempt(async () => { await data.markInboxHandled(row.id); await reload(); }), "secondary")),
+                intakeDecline!.box);
+      const declined = row.outcome === "declined";
+      const state = !row.handled ? "" : declined ? " · rifiutata" : row.outcome === "accepted" ? " · accettata" : " · gestita";
+      return el("li", { class: row.handled ? "card" : "card warn" },
+        el("div", { class: "row" },
+          el("strong", {}, title),
+          el("span", { class: "muted" }, fmtFull(row.created_at), state)),
+        details(row.payload),
+        mailLine(row),
+        declined ? el("p", { style: "margin:.5rem 0" }, el("strong", {}, "Rifiutata"), row.outcome_note ? el("span", {}, ` — ${row.outcome_note}`) : null) : null,
+        // A declined client is told on WhatsApp with the message already written (email comes later).
+        contact(row.payload, declined ? declineText(row) : undefined), actions);
+    }
+
+    async function load() {
+      const [rows, dogs, settings, emails] = await Promise.all([data.listInbox(), data.listDogs(""), data.getAvailabilitySettings(),
+        // An older database without the `emails` table must not break the page.
+        data.listEmails().catch(() => [] as EmailRow[])]);
+      outbox = emails;
+      const box = $<HTMLElement>("#inbox");
+      if (rows.length === 0) {
+        render(box, el("p", { class: "muted" }, "Nessuna richiesta, per ora."));
+        return;
+      }
+      say("");
+      render(box, el("ul", { class: "list" }, ...rows.map((r) => card(r, dogs, settings, load))));
+    }
+
+    void attempt(async () => { await requireStaff(); await load(); });
+  </script>
+</AppLayout>

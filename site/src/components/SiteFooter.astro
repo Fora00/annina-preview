@@ -1,0 +1,14 @@
+---
+import Container from "@factory/design-system/components/Container.astro";
+import { site } from "../site.config.ts";
+import { i18n } from "../i18n/dictionaries.ts";
+
+const t = i18n.useTranslations("it");
+const year = new Date().getFullYear();
+---
+
+<footer class="mt-auto border-t border-line py-10">
+  <Container>
+    <p class="text-sm text-ink-muted">© {year} {site.name} · {t("footer.vat")}</p>
+  </Container>
+</footer>

@@ -1,0 +1,95 @@
+# Builds the public site and the private app (under <site>/app/) and publishes
+# both on GitHub Pages (Settings → Pages → Source: GitHub Actions). Runs on
+# every push to main, or by hand.
+#
+# Still a PREVIEW build (PUBLIC_DEMO=1): noindex on every page, robots
+# `Disallow: /`, no sitemap — `siteUrl` is a placeholder until the domain.
+# The repo is still called annina-preview because the live Supabase project
+# (SITE_URL secret, auth redirects in backend/supabase/config.toml, CORS) points
+# at https://fora00.github.io/annina-preview/ — rename both together.
+name: Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    env:
+      # Public by nature (row-level security protects the data), so repository
+      # VARIABLES, not secrets: Settings → Secrets and variables → Actions →
+      # Variables. app/env-guard.mjs refuses a service-role key at build time.
+      PUBLIC_SUPABASE_URL: ${{ vars.PUBLIC_SUPABASE_URL }}
+      PUBLIC_SUPABASE_ANON_KEY: ${{ vars.PUBLIC_SUPABASE_ANON_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+
+      # Version from `packageManager` in package.json.
+      - uses: pnpm/action-setup@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+
+      # Refuses a hand-edited vendor/ (it must come from `pnpm sync annina`).
+      - run: pnpm vendor:check
+
+      - run: pnpm check
+
+      - run: pnpm test
+
+      - id: pages
+        uses: actions/configure-pages@v5
+
+      # base_path is "/<repo>" on github.io, "" on a custom domain.
+      - name: Build site
+        run: pnpm --filter annina build
+        env:
+          SITE_BASE: ${{ steps.pages.outputs.base_path }}/
+          PUBLIC_DEMO: "1"
+
+      # WCAG 2 AA over every page of the site, light AND dark (vendor/scripts/a11y.mjs).
+      - name: Accessibility gate (pa11y, light + dark)
+        run: pnpm a11y --base "${{ steps.pages.outputs.base_path }}/"
+        env:
+          PUPPETEER_EXECUTABLE_PATH: /usr/bin/google-chrome
+
+      - name: Build app
+        run: pnpm --filter annina-app build
+        env:
+          APP_BASE: ${{ steps.pages.outputs.base_path }}/app/
+          APP_SITE: ${{ steps.pages.outputs.origin }}
+          PUBLIC_DATA_MODE: supabase
+
+      - name: Put the app under the site
+        run: |
+          rm -rf site/dist/app
+          cp -R app/dist site/dist/app
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site/dist
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

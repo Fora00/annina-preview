@@ -1,0 +1,14 @@
+{
+  "name": "annina-e2e",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Browser tests for the whole annina flow (real Chrome, the local demo's mock backend, its own ports and state files). Not a build target.",
+  "scripts": {
+    "test": "node ../../scripts/site-build.mjs --annina --local && node run-all.mjs",
+    "test:no-build": "node run-all.mjs"
+  },
+  "devDependencies": {
+    "puppeteer-core": "^24.43.1"
+  }
+}

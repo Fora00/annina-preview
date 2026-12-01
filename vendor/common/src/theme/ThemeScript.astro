@@ -1,0 +1,34 @@
+---
+/**
+ * Sets `data-theme` on <html> before the first paint, so a visitor who chose
+ * dark never sees a light flash. Put it in <head>, before any stylesheet.
+ *
+ * The design system's roles switch on `[data-theme]` (theme.css, three blocks);
+ * a site whose Tailwind `dark:` variant follows the same attribute switches with
+ * them. `default`:
+ *   - "system": the stored choice, else the OS setting (letizia).
+ *   - "light":  the stored choice, else light, whatever the OS says (amarti).
+ * The choice is written by <ThemeToggle> under the same `storageKey`.
+ *
+ * One of the factory's JS exceptions (CONVENTIONS → The JS exceptions): a few
+ * bytes inline, no request. Without JS the page follows theme.css: the OS
+ * setting, or light when the site forces it in CSS.
+ */
+interface Props {
+  default?: "system" | "light";
+  /** localStorage key. Share it between a site and its app on the same origin. */
+  storageKey?: string;
+}
+
+const { default: fallback = "system", storageKey = "theme" } = Astro.props;
+---
+
+<script is:inline define:vars={{ storageKey, fallback }}>
+  (function () {
+    var stored = null;
+    try { stored = localStorage.getItem(storageKey); } catch (e) {}
+    var dark = stored === "dark" || (stored !== "light" && fallback === "system" &&
+      window.matchMedia("(prefers-color-scheme: dark)").matches);
+    document.documentElement.dataset.theme = dark ? "dark" : "light";
+  })();
+</script>

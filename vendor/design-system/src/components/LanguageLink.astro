@@ -1,0 +1,45 @@
+---
+/**
+ * The link to the same page in another language: flag + language code, with a
+ * spoken label for screen readers. Zero JS — a plain link.
+ *
+ * `hreflang` says where the link goes; `lang` sits on the visible code only
+ * ("EN" is read in English), NOT on the whole link: the spoken label is in the
+ * page's language ("Passa all'inglese") and must be pronounced as such. The
+ * design system holds no dictionary, so the label comes from the site.
+ * The href must already be localised and carry the base path (the site's
+ * `localizePath` + `url()`); this component never builds a URL.
+ *
+ * Promoted from amarti (SiteHeader) + letizia (LanguageSwitcher), 2026-12-01.
+ * Styling is the caller's: pass `class` for colour, padding and hover.
+ */
+import type { HTMLAttributes } from "astro/types";
+import Flag from "./Flag.astro";
+import { cx } from "../cx.ts";
+
+interface Props extends Omit<HTMLAttributes<"a">, "lang"> {
+  href: string;
+  /** The language the link leads to. */
+  lang: "it" | "en";
+  /** Spoken label: "Passa all'inglese" / "Switch to Italian". */
+  label: string;
+  /** Classes for the flag (its size). */
+  flagClass?: string;
+  /** Also show the label as a tooltip. */
+  tooltip?: boolean;
+}
+
+const { href, lang, label, flagClass = "h-3.5 w-auto", tooltip = false, class: className, ...rest } = Astro.props;
+---
+
+<a
+  href={href}
+  hreflang={lang}
+  title={tooltip ? label : undefined}
+  class={cx("inline-flex items-center gap-1.5", className)}
+  {...rest}
+>
+  <Flag lang={lang} class={flagClass} />
+  <span aria-hidden="true" lang={lang}>{lang.toUpperCase()}</span>
+  <span class="sr-only">{label}</span>
+</a>

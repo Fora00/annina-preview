@@ -1,0 +1,128 @@
+{
+  "_note": "TUTTO IL TESTO QUI È INVENTATO (2026-11-04): segnaposto finché Annina non fornisce i suoi testi, prezzi e orari. Non pubblicare prima di averlo sostituito.",
+  "nav": {
+    "skip": "Vai al contenuto",
+    "home": "Home",
+    "services": "Servizi",
+    "prices": "Prezzi",
+    "how": "Come funziona",
+    "contact": "Contatti",
+    "book": "Prenota"
+  },
+  "home": {
+    "tagline": "Toelettatura & cura per animali",
+    "lead": "BauBau Barber è uno studio di toelettatura per cani, su appuntamento: bagno, taglio e coccole con calma, e attenzione a pelle sensibile, cuore ed età.",
+    "cta": "Prenota un appuntamento",
+    "ctaSecondary": "Guarda i servizi"
+  },
+  "services": {
+    "title": "Servizi",
+    "lead": "Ogni cane è diverso: scegliamo insieme cosa serve al suo pelo e alla sua pelle."
+  },
+  "prices": {
+    "title": "Prezzi",
+    "lead": "Indicativi: il prezzo finale dipende dal pelo e dalle condizioni del cane.",
+    "note": "Prezzi di esempio, da confermare."
+  },
+  "how": {
+    "title": "Come funziona"
+  },
+  "contact": {
+    "title": "Dove siamo",
+    "lead": "Riceviamo su appuntamento.",
+    "address": "Indirizzo del nuovo studio — apertura prevista a gennaio",
+    "hours": "Orari da definire",
+    "whatsapp": "Scrivici su WhatsApp",
+    "email": "Scrivici una email"
+  },
+  "footer": {
+    "vat": "P. IVA 02794200226"
+  },
+  "book": {
+    "title": "Prenota un appuntamento",
+    "lead": "Compila il modulo: ti rispondiamo per confermare giorno e orario. Ci si organizza di solito qualche settimana prima.",
+    "name": "Il tuo nome",
+    "phone": "Telefono (anche WhatsApp)",
+    "email": "Email",
+    "dog": "Nome del cane",
+    "breed": "Razza (facoltativa)",
+    "service": "Di cosa ha bisogno?",
+    "days": "Giorni e orari che ti vanno bene",
+    "message": "Altro che dobbiamo sapere",
+    "submit": "Invia la richiesta",
+    "privacy": "Usiamo questi dati solo per rispondere alla tua richiesta.",
+    "fallback": "Se non vedi la conferma, scrivici su WhatsApp.",
+    "calendar": {
+      "pickDay": "Scegli il giorno",
+      "pickTime": "Orari liberi",
+      "prev": "Mese precedente",
+      "next": "Mese successivo",
+      "slotOne": "orario libero",
+      "slotMany": "orari liberi",
+      "unavailable": "non disponibile",
+      "chosen": "Hai scelto:",
+      "pickError": "Scegli un giorno e un orario dal calendario.",
+      "none": "Al momento non ci sono giorni liberi nel calendario: scrivi qui sotto quando preferiresti venire.",
+      "duration": "Durata prevista:",
+      "noDays": "Per questa razza non ci sono giorni liberi nel calendario: scegline un'altra o scrivici.",
+      "slotGone": "L'orario che avevi scelto non è più disponibile per questa durata: scegline un altro.",
+      "breedLabel": "Razza del tuo cane",
+      "breedPlaceholder": "Scegli la razza",
+      "breedOther": "Altra razza o non so",
+      "hourShort": "h",
+      "minuteShort": "min"
+    },
+    "firstTime": "È la prima volta?",
+    "firstTimeLink": "Compila la scheda del tuo cane",
+    "emailHint": "Ti scriviamo qui per confermare l'appuntamento.",
+    "slotTaken": "L'orario che avevi scelto è appena stato richiesto da qualcun altro. Scegline un altro dal calendario: i tuoi dati sono qui sotto da compilare di nuovo."
+  },
+  "thanks": {
+    "title": "Grazie!",
+    "lead": "Abbiamo ricevuto quello che ci hai inviato e ti risponderemo presto.",
+    "back": "Torna alla home"
+  },
+  "form": {
+    "error": "Non siamo riusciti a inviare i dati. Controlla i campi obbligatori e riprova, oppure scrivici su WhatsApp."
+  },
+  "intake": {
+    "title": "La scheda del tuo cane",
+    "lead": "Compilala una volta, prima della prima visita: aiuta Annina a conoscere il tuo cane e a trattarlo come merita. Bastano pochi minuti.",
+    "required": "I campi con * sono obbligatori.",
+    "you": "I tuoi dati",
+    "ownerName": "Nome e cognome",
+    "ownerPhone": "Telefono (anche WhatsApp)",
+    "ownerEmail": "Email",
+    "dog": "Il tuo cane",
+    "dogName": "Nome del cane",
+    "breed": "Razza (facoltativa)",
+    "birthYear": "Anno di nascita",
+    "birthYearHint": "Anche approssimativo.",
+    "weight": "Peso in kg",
+    "weightHint": "Anche approssimativo.",
+    "coat": "Tipo di pelo",
+    "coatHint": "Per esempio: corto, lungo, perde molto pelo.",
+    "health": "Salute e carattere",
+    "healthNotes": "Problemi di salute",
+    "healthHint": "Pelle, cuore, età, interventi, cure in corso… Scrivi tutto quello che pensi sia utile sapere.",
+    "allergies": "Allergie",
+    "behaviour": "Carattere",
+    "behaviourHint": "Paure, il phon, i morsi, cosa lo rilassa…",
+    "consentTitle": "Consenso",
+    "consentExample": "Testo di esempio: da far rivedere prima della pubblicazione.",
+    "consentCheck": "Ho letto e accetto quanto scritto sopra.",
+    "signedName": "Per firmare, scrivi il tuo nome e cognome",
+    "submit": "Invia la scheda",
+    "privacy": "Usiamo questi dati solo per gestire gli appuntamenti e conoscere il tuo cane.",
+    "ownerEmailHint": "Ti scriviamo qui per confermare e per mandarti una copia di quello che hai firmato."
+  },
+  "faq": {
+    "title": "Domande frequenti"
+  },
+  "remember": {
+    "label": "Ricorda i dati base su questo dispositivo",
+    "note": "Nome, contatti e dati base del cane restano solo nel tuo browser, per non riscriverli la prossima volta. Salute, allergie e consenso no: li scrivi ogni volta.",
+    "forget": "Dimentica i miei dati",
+    "forgotten": "Fatto: i dati salvati su questo dispositivo sono stati cancellati."
+  }
+}

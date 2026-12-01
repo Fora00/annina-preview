@@ -1,0 +1,47 @@
+---
+/**
+ * A small national flag for a language switch, as inline SVG: emoji flags are
+ * not drawn on Windows (they show "GB"/"IT" letters) and an image would be an
+ * extra request. Decorative (`aria-hidden`): the link it sits in names the
+ * language. "en" is the UK flag, the usual convention on Italian sites.
+ *
+ * Promoted from amarti + letizia (2026-12-01). The UK flag needs clip paths,
+ * whose ids must be unique in the document (a header and a mobile menu both
+ * render one), hence the per-render counter.
+ */
+import { cx } from "../cx.ts";
+
+interface Props {
+  lang: "it" | "en";
+  /** Size it here (`h-3.5 w-auto`); the ring follows the ink role. */
+  class?: string;
+}
+
+const { lang, class: className } = Astro.props;
+const g = globalThis as { __factoryFlagId?: number };
+g.__factoryFlagId = (g.__factoryFlagId ?? 0) + 1;
+const id = `flag-uk-${g.__factoryFlagId}`;
+const classes = cx("rounded-[2px] ring-1 ring-ink/15 shrink-0", className);
+---
+
+{
+  lang === "it" ? (
+    <svg viewBox="0 0 3 2" class={classes} aria-hidden="true" focusable="false">
+      <rect width="1" height="2" fill="#009246" />
+      <rect x="1" width="1" height="2" fill="#fff" />
+      <rect x="2" width="1" height="2" fill="#ce2b37" />
+    </svg>
+  ) : (
+    <svg viewBox="0 0 60 30" class={classes} aria-hidden="true" focusable="false">
+      <clipPath id={`${id}-s`}><path d="M0,0 v30 h60 v-30 z" /></clipPath>
+      <clipPath id={`${id}-t`}><path d="M30,15 h30 v15 z v15 h-30 z h-30 v-15 z v-15 h30 z" /></clipPath>
+      <g clip-path={`url(#${id}-s)`}>
+        <path d="M0,0 v30 h60 v-30 z" fill="#012169" />
+        <path d="M0,0 L60,30 M60,0 L0,30" stroke="#fff" stroke-width="6" />
+        <path d="M0,0 L60,30 M60,0 L0,30" clip-path={`url(#${id}-t)`} stroke="#C8102E" stroke-width="4" />
+        <path d="M30,0 v30 M0,15 h60" stroke="#fff" stroke-width="10" />
+        <path d="M30,0 v30 M0,15 h60" stroke="#C8102E" stroke-width="6" />
+      </g>
+    </svg>
+  )
+}

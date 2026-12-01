@@ -1,0 +1,116 @@
+---
+import AppLayout from "../../../layouts/AppLayout.astro";
+const base = import.meta.env.BASE_URL.replace(/\/$/, "");
+---
+
+<AppLayout title="Nuovo appuntamento" active="oggi">
+  <p><a href={`${base}/`} class="muted">← Oggi</a></p>
+  <form id="new-appt" class="card grid-form" style="margin-top:.75rem">
+    <div class="field span-all">
+      <label for="n-dog">Cane</label>
+      <input id="n-dog" name="dog" class="input" list="dog-list" autocomplete="off" placeholder="Scrivi il nome e scegli dalla lista" required />
+      <datalist id="dog-list"></datalist>
+      <span id="dog-hint" class="muted"></span>
+    </div>
+    <div class="field">
+      <label for="n-when">Giorno e ora</label>
+      <input id="n-when" name="when" type="datetime-local" step="300" class="input" required />
+    </div>
+    <div class="field">
+      <label for="n-dur">Durata</label>
+      <select id="n-dur" name="dur" class="input"></select>
+      <span id="dur-hint" class="muted"></span>
+    </div>
+    <div class="field span-all"><label for="n-notes">Note</label><input id="n-notes" name="notes" class="input" /></div>
+    <p id="conflict" class="span-all card warn" hidden></p>
+    <div class="span-all row actions">
+      <button class="btn" type="submit">Aggiungi all'agenda</button>
+      <a class="btn secondary" id="new-dog-link" href={`${base}/cani/nuovo/?next=appuntamento`}>Il cane non c'è: nuovo cane</a>
+    </div>
+  </form>
+
+  <script>
+    import { requireStaff } from "../../../lib/guard";
+    import { data } from "../../../lib/data";
+    import { $, el, fmtDuration, href, num, render, text, toLocalInput } from "../../../lib/ui";
+    import { attempt, conflictText, sameDay } from "../../../lib/views";
+    import { confirmDialog, findConflicts } from "@factory/common/app";
+    import { durationFor, slugify } from "../../../lib/availability";
+    import type { DogRow } from "../../../lib/types";
+
+    async function main() {
+      await requireStaff();
+      const [dogs, settings] = await Promise.all([data.listDogs(""), data.getAvailabilitySettings().catch(() => null)]);
+      const bufferMin = settings?.bufferMin ?? 0;
+      const label = (d: DogRow) => (d.owner_name ? `${d.name} (${d.owner_name})` : d.name) + (d.breed ? ` — ${d.breed}` : "");
+      const byLabel = new Map(dogs.map((d) => [label(d), d]));
+      const input = $<HTMLInputElement>("#n-dog");
+      const when = $<HTMLInputElement>("#n-when");
+      const dur = $<HTMLSelectElement>("#n-dur");
+      render($("#dog-list"), ...dogs.map((d) => el("option", { value: label(d) })));
+      if (dogs.length === 0) $("#dog-hint").textContent = "Non ci sono ancora cani: creane uno.";
+
+      // 15-minute steps, 15 min … 4 h
+      const choices = Array.from({ length: 16 }, (_, i) => (i + 1) * 15);
+      render(dur, ...choices.map((m) => el("option", { value: String(m) }, fmtDuration(m))));
+      const setDuration = (m: number) => { if (!choices.includes(m)) dur.append(el("option", { value: String(m) }, fmtDuration(m))); dur.value = String(m); };
+      setDuration(settings?.defaultDurationMin ?? 90);
+      let touched = false;
+      dur.addEventListener("change", () => { touched = true; });
+
+      // next half hour, so "now" is one tap away
+      const next = new Date(Math.ceil(Date.now() / 1_800_000) * 1_800_000);
+      when.value = new URLSearchParams(location.search).get("when") ?? toLocalInput(next);
+
+      const chosen = () => byLabel.get(input.value.trim()) ?? null;
+
+      /** Her time for this dog's breed, unless she already chose a length herself. */
+      function suggest() {
+        const dog = chosen();
+        if (!dog || !settings) { $("#dur-hint").textContent = ""; return; }
+        const m = durationFor(settings, slugify(dog.breed ?? ""));
+        if (!touched) setDuration(m);
+        const known = settings.breeds.some((b) => b.id === slugify(dog.breed ?? ""));
+        $("#dur-hint").textContent = known ? `Tempo abituale per ${dog.breed}: ${fmtDuration(m)}.` : "Razza non in elenco: tempo standard.";
+      }
+
+      async function showConflicts() {
+        const box = $("#conflict");
+        const raw = when.value;
+        if (!raw) { box.hidden = true; return; }
+        const startsAt = new Date(raw).toISOString();
+        const clashes = findConflicts(await sameDay(startsAt), startsAt, Number(dur.value), { bufferMin });
+        box.hidden = clashes.length === 0;
+        box.textContent = clashes.length ? `Attenzione: si sovrappone a ${conflictText(clashes)}.` : "";
+      }
+
+      input.addEventListener("input", suggest);
+      input.addEventListener("change", suggest);
+      for (const c of [when, dur]) c.addEventListener("change", () => void attempt(showConflicts));
+
+      const preset = new URLSearchParams(location.search).get("dog");
+      const presetDog = preset ? dogs.find((d) => d.id === preset) : undefined;
+      if (presetDog) input.value = label(presetDog);
+      suggest();
+      await showConflicts();
+
+      $<HTMLFormElement>("#new-appt").addEventListener("submit", (ev) => {
+        ev.preventDefault();
+        const fd = new FormData(ev.currentTarget as HTMLFormElement);
+        void attempt(async () => {
+          const dog = chosen();
+          if (!dog) throw new Error("Scegli un cane dalla lista, oppure crea il cane nuovo.");
+          const raw = text(fd, "when");
+          if (!raw) throw new Error("Scegli il giorno e l'ora.");
+          const startsAt = new Date(raw).toISOString();
+          const minutes = num(fd, "dur") ?? 90;
+          const clashes = findConflicts(await sameDay(startsAt), startsAt, minutes, { bufferMin });
+          if (clashes.length && !(await confirmDialog(`Questo orario si sovrappone a ${conflictText(clashes)}.`, { confirmLabel: "Aggiungi comunque", cancelLabel: "Torna indietro" }))) return;
+          await data.createAppointment(dog.id, startsAt, minutes, text(fd, "notes"));
+          location.href = href("/?aggiunto=1");
+        });
+      });
+    }
+    void attempt(main);
+  </script>
+</AppLayout>

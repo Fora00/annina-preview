@@ -1,0 +1,44 @@
+/*
+ * BauBau Barber — brand tokens, sampled from the Canva logo (2026-11-04):
+ * deep teal outline #184958, bubble blue #A5D8EC, fur orange #CE9343, pale
+ * green rings. Neutrals are teal-tinted paper; the accent is a burnt orange
+ * (the dog) darkened enough to carry white text. Contrast checked, not
+ * eyeballed: accent-600/white 6.3, ink/paper 16.5, ink-muted/paper 5.6, and in
+ * dark mode accent-400 carries brand-950 at 8.4 (vendor/plan/CONVENTIONS.md → Tokens).
+ *
+ * Order is load-bearing: the design system declares the primitives, then this
+ * file overrides them. No `@source` line here on purpose — theme.css has one.
+ */
+@import "@factory/design-system/theme.css";
+@import "@factory/design-system/base.css";
+@import "@factory/design-system/app.css"; /* shell, tab bar, cards, forms, buttons: shared by every private app */
+
+@theme {
+  /* Neutrals — bubble-tinted paper. */
+  --color-brand-50: oklch(0.985 0.008 215);
+  --color-brand-100: oklch(0.965 0.014 215);
+  --color-brand-200: oklch(0.925 0.025 215);
+  --color-brand-300: oklch(0.85 0.038 216);
+  --color-brand-400: oklch(0.74 0.05 218);
+  --color-brand-500: oklch(0.62 0.058 219);
+  --color-brand-600: oklch(0.5 0.06 220);
+  --color-brand-700: oklch(0.42 0.06 222);
+  --color-brand-800: oklch(0.35 0.058 224);
+  --color-brand-900: oklch(0.3 0.055 225);
+  --color-brand-950: oklch(0.22 0.05 228);
+
+  /* Fur orange — accent. */
+  --color-accent-50: oklch(0.975 0.02 80);
+  --color-accent-100: oklch(0.94 0.045 78);
+  --color-accent-200: oklch(0.89 0.08 75);
+  --color-accent-300: oklch(0.84 0.11 72);
+  --color-accent-400: oklch(0.78 0.13 70);
+  --color-accent-500: oklch(0.66 0.14 62);
+  --color-accent-600: oklch(0.5 0.12 55);
+  --color-accent-700: oklch(0.43 0.11 52);
+  --color-accent-800: oklch(0.36 0.095 50);
+  --color-accent-900: oklch(0.3 0.08 48);
+  --color-accent-950: oklch(0.24 0.065 46);
+}
+
+/* The components are in design-system/src/app.css (imported at the top). Only the brand lives here. */

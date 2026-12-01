@@ -1,0 +1,32 @@
+# Only what the edge functions need. The public forms and the calendar app
+# cannot send a login token, so JWT verification is off for exactly these four;
+# each one defends itself (honeypot + size cap + whitelist, the ICS token, or
+# — availability — returning nothing but free start times).
+project_id = "annina"
+
+[functions.request]
+verify_jwt = false
+
+[functions.intake]
+verify_jwt = false
+
+[functions.ics]
+verify_jwt = false
+
+[functions.availability]
+verify_jwt = false
+
+# Unlike the four above, this one is called by the signed-in app and checks the login itself:
+# it needs the user's token (verified in the function against the `staff` table), so the
+# platform-level check stays OFF only because the function does the stricter staff check.
+[functions.send-confirmation]
+verify_jwt = false
+
+# Login for Annina's app (magic link). Pushed with `supabase config push`; only the keys
+# below are touched. While on the GitHub Pages preview the app lives under /annina-preview/app/;
+# on the real domain change both URLs. Sign-ups are off: accounts are created by hand and
+# must also be in `staff` (see plan/GO-LIVE.md).
+[auth]
+site_url = "https://fora00.github.io/annina-preview/app/"
+additional_redirect_urls = ["https://fora00.github.io/annina-preview/app/"]
+enable_signup = false

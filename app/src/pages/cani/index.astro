@@ -1,0 +1,52 @@
+---
+import AppLayout from "../../layouts/AppLayout.astro";
+const base = import.meta.env.BASE_URL.replace(/\/$/, "");
+---
+
+<AppLayout title="Cani" active="cani">
+  <a slot="actions" class="btn" href={`${base}/cani/nuovo/`}>+ Nuovo cane</a>
+  <div class="field">
+    <label for="q">Cerca per nome</label>
+    <input id="q" type="search" class="input" autocomplete="off" placeholder="Nome del cane" />
+  </div>
+  <div id="dogs" style="margin-top:1.25rem"></div>
+
+  <script>
+    import { requireStaff } from "../../lib/guard";
+    import { data } from "../../lib/data";
+    import { $, el, render } from "../../lib/ui";
+    import { attempt, dogHref } from "../../lib/views";
+
+    const day = new Intl.DateTimeFormat("it-IT", { dateStyle: "medium" });
+
+    async function load(query: string) {
+      const dogs = await data.listDogs(query);
+      const box = $<HTMLElement>("#dogs");
+      if (dogs.length === 0) {
+        render(box, el("p", { class: "muted" }, query ? "Nessun cane con questo nome." : "Ancora nessun cane. Compaiono quando gestisci una richiesta, oppure aggiungili con «Nuovo cane»."));
+        return;
+      }
+      render(box, el("ul", { class: "list" }, ...dogs.map((d) =>
+        el("li", { class: d.has_consent ? "card" : "card warn" },
+          el("div", { class: "row" },
+            el("div", {},
+              el("a", { href: dogHref(d.id), class: "font-semibold" }, d.name),
+              el("span", { class: "muted" }, [d.breed, d.owner_name].filter(Boolean).map((x) => ` · ${x}`).join(""))),
+            el("div", { class: "row" },
+              d.has_consent ? null : el("span", { class: "badge" }, "senza consenso"),
+              el("span", { class: "muted" }, d.last_visit ? `ultima volta ${day.format(new Date(`${d.last_visit}T00:00:00`))}` : "mai venuto")))))));
+    }
+
+    async function main() {
+      await requireStaff();
+      const input = $<HTMLInputElement>("#q");
+      let timer: number | undefined;
+      input.addEventListener("input", () => {
+        clearTimeout(timer);
+        timer = window.setTimeout(() => void attempt(() => load(input.value)), 200);
+      });
+      await load("");
+    }
+    void attempt(main);
+  </script>
+</AppLayout>

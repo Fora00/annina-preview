@@ -1,0 +1,144 @@
+---
+import AppLayout from "../../../layouts/AppLayout.astro";
+---
+
+<AppLayout title="Scheda del cane" active="cani">
+  <p><a href="../" class="muted">← Tutti i cani</a></p>
+  <div id="dog" style="margin-top:1rem"></div>
+
+  <script>
+    import { requireStaff } from "../../../lib/guard";
+    import { data } from "../../../lib/data";
+    import { $, el, fmtFull, num, render, say, text } from "../../../lib/ui";
+    import { appointmentItem, attempt, field } from "../../../lib/views";
+    import { href } from "../../../lib/ui";
+    import { telUrl, whatsappUrl } from "../../../lib/ui";
+    import type { AppointmentRow, DogDetail } from "../../../lib/types";
+    import { showFlash } from "../../../lib/mail";
+
+    let bufferMin = 0;
+
+    const dayFmt = new Intl.DateTimeFormat("it-IT", { dateStyle: "medium" });
+    const day = (d: string) => dayFmt.format(new Date(`${d}T00:00:00`));
+    const section = (title: string, ...children: (Node | string | null)[]) =>
+      el("section", { class: "section" }, el("h2", {}, title), ...children);
+
+    function view(d: DogDetail, reload: () => Promise<void>) {
+      const { dog, owner } = d;
+      document.title = `${dog.name} · Area Annina`;
+      $("h1").textContent = dog.name;
+
+      /* consent: the thing Annina asked for, so a missing one is loud */
+      const consentBox =
+        d.consents.length > 0
+          ? el("ul", { class: "list" }, ...d.consents.map((c) =>
+              el("li", { class: "card" }, el("strong", {}, c.signed_name),
+                el("span", { class: "muted" }, ` · ${fmtFull(c.signed_at)} · ${c.source === "paper" ? "su carta" : "dal modulo online"}`))))
+          : el("p", { class: "card warn" }, "Nessun consenso firmato per questo cane.");
+      const paper = el("form", { class: "row", style: "justify-content:flex-start;margin-top:.75rem" },
+        el("div", { class: "field" }, el("label", { for: "paper-name" }, "Consenso firmato su carta da"),
+          el("input", { id: "paper-name", name: "name", class: "input", required: true })),
+        el("button", { class: "btn secondary", type: "submit" }, "Registra consenso"));
+      paper.addEventListener("submit", (ev) => {
+        ev.preventDefault();
+        const name = text(new FormData(paper), "name");
+        void attempt(async () => { if (name) { await data.addPaperConsent(dog.id, name); say("Consenso registrato."); await reload(); } });
+      });
+
+      /* the health file */
+      const form = el("form", { class: "card grid-form" },
+        field("name", "Nome del cane", dog.name, { required: true }),
+        field("breed", "Razza", dog.breed),
+        field("birth_year", "Anno di nascita", dog.birth_year, { type: "number" }),
+        field("weight_kg", "Peso (kg)", dog.weight_kg, { type: "number", step: "0.1" }),
+        field("coat", "Tipo di pelo", dog.coat),
+        field("frequency", "Ogni quanto deve tornare", dog.frequency),
+        field("health_notes", "Salute (pelle, cuore, età…)", dog.health_notes, { multiline: true, span: true }),
+        field("allergies", "Allergie", dog.allergies, { multiline: true, span: true }),
+        field("behaviour", "Carattere (paure, phon, morsi…)", dog.behaviour, { multiline: true, span: true }),
+        field("products", "Prodotti che funzionano (es. shampoo)", dog.products, { multiline: true, span: true }),
+        field("notes", "Altre note", dog.notes, { multiline: true, span: true }),
+        el("h3", { class: "span-all", style: "font-weight:700" }, "Proprietario"),
+        field("owner_name", "Nome", owner?.name),
+        field("owner_phone", "Telefono", owner?.phone, { type: "tel" }),
+        field("owner_email", "Email", owner?.email, { type: "email" }),
+        el("div", { class: "span-all" }, el("button", { class: "btn", type: "submit" }, "Salva scheda")));
+      form.addEventListener("submit", (ev) => {
+        ev.preventDefault();
+        const fd = new FormData(form);
+        void attempt(async () => {
+          const name = text(fd, "name");
+          if (!name) throw new Error("Il cane ha bisogno di un nome.");
+          const ownerName = text(fd, "owner_name");
+          await data.saveDog(
+            dog.id,
+            { name, breed: text(fd, "breed"), birth_year: num(fd, "birth_year"), weight_kg: num(fd, "weight_kg"),
+              coat: text(fd, "coat"), frequency: text(fd, "frequency"), health_notes: text(fd, "health_notes"),
+              allergies: text(fd, "allergies"), behaviour: text(fd, "behaviour"), products: text(fd, "products"), notes: text(fd, "notes") },
+            { ...(ownerName ? { name: ownerName } : {}), phone: text(fd, "owner_phone"), email: text(fd, "owner_email") },
+          );
+          say("Scheda salvata.");
+          await reload();
+        });
+      });
+
+      /* visits */
+      const today = new Date().toISOString().slice(0, 10);
+      const visitForm = el("form", { class: "card grid-form" },
+        field("visited_on", "Giorno", today, { type: "date", required: true }),
+        field("service", "Servizio", null),
+        field("products_used", "Prodotti usati", null),
+        field("price_eur", "Prezzo (€)", null, { type: "number", step: "0.5" }),
+        field("notes", "Note sulla seduta", null, { multiline: true, span: true }),
+        el("div", { class: "span-all" }, el("button", { class: "btn", type: "submit" }, "Aggiungi visita")));
+      visitForm.addEventListener("submit", (ev) => {
+        ev.preventDefault();
+        const fd = new FormData(visitForm);
+        void attempt(async () => {
+          await data.addVisit(dog.id, { visited_on: text(fd, "visited_on") ?? today, service: text(fd, "service"),
+            products_used: text(fd, "products_used"), notes: text(fd, "notes"), price_eur: num(fd, "price_eur") });
+          say("Visita aggiunta.");
+          await reload();
+        });
+      });
+      const visits = d.visits.length
+        ? el("ul", { class: "list", style: "margin-top:1rem" }, ...d.visits.map((v) =>
+            el("li", { class: "card" },
+              el("strong", {}, day(v.visited_on)), v.service ? el("span", {}, ` · ${v.service}`) : null,
+              v.price_eur != null ? el("span", { class: "muted" }, ` · ${v.price_eur} €`) : null,
+              v.products_used ? el("p", { class: "muted" }, `Prodotti: ${v.products_used}`) : null,
+              v.notes ? el("p", {}, v.notes) : null)))
+        : el("p", { class: "muted", style: "margin-top:1rem" }, "Nessuna visita registrata.");
+
+      const upcoming = d.appointments.filter((a) => a.status === "confirmed" && new Date(a.starts_at) > new Date());
+
+      return [
+        el("div", { class: "row actions" },
+          el("a", { class: "btn", href: href(`/appuntamenti/nuovo/?dog=${encodeURIComponent(dog.id)}`) }, "Fissa appuntamento"),
+          owner?.phone ? el("a", { class: "btn secondary", href: telUrl(owner.phone) }, "Chiama") : null,
+          owner?.phone ? el("a", { class: "btn secondary", href: whatsappUrl(owner.phone), target: "_blank", rel: "noopener" }, "WhatsApp") : null),
+        owner?.name || owner?.phone ? el("p", { class: "muted", style: "margin-top:.5rem" }, [owner?.name, owner?.phone].filter(Boolean).join(" · ")) : null,
+        section("Consenso", consentBox, d.consents.length === 0 ? paper : null),
+        section("Cartella clinica", form),
+        section("Prossimi appuntamenti", upcoming.length
+          ? el("ul", { class: "list" }, ...upcoming.reverse().map((a) => appointmentItem(
+              { ...a, dog_name: dog.name, owner_name: owner?.name ?? null, owner_phone: owner?.phone ?? null } satisfies AppointmentRow,
+              { reload, bufferMin, withDay: true })))
+          : el("p", { class: "muted" }, "Nessun appuntamento in programma.")),
+        section("Storico visite", visitForm, visits),
+      ];
+    }
+
+    async function load() {
+      const id = new URLSearchParams(location.search).get("id");
+      if (!id) throw new Error("Cane non indicato.");
+      bufferMin = await data.getAvailabilitySettings().then((x) => x.bufferMin).catch(() => 0);
+      const detail = await data.getDog(id);
+      if (!detail) throw new Error("Cane non trovato.");
+      render($("#dog"), ...view(detail, load));
+      showFlash(); // e.g. what happened to the confirmation email after accepting a request
+    }
+
+    void attempt(async () => { await requireStaff(); await load(); });
+  </script>
+</AppLayout>

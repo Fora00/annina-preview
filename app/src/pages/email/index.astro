@@ -1,0 +1,58 @@
+---
+import AppLayout from "../../layouts/AppLayout.astro";
+const base = import.meta.env.BASE_URL.replace(/\/$/, "");
+---
+
+<AppLayout title="Email ai clienti" active="altro">
+  <p><a href={`${base}/impostazioni/`} class="muted">← Impostazioni</a></p>
+  <p id="mode-note" class="muted" style="margin-top:.5rem"></p>
+  <div id="emails" style="margin-top:1rem"></div>
+
+  <script>
+    import { requireStaff } from "../../lib/guard";
+    import { data } from "../../lib/data";
+    import { mode } from "../../lib/env";
+    import { $, el, fmtFull, render, say } from "../../lib/ui";
+    import { attempt } from "../../lib/views";
+    import { mailMessage } from "../../lib/mail";
+    import type { EmailRow } from "../../lib/types";
+
+    const STATUS = { sent: "Inviata", preview: "Anteprima (demo)", failed: "Non inviata" } as const;
+
+    function item(e: EmailRow) {
+      const retry = e.status === "failed"
+        ? el("button", { type: "button", class: "btn small" }, "Riprova")
+        : null;
+      retry?.addEventListener("click", () => void attempt(async () => {
+        const r = await data.sendConfirmation(e.inbox_id, e.kind, e.context?.appointment ?? null, e.context?.note ?? null);
+        await load();
+        const m = mailMessage(r, e.to_email);
+        say(m.text, m.error);
+      }));
+      return el("li", { class: e.status === "failed" ? "card warn" : "card" },
+        el("div", { class: "row" },
+          el("strong", {}, e.subject),
+          el("span", { class: "badge" }, STATUS[e.status])),
+        el("p", { class: "muted", style: "margin:.25rem 0" }, `A ${e.to_email} · ${fmtFull(e.created_at)}${e.has_calendar ? " · con file per il calendario" : ""}`),
+        e.error ? el("p", { class: "font-semibold" }, e.error) : null,
+        el("details", { style: "margin-top:.5rem" }, el("summary", { style: "cursor:pointer;min-height:2.25rem;display:flex;align-items:center" }, "Leggi il testo"),
+          el("pre", { style: "white-space:pre-wrap;font:inherit;margin:.5rem 0 0" }, e.body_text)),
+        retry ? el("div", { style: "margin-top:.5rem" }, retry) : null);
+    }
+
+    async function load() {
+      const rows = await data.listEmails();
+      render($("#emails"), rows.length
+        ? el("ul", { class: "list" }, ...rows.map(item))
+        : el("p", { class: "card quiet" }, "Nessuna email ancora. Compaiono qui quando accetti o rifiuti una richiesta."));
+    }
+
+    void attempt(async () => {
+      await requireStaff();
+      $("#mode-note").textContent = mode === "mock"
+        ? "Modalità demo: le email vengono scritte davvero ma non partono, restano qui come anteprima."
+        : "Le email partono dal servizio di posta; qui vedi quelle inviate e quelle andate male.";
+      await load();
+    });
+  </script>
+</AppLayout>

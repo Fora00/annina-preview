@@ -1,0 +1,45 @@
+---
+import { Image } from "astro:assets";
+import Container from "@factory/design-system/components/Container.astro";
+import Button from "@factory/design-system/components/Button.astro";
+
+import dog from "../assets/baubau-dog.png";
+import { site } from "../site.config.ts";
+import { i18n } from "../i18n/dictionaries.ts";
+import { url } from "../lib/path.ts";
+
+const t = i18n.useTranslations("it");
+
+const links = [
+  { href: url("/#servizi"), label: t("nav.services") },
+  { href: url("/#prezzi"), label: t("nav.prices") },
+  { href: url("/#come-funziona"), label: t("nav.how") },
+  { href: url("/#contatti"), label: t("nav.contact") },
+];
+---
+
+<header class="border-b border-line">
+  <Container>
+    <nav class="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 py-3" aria-label="Principale">
+      <a href={url("/")} class="flex items-center gap-3 font-display text-lg font-bold tracking-wide text-ink no-underline">
+        <Image src={dog} alt="" width={44} height={39} class="h-auto w-11" />
+        {site.name}
+      </a>
+
+      <ul class="flex list-none flex-wrap items-center gap-x-5 gap-y-2 p-0">
+        {
+          links.map((link) => (
+            <li>
+              <a href={link.href} class="text-sm font-semibold text-ink-muted no-underline hover:text-accent">
+                {link.label}
+              </a>
+            </li>
+          ))
+        }
+        <li>
+          <Button href={url("/prenota/")} size="sm">{t("nav.book")}</Button>
+        </li>
+      </ul>
+    </nav>
+  </Container>
+</header>

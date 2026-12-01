@@ -1,0 +1,70 @@
+---
+import AppLayout from "../layouts/AppLayout.astro";
+const base = import.meta.env.BASE_URL.replace(/\/$/, "");
+---
+
+<AppLayout title="Oggi" active="oggi">
+  <a slot="actions" class="btn" href={`${base}/appuntamenti/nuovo/`}>+ Appuntamento</a>
+  <div id="open-requests"></div>
+
+  <section class="section" aria-labelledby="today-title">
+    <h2 id="today-title">In programma oggi</h2>
+    <div id="today"></div>
+  </section>
+
+  <section class="section" aria-labelledby="next-title">
+    <h2 id="next-title">Prossimi giorni</h2>
+    <div id="agenda"></div>
+  </section>
+
+  <script>
+    import { requireStaff } from "../lib/guard";
+    import { data } from "../lib/data";
+    import { $, el, fmtLongDay, href, localDay, render, say } from "../lib/ui";
+    import { appointmentItem, attempt } from "../lib/views";
+    import { groupByLocalDay } from "@factory/common/app";
+
+    const DAYS = 30;
+
+    async function refresh() {
+      const from = new Date();
+      from.setHours(0, 0, 0, 0);
+      const to = new Date(from.getTime() + DAYS * 86_400_000);
+      const rows = await data.listAppointments(from.toISOString(), to.toISOString());
+      // A stale demo server (no `breeds`) must not stop the agenda: the pause between dogs is only for the overlap warning.
+      const bufferMin = await data.getAvailabilitySettings().then((s) => s.bufferMin).catch(() => 0);
+      const opts = { reload: refresh, bufferMin };
+
+      const today = localDay(new Date());
+      const groups = groupByLocalDay(rows);
+      const todays = groups.get(today) ?? [];
+      groups.delete(today);
+
+      render($("#today"), todays.length
+        ? el("ul", { class: "list" }, ...todays.map((a) => appointmentItem(a, opts)))
+        : el("p", { class: "card quiet" }, "Niente in programma oggi."));
+
+      render($("#agenda"), groups.size
+        ? el("div", {}, ...[...groups].map(([, items]) =>
+            el("div", {}, el("h3", { class: "day-title" }, fmtLongDay(items[0]!.starts_at)),
+              el("ul", { class: "list" }, ...items.map((a) => appointmentItem(a, opts))))))
+        : el("p", { class: "muted" }, `Nessun appuntamento nei prossimi ${DAYS} giorni.`));
+    }
+
+    async function main() {
+      await requireStaff();
+      const eyebrow = $("#eyebrow");
+      eyebrow.textContent = fmtLongDay(new Date().toISOString());
+      eyebrow.hidden = false;
+      const open = await data.countOpenInbox();
+      render($("#open-requests"), open > 0
+        ? el("a", { href: href("/richieste/"), class: "card warn row", style: "text-decoration:none" },
+            el("strong", {}, `${open} ${open === 1 ? "richiesta" : "richieste"} da gestire`), el("span", { class: "btn small" }, "Apri"))
+        : el("p", { class: "muted" }, "Nessuna richiesta in attesa."));
+      await refresh();
+      if (new URLSearchParams(location.search).has("aggiunto")) say("Appuntamento aggiunto.");
+    }
+
+    void attempt(main);
+  </script>
+</AppLayout>

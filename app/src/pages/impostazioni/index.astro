@@ -1,0 +1,129 @@
+---
+import AppLayout from "../../layouts/AppLayout.astro";
+---
+
+<AppLayout title="Impostazioni" active="altro">
+  <section class="section" aria-labelledby="install-title">
+    <h2 id="install-title">App sul telefono</h2>
+    <div class="card" id="install">
+      <p id="install-text" class="muted">Controllo…</p>
+      <button id="install-btn" class="btn" type="button" hidden>Installa l'app</button>
+    </div>
+  </section>
+
+  <section class="section" aria-labelledby="ics-title">
+    <h2 id="ics-title">Agenda sul calendario del telefono</h2>
+    <div class="card">
+      <p class="muted">Iscriviti una volta a questo indirizzo da Google Calendar o dal calendario di Apple: gli appuntamenti compaiono (solo nome del cane e del proprietario) e si aggiornano da soli.</p>
+      <div class="field"><label for="ics-url">Indirizzo del calendario</label><input id="ics-url" class="input" readonly /></div>
+      <div class="row actions" style="margin-top:.75rem">
+        <button id="ics-copy" class="btn" type="button">Copia</button>
+        <a id="ics-open" class="btn secondary" href="#">Aggiungi al calendario</a>
+        <button id="ics-rotate" class="btn secondary" type="button">Cambia indirizzo</button>
+      </div>
+      <p class="muted" style="margin-top:.75rem">Chi ha questo indirizzo vede l'agenda: trattalo come una password. Se lo hai mandato a qualcuno per sbaglio, «Cambia indirizzo» lo rende inutilizzabile.</p>
+    </div>
+  </section>
+
+  <section class="section" aria-labelledby="mail-title">
+    <h2 id="mail-title">Email ai clienti</h2>
+    <div class="card">
+      <p class="muted">Quando accetti o rifiuti una richiesta puoi avvisare il cliente con un'email. Qui rivedi cosa è stato scritto e riprovi quelle andate male.</p>
+      <a class="btn secondary" href={`${import.meta.env.BASE_URL.replace(/\/$/, "")}/email/`}>Apri le email</a>
+    </div>
+  </section>
+
+  <section class="section" aria-labelledby="backup-title">
+    <h2 id="backup-title">Copia di sicurezza</h2>
+    <div class="card">
+      <p class="muted">Scarica tutti i dati (cani, proprietari, consensi, visite, appuntamenti, richieste) in un unico file. Conservalo in un posto sicuro: contiene dati personali.</p>
+      <button id="backup" class="btn secondary" type="button">Scarica i dati</button>
+    </div>
+  </section>
+
+  <section class="section" aria-labelledby="account-title">
+    <h2 id="account-title">Account</h2>
+    <div class="card">
+      <p id="account-text" class="muted"></p>
+      <button id="signout" class="btn secondary" type="button" hidden>Esci</button>
+    </div>
+  </section>
+
+  <script>
+    import { requireStaff } from "../../lib/guard";
+    import { data } from "../../lib/data";
+    import { mode, supabase } from "../../lib/supabase";
+    import { functionsBase } from "../../lib/env";
+    import { $, href, localDay, say } from "../../lib/ui";
+    import { attempt } from "../../lib/views";
+    import { confirmDialog } from "@factory/common/app";
+    import { canInstall, isIos, isStandalone, onInstallChange, promptInstall } from "@factory/common/pwa-client";
+
+    /* -- install ------------------------------------------------------------ */
+    function showInstall() {
+      const text = $("#install-text"), btn = $<HTMLButtonElement>("#install-btn");
+      btn.hidden = true;
+      if (isStandalone()) text.textContent = "Stai già usando l'app installata.";
+      // iPhone/iPad never offer an install button, whatever the browser: it is always Condividi → Aggiungi a Home.
+      else if (isIos()) text.textContent = "Su iPhone e iPad: tocca il pulsante Condividi di Safari e scegli «Aggiungi a Home».";
+      else if (canInstall()) { text.textContent = "Mettila nella schermata Home: si apre a schermo intero, come le altre app."; btn.hidden = false; }
+      else text.textContent = "Dal menu del browser scegli «Installa app» (o «Aggiungi a schermata Home»). Se l'opzione non c'è, questo browser non la offre.";
+    }
+    onInstallChange(showInstall);
+    $("#install-btn").addEventListener("click", () => void attempt(async () => { await promptInstall(); showInstall(); }));
+    showInstall();
+
+    /* -- calendar feed ------------------------------------------------------ */
+    // In demo mode the mock answers on this very origin; in real mode it is the edge function.
+    const feedUrl = (token: string) => `${new URL(`${functionsBase}/ics`, location.origin).href}?token=${encodeURIComponent(token)}`;
+    function showFeed(token: string) {
+      const url = feedUrl(token);
+      $<HTMLInputElement>("#ics-url").value = url;
+      // webcal:// opens the calendar app's "subscribe" dialog directly on phones
+      $<HTMLAnchorElement>("#ics-open").href = url.replace(/^https?:/, "webcal:");
+    }
+    $("#ics-copy").addEventListener("click", () => void attempt(async () => {
+      const input = $<HTMLInputElement>("#ics-url");
+      try { await navigator.clipboard.writeText(input.value); say("Indirizzo copiato."); }
+      catch { input.select(); say("Selezionato: copialo con «Copia» del telefono.", false); }
+    }));
+    $("#ics-rotate").addEventListener("click", () => void attempt(async () => {
+      const yes = await confirmDialog("Cambiare l'indirizzo del calendario?", {
+        confirmLabel: "Sì, cambia", cancelLabel: "No", detail: "Il vecchio indirizzo smette di funzionare: dovrai iscriverti di nuovo dai calendari dove lo avevi aggiunto.",
+      });
+      if (!yes) return;
+      showFeed(await data.rotateIcsToken());
+      say("Nuovo indirizzo creato. Il vecchio non funziona più.");
+    }));
+
+    /* -- backup ------------------------------------------------------------- */
+    $("#backup").addEventListener("click", () => void attempt(async () => {
+      const all = await data.exportAll();
+      const blob = new Blob([JSON.stringify(all, null, 2)], { type: "application/json" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = `baubau-dati-${localDay(new Date())}.json`;
+      document.body.append(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(a.href), 10_000);
+      say("File scaricato.");
+    }));
+
+    /* -- account ------------------------------------------------------------ */
+    async function main() {
+      await requireStaff();
+      showFeed(await data.getIcsToken());
+      if (mode === "supabase") {
+        const { data: s } = await supabase.auth.getSession();
+        $("#account-text").textContent = s.session?.user.email ? `Sei entrata come ${s.session.user.email}.` : "";
+        const out = $<HTMLButtonElement>("#signout");
+        out.hidden = false;
+        out.addEventListener("click", () => void attempt(async () => { await supabase.auth.signOut(); location.replace(href("/login/")); }));
+      } else {
+        $("#account-text").textContent = "Modalità demo: non serve accedere, i dati sono di prova.";
+      }
+    }
+    void attempt(main);
+  </script>
+</AppLayout>

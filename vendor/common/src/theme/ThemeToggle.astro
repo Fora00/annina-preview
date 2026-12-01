@@ -1,0 +1,93 @@
+---
+/**
+ * The light/dark switch: a button with `aria-pressed` (pressed = dark) and a
+ * STABLE label ("Tema scuro"), the pattern a screen reader understands —
+ * changing the label on every press as well as the state says it twice.
+ *
+ * Unstyled on purpose: `common` is behaviour; the site gives the look with
+ * `class` (padding, colours, hover, focus) and may replace the icons through
+ * the `dark` / `light` slots. Default icons: a moon while light, a sun while
+ * dark (what you get when you press it).
+ *
+ * Progressive enhancement: the button is `hidden` until the script runs, so
+ * without JS nothing on the page pretends to work. Several toggles on a page
+ * (header + mobile menu) stay in step. Pair with <ThemeScript> in <head>, same
+ * `storageKey`.
+ *
+ * Promoted from amarti (site + app) and letizia, 2026-12-01 (DECISIONS).
+ */
+interface Props {
+  /** Spoken label and tooltip, in the page's language: "Tema scuro" / "Dark theme". */
+  label: string;
+  storageKey?: string;
+  class?: string;
+  /** Icon size, applied to the default icons. */
+  iconSize?: number;
+}
+
+const { label, storageKey = "theme", class: className, iconSize = 18 } = Astro.props;
+---
+
+<button
+  type="button"
+  class:list={["factory-theme-toggle", className]}
+  data-theme-toggle={storageKey}
+  aria-pressed="false"
+  aria-label={label}
+  title={label}
+  hidden
+>
+  <span class="factory-theme-when-light">
+    <slot name="light">
+      <svg viewBox="0 0 24 24" width={iconSize} height={iconSize} aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5Z" /></svg>
+    </slot>
+  </span>
+  <span class="factory-theme-when-dark">
+    <slot name="dark">
+      <svg viewBox="0 0 24 24" width={iconSize} height={iconSize} aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="4" /><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4" /></svg>
+    </slot>
+  </span>
+</button>
+
+<script is:inline>
+  (function () {
+    // Inline, so it repeats with every toggle on the page: wire them all once.
+    if (window.__factoryThemeToggle) return;
+    window.__factoryThemeToggle = true;
+    var root = document.documentElement;
+    function sync() {
+      var dark = root.dataset.theme === "dark";
+      document.querySelectorAll("[data-theme-toggle]").forEach(function (b) {
+        b.setAttribute("aria-pressed", String(dark));
+      });
+    }
+    function wire() {
+      document.querySelectorAll("[data-theme-toggle]").forEach(function (b) {
+        b.hidden = false;
+        b.addEventListener("click", function () {
+          var dark = root.dataset.theme !== "dark";
+          root.dataset.theme = dark ? "dark" : "light";
+          try { localStorage.setItem(b.getAttribute("data-theme-toggle"), dark ? "dark" : "light"); } catch (e) {}
+          sync();
+        });
+      });
+      sync();
+    }
+    if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", wire);
+    else wire();
+  })();
+</script>
+
+<style>
+  .factory-theme-toggle {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+  }
+  .factory-theme-toggle[hidden] { display: none; }
+  .factory-theme-toggle > span { display: inline-flex; }
+  .factory-theme-when-dark { display: none !important; }
+  :global(:root[data-theme="dark"]) .factory-theme-when-dark { display: inline-flex !important; }
+  :global(:root[data-theme="dark"]) .factory-theme-when-light { display: none !important; }
+</style>
