@@ -62,6 +62,11 @@ jobs:
           SITE_BASE: ${{ steps.pages.outputs.base_path }}/
           PUBLIC_DEMO: "1"
 
+      # 100 KB first visit per page, every built page (vendor/scripts/budget.mjs, from
+      # the factory). Same base path as the build, or every asset is reported missing.
+      - name: Budget (100 KB first visit)
+        run: pnpm budget --base "${{ steps.pages.outputs.base_path }}/"
+
       # WCAG 2 AA over every page of the site, light AND dark (vendor/scripts/a11y.mjs).
       - name: Accessibility gate (pa11y, light + dark)
         run: pnpm a11y --base "${{ steps.pages.outputs.base_path }}/"

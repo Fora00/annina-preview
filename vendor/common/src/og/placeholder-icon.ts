@@ -8,6 +8,7 @@
  * whatever machine runs the generator, shapes do not.
  */
 import sharp from "sharp";
+import { buildIco } from "./ico.ts";
 
 /** Small seedable PRNG (mulberry32): the same seed always gives the same icon. */
 export function seeded(seed: number): () => number {
@@ -52,26 +53,6 @@ function svg(size: number, hue: number, shape: string, rounded: boolean): string
 }
 
 const png = (markup: string) => sharp(Buffer.from(markup)).png({ compressionLevel: 9 }).toBuffer();
-
-/** An ICO file is a small directory followed by the images; modern ICOs may hold PNGs directly. */
-function buildIco(images: { size: number; data: Buffer }[]): Buffer {
-  const header = Buffer.alloc(6);
-  header.writeUInt16LE(1, 2); // type: icon
-  header.writeUInt16LE(images.length, 4);
-  let offset = 6 + 16 * images.length;
-  const entries = images.map(({ size, data }) => {
-    const entry = Buffer.alloc(16);
-    entry.writeUInt8(size >= 256 ? 0 : size, 0);
-    entry.writeUInt8(size >= 256 ? 0 : size, 1);
-    entry.writeUInt16LE(1, 4); // planes
-    entry.writeUInt16LE(32, 6); // bits per pixel
-    entry.writeUInt32LE(data.length, 8);
-    entry.writeUInt32LE(offset, 12);
-    offset += data.length;
-    return entry;
-  });
-  return Buffer.concat([header, ...entries, ...images.map((i) => i.data)]);
-}
 
 /** `random` is injectable so a test (or `--icon-seed`) can make the result repeatable. */
 export async function renderPlaceholderIcons(random: () => number = Math.random): Promise<PlaceholderIcons> {

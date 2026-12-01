@@ -82,4 +82,5 @@ export function ogResponse(body: Buffer): Response {
 }
 
 export { renderPlaceholderIcons, seeded, SHAPE_NAMES } from "./placeholder-icon.ts";
+export { buildIco } from "./ico.ts";
 export type { PlaceholderIcons } from "./placeholder-icon.ts";

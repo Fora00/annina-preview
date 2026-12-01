@@ -10,6 +10,7 @@
     "dev": "pnpm --filter annina dev",
     "dev:app": "pnpm --filter annina-app dev",
     "build": "pnpm --filter annina --filter annina-app build",
+    "budget": "node vendor/scripts/budget.mjs --dist site/dist",
     "check": "pnpm -r --if-present check",
     "test": "pnpm -r --filter '!annina-e2e' --if-present test",
     "vendor:check": "node vendor/scripts/vendor-check.mjs",

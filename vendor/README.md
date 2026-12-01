@@ -6,7 +6,8 @@ checked by `pnpm vendor:check` (sha256 of every file in `.factory-sync.json`).
 - `common/`, `design-system/`: the shared packages (`@factory/*`), linked by
   `workspace:*` exactly as in the factory.
 - `tsconfig.base.json`: what every package's tsconfig extends.
-- `scripts/`: the drift checker and the a11y gate (`node vendor/scripts/a11y.mjs --package <site>`).
+- `scripts/`: the drift checker, the a11y gate (`node vendor/scripts/a11y.mjs --package <site>`) and
+  the page-weight budget (`node vendor/scripts/budget.mjs --dist site/dist [--base /repo/]`).
 - `plan/CONVENTIONS.md`, `plan/DECISIONS.md`: the factory's rules, for reference.
   This project's own plan is in `../plan/`.
 
