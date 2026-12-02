@@ -48,6 +48,10 @@ jobs:
       # Refuses a hand-edited vendor/ (it must come from `pnpm sync annina`).
       - run: pnpm vendor:check
 
+      # Go-live conditions for the stage in package.json ("factory": { "stage" }):
+      # warnings in preview, a failed deploy in live (vendor/scripts/golive.mjs).
+      - run: pnpm golive --offline
+
       - run: pnpm check
 
       - run: pnpm test

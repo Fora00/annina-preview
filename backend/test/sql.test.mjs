@@ -30,6 +30,7 @@ async function fresh({ supabaseLike = false } = {}) {
       select coalesce(nullif(current_setting('request.jwt.claims', true), ''), '{}')::jsonb $$;
     create role anon nologin;
     create role authenticated nologin;
+    create role service_role nologin bypassrls; -- as on Supabase: the edge functions' role
     grant usage on schema public, auth to anon, authenticated;
     grant execute on function auth.jwt() to anon, authenticated;
   `);
@@ -109,6 +110,22 @@ test("on a Supabase-like database (pgcrypto in `extensions`, no automatic grants
   assert.match((await one(db, `select rotate_ics_token() as t`)).t, /^[0-9a-f]{48}$/, "rotate works without `extensions` on the caller's path");
   await asAnon(db);
   await rejects(db.query(`select * from dogs`), /permission denied/i);
+});
+
+test("without automatic grants, the service role (edge functions) can still read and write every table", async () => {
+  // Annina's own project (2026-12-02) was created with automatic API grants OFF: service_role
+  // had no SELECT and every function answered 500. Migration 2 writes the grants out.
+  const db = await fresh({ supabaseLike: true });
+  for (const t of TABLES.concat("emails")) {
+    const r = await one(db, `select has_table_privilege('service_role', $1, 'SELECT') as s, has_table_privilege('service_role', $1, 'INSERT') as i,
+      has_table_privilege('service_role', $1, 'UPDATE') as u, has_table_privilege('service_role', $1, 'DELETE') as d,
+      has_table_privilege('service_role', $1, 'TRUNCATE') as t`, [t]);
+    assert.deepEqual([r.s, r.i, r.u, r.d, r.t], [true, true, true, true, false], `${t}: service_role rights`);
+  }
+  await db.exec(`set role service_role`);
+  assert.ok((await one(db, `select data from availability_settings`)).data, "availability reads its settings");
+  await db.exec(`reset role; create table later_feature (id int primary key);`);
+  assert.equal((await one(db, `select has_table_privilege('service_role', 'later_feature', 'SELECT') as p`)).p, true, "later tables too");
 });
 
 test("the API roles never get TRUNCATE (it ignores row-level security)", async () => {

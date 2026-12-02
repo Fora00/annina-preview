@@ -25,7 +25,7 @@ project (SITE_URL, auth redirects, CORS) is moved to a new URL.
 ## Commands
 
 `pnpm install` · `pnpm dev` / `pnpm dev:app` · `pnpm check` · `pnpm test` · `pnpm build` ·
-`pnpm --filter annina-backend check:functions` (Deno) · `pnpm vendor:check` · `pnpm a11y` (after a build). pnpm only, never npm/yarn.
+`pnpm --filter annina-backend check:functions` (Deno) · `pnpm sb …` (Supabase CLI as Annina's account — never plain `supabase`) · `pnpm golive` (conditions for going live) · `pnpm vendor:check` · `pnpm a11y` (after a build). pnpm only, never npm/yarn.
 
 ## Shared code
 
