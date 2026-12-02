@@ -25,3 +25,7 @@ deploy/
 # Project notes about the client (brief, open questions): local only, never in
 # the public repo. Back them up some other way.
 /plan/
+# The factory's CONVENTIONS/DECISIONS (synced for reference): they name the other clients.
+/vendor/plan/
+# Client-supplied source material (photos, documents): reference only, never public.
+/ispiration/

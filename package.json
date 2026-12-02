@@ -16,7 +16,9 @@
     "vendor:check": "node vendor/scripts/vendor-check.mjs",
     "a11y": "node vendor/scripts/a11y.mjs --package annina --dist site/dist",
     "sb": "node vendor/scripts/supabase.mjs --project annina --dir backend",
-    "golive": "node vendor/scripts/golive.mjs"
+    "golive": "node vendor/scripts/golive.mjs",
+    "prepare": "git config core.hooksPath .githooks || true",
+    "repo:check": "node vendor/scripts/repo-check.mjs"
   },
   "devDependencies": {
     "astro": "^7.4.13",

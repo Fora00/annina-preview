@@ -139,3 +139,31 @@ test("worker: activate deletes only its own old caches", async () => {
   assert.ok(h.stored.has("deleted:app-v0"));
   assert.ok(!h.stored.has("deleted:other-v1"));
 });
+
+test("worker: assetPaths outside the scope are cache-first; other outside paths stay untouched", async () => {
+  const h = harness();
+  vm.runInContext(SW({ assetPaths: ["/_astro/"] }), h.ctx);
+  await fire(h, "/_astro/b.456.css");
+  const again = await fire(h, "/_astro/b.456.css");
+  assert.equal(again.answered, true);
+  assert.equal(h.fetched.filter((u) => u.includes("b.456")).length, 1);
+  assert.equal((await fire(h, "/altro/pagina/", { mode: "navigate" })).answered, false);
+  assert.equal((await fire(h, "/_astro/../rest/v1/x")).answered, false, "a bypassed path is never served");
+});
+
+test("worker: precacheAssets stores what the precached pages link, in scope or in assetPaths only", async () => {
+  const h = harness();
+  const html = '<link href="/_astro/s.1.css" rel="stylesheet"><img src="/_astro/i.2.avif" srcset="/_astro/i.2.avif 1x, /_astro/i.3.avif 2x"><a href="/elsewhere/">x</a><img src="https://cdn.test/_astro/z.png"><link rel="manifest" href="/app/manifest.webmanifest">';
+  h.ctx.caches.open = (open => async () => {
+    const c = await open();
+    return { ...c, match: async (u) => (u === "/app/" ? { clone: () => ({ text: async () => html }) } : undefined) };
+  })(h.ctx.caches.open);
+  vm.runInContext(SW({ assetPaths: ["/_astro/"], precacheAssets: true }), h.ctx);
+  let done; await h.handlers.install({ waitUntil: (p) => (done = p) });
+  await done;
+  const keys = [...h.stored.keys()];
+  for (const want of ["/_astro/s.1.css", "/_astro/i.2.avif", "/_astro/i.3.avif", "/app/manifest.webmanifest"]) {
+    assert.ok(keys.includes(`https://x.test${want}`), `${want} precached`);
+  }
+  assert.ok(!keys.some((k) => k.includes("elsewhere") || k.includes("cdn.test")), "nothing outside scope/assets, nothing cross-origin");
+});

@@ -13,6 +13,7 @@
  * Conditions (plan/CONVENTIONS.md → "Going live: `pnpm golive`"):
  *   - the stage is declared
  *   - live builds are not preview builds (no PUBLIC_DEMO=1 in the workflows)
+ *   - no review marks (`<PreviewNote>`, design system) left in site/src or app/src
  *   and, for a project with `backend/supabase/`:
  *   - `pnpm sb` is wired, `backend/supabase/project.json` names the ref
  *   - a keep-alive workflow on a schedule (not needed once the org is on a paid plan)
@@ -52,6 +53,21 @@ const workflows = existsSync(wfDir)
 const demo = workflows.filter(({ text }) => /PUBLIC_DEMO\s*[:=]\s*["']?1/.test(text)).map(({ f }) => f);
 if (live) check(demo.length === 0, "a real build, not a preview (no PUBLIC_DEMO=1)", `remove PUBLIC_DEMO from ${demo.join(", ")}`);
 else info(demo.length ? `preview build (PUBLIC_DEMO=1 in ${demo.join(", ")})` : "no PUBLIC_DEMO in the workflows");
+
+// --- content --------------------------------------------------------------------
+// A `PreviewNote` (design system) marks something the client still has to supply.
+// The mark disappears from a production build, the placeholder it wraps does not:
+// a live site must have none left.
+const marked = [];
+for (const dir of ["site/src", "app/src"]) {
+  for (const file of walk(join(root, dir))) {
+    if (!/\.(astro|mdx?)$/.test(file)) continue;
+    const n = (readFileSync(file, "utf8").match(/<PreviewNote\b/g) ?? []).length;
+    if (n) marked.push(`${file.slice(root.length + 1)} (${n})`);
+  }
+}
+check(marked.length === 0, "no review marks left (`<PreviewNote>`)",
+  `replace the placeholders the client has now supplied and drop the marks: ${marked.join(", ")}`);
 
 // --- backend --------------------------------------------------------------------
 const supabaseDir = join(root, "backend", "supabase");
@@ -153,5 +169,16 @@ async function api(path, token, strict = false) {
     return undefined;
   } catch {
     return strict ? undefined : null;
+  }
+}
+
+/** Every file under `dir` (none if it does not exist), skipping dependencies and build output. */
+function* walk(dir) {
+  if (!existsSync(dir)) return;
+  for (const entry of readdirSync(dir, { withFileTypes: true })) {
+    if (["node_modules", "dist", ".astro"].includes(entry.name)) continue;
+    const path = join(dir, entry.name);
+    if (entry.isDirectory()) yield* walk(path);
+    else yield path;
   }
 }

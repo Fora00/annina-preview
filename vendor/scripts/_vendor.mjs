@@ -42,6 +42,13 @@ export function readManifest(vendorDir) {
  * Compares `vendor/` with what the last sync wrote.
  * Returns { modified, added, deleted } — each a list of paths; all empty = clean.
  */
+/**
+ * Synced for reference but git-ignored in every project (they name the other
+ * clients): absent from a fresh clone, so a missing one is not drift. Edited by
+ * hand, it still is.
+ */
+export const LOCAL_ONLY = (p) => p.startsWith("plan/");
+
 export function drift(vendorDir) {
   const manifest = readManifest(vendorDir);
   if (!manifest) return null;
@@ -52,7 +59,7 @@ export function drift(vendorDir) {
     if (!(p in recorded)) added.push(p);
     else if (statSync(join(vendorDir, p)).isFile() && hashFile(join(vendorDir, p)) !== recorded[p]) modified.push(p);
   }
-  for (const p of Object.keys(recorded)) if (!present.includes(p)) deleted.push(p);
+  for (const p of Object.keys(recorded)) if (!present.includes(p) && !LOCAL_ONLY(p)) deleted.push(p);
   return { modified, added, deleted };
 }
 

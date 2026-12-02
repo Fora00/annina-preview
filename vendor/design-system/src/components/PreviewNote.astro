@@ -1,0 +1,142 @@
+---
+/**
+ * A review mark for the CLIENT, visible only while a site is a preview: the
+ * wrapped content is flagged in red and an eye button opens a note saying what
+ * is missing or must change ("Email provvisoria: mandaci quella vera").
+ *
+ * Shown in `astro dev` and in preview builds (`PUBLIC_DEMO=1`, the factory's
+ * preview switch); a production build renders the slot alone, with no trace.
+ * So the note never leaks to real visitors — but the placeholder it marks
+ * would: `pnpm golive` is where that is caught, not here.
+ *
+ * Zero JS: the note is a native `popover` opened by `popovertarget`, so it
+ * works on tap as well as click (a hover-only tooltip does not exist on a
+ * phone, where clients look at previews). Where CSS anchor positioning is
+ * supported the note sits under the eye; elsewhere it opens centred.
+ *
+ * Colours are FIXED, not semantic roles, on purpose: a correction mark must
+ * look the same on every site and in both themes, never take the brand's
+ * colours. The note text is white on near-black, which passes in light and dark.
+ *
+ * Promoted straight into the factory at the user's request (2026-12-02),
+ * first used by arianna.
+ */
+interface Props {
+  /** What the client has to supply or change. Plain text. */
+  note: string;
+  /** Wrap block content (an image, a section) instead of inline text. */
+  block?: boolean;
+  /** Spoken name of the eye button. Italian default, like the factory. */
+  label?: string;
+  /** Override the automatic dev/preview switch (e.g. to hide one note). */
+  show?: boolean;
+  /**
+   * Classes for the wrapper (e.g. `hidden md:block` when the wrapped content is
+   * hidden on small screens). Preview only: production renders the slot alone,
+   * so the wrapped content must carry its own layout classes too.
+   */
+  class?: string;
+}
+
+const {
+  note,
+  block = false,
+  label = "Nota per l'anteprima: da completare",
+  show = import.meta.env.DEV || import.meta.env.PUBLIC_DEMO === "1",
+  class: className,
+} = Astro.props;
+
+// Unique within a build, and deterministic (no random ids in static output).
+const g = globalThis as { __previewNoteSeq?: number };
+g.__previewNoteSeq = (g.__previewNoteSeq ?? 0) + 1;
+const id = `preview-note-${g.__previewNoteSeq}`;
+const Tag = block ? "div" : "span";
+---
+
+{
+  show ? (
+    <Tag class:list={["pn", block ? "pn-block" : "pn-inline", className]} data-preview-note>
+      <slot />
+      <button
+        type="button"
+        class="pn-eye"
+        popovertarget={id}
+        style={`anchor-name: --${id}`}
+      >
+        <svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z" />
+          <circle cx="12" cy="12" r="3" />
+        </svg>
+        <span class="sr-only">{label}</span>
+      </button>
+      <span popover id={id} class="pn-note" style={`position-anchor: --${id}`}>
+        {note}
+      </span>
+    </Tag>
+  ) : (
+    <slot />
+  )
+}
+
+<style>
+  .pn {
+    --pn-red: oklch(0.56 0.21 27);
+    position: relative;
+  }
+  .pn-inline {
+    text-decoration: underline wavy var(--pn-red);
+    text-decoration-thickness: 1.5px;
+    text-underline-offset: 4px;
+  }
+  .pn-block {
+    display: block;
+    outline: 2px dashed var(--pn-red);
+    outline-offset: 4px;
+    border-radius: 2px;
+  }
+  .pn-eye {
+    display: inline-grid;
+    place-items: center;
+    inline-size: 1.5rem;
+    block-size: 1.5rem;
+    margin-inline-start: 0.25rem;
+    vertical-align: middle;
+    border: 0;
+    border-radius: 999px;
+    background: var(--pn-red);
+    color: #fff;
+    cursor: pointer;
+    text-decoration: none;
+  }
+  .pn-block > .pn-eye {
+    position: absolute;
+    inset-block-start: -0.75rem;
+    inset-inline-end: -0.75rem;
+    z-index: 1;
+  }
+  .pn-note {
+    max-inline-size: min(20rem, calc(100vw - 2rem));
+    padding: 0.6rem 0.8rem;
+    border: 2px solid var(--pn-red);
+    border-radius: 0.5rem;
+    background: oklch(0.22 0.01 260);
+    color: #fff;
+    font: 500 0.875rem/1.4 system-ui, sans-serif;
+    text-align: start;
+    text-decoration: none;
+    box-shadow: 0 6px 24px oklch(0 0 0 / 0.25);
+  }
+  /* Under the eye where anchor positioning exists, opening rightwards, or
+     leftwards/upwards when it would not fit (the min width forces the overflow
+     that triggers the fallback instead of squeezing the note); the UA's centred
+     popover elsewhere. */
+  @supports (anchor-name: --x) {
+    .pn-note {
+      margin: 0.4rem 0;
+      inset: auto;
+      min-inline-size: min(14rem, calc(100vw - 2rem));
+      position-area: block-end span-inline-end;
+      position-try-fallbacks: block-end span-inline-start, block-start span-inline-end, block-start span-inline-start;
+    }
+  }
+</style>
