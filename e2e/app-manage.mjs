@@ -71,18 +71,18 @@ try {
   /* 1 — the shell */
   await page.goto(`${B}/app/`);
   await page.waitForFunction(() => document.body.innerText.includes("Nessuna richiesta in attesa"), { timeout: 8000 });
-  const tabs = await page.$$eval(".tabbar a .label", (a) => a.map((x) => x.textContent.trim()));
-  check("four tabs: Oggi, Cani, Richieste, Altro (Orari is inside Altro)", tabs.join(",") === "Oggi,Cani,Richieste,Altro", tabs.join(","));
-  const bar = await page.$eval(".tabbar", (e) => { const r = e.getBoundingClientRect(); const s = getComputedStyle(e); return { pos: s.position, bottom: Math.round(r.bottom), vh: innerHeight }; });
-  check("on a phone the tab bar sits fixed at the bottom of the screen", bar.pos === "fixed" && bar.bottom === bar.vh, JSON.stringify(bar));
-  const target = await page.$$eval(".tabbar a", (a) => Math.min(...a.map((x) => x.getBoundingClientRect().height)));
-  check("tab targets are at least 44 px tall", target >= 44, String(target));
+  const tabs = await page.$$eval(".app-nav a .label", (a) => a.map((x) => x.textContent.trim()));
+  check("four sections: Oggi, Cani, Richieste, Altro (Orari is inside Altro)", tabs.join(",") === "Oggi,Cani,Richieste,Altro", tabs.join(","));
+  const bar = await page.evaluate(() => { scrollTo(0, 600); const h = document.querySelector(".app-header"); const a = document.querySelector(".app-nav").getBoundingClientRect(); const o = { pos: getComputedStyle(h).position, scrolled: scrollY > 0, top: Math.round(h.getBoundingClientRect().top), navBottom: Math.round(a.bottom) }; scrollTo(0, 0); return o; });
+  check("on a phone the site-like header stays at the top with the sections in it", bar.pos === "sticky" && bar.top === 0 && bar.navBottom < 130 && (await page.$(".tabbar")) === null, JSON.stringify(bar));
+  const target = await page.$$eval(".app-nav a", (a) => Math.min(...a.map((x) => x.getBoundingClientRect().height)));
+  check("section links are at least 44 px tall", target >= 44, String(target));
   check("no sideways scrolling at 420 px", await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
   check("the date is shown above the title", /\d/.test(await page.$eval("#eyebrow", (e) => e.innerText)));
   check("the seeded appointment is in the next days", (await body()).includes("Birillo (prova)"));
   await page.setViewport({ width: 1100, height: 800 });
-  const wide = await page.$eval(".tabbar", (e) => { const r = e.getBoundingClientRect(); return { pos: getComputedStyle(e).position, top: Math.round(r.top) }; });
-  check("on a wide screen the tabs move to the top (sticky, under the top bar)", wide.pos === "sticky" && wide.top < 120, JSON.stringify(wide));
+  const wide = await page.evaluate(() => { const t = (s) => { const r = document.querySelector(s).getBoundingClientRect(); return Math.round(r.top + r.height / 2); }; return { brand: t(".app-brand"), nav: t(".app-nav") }; });
+  check("on a wide screen logo and sections share one row", Math.abs(wide.brand - wide.nav) <= 2, JSON.stringify(wide));
   await page.setViewport({ width: 420, height: 900 });
 
   /* 2 — a new dog by hand */

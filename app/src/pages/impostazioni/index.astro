@@ -53,7 +53,7 @@ import AppLayout from "../../layouts/AppLayout.astro";
     <h2 id="account-title">Account</h2>
     <div class="card">
       <p id="account-text" class="muted"></p>
-      <button id="signout" class="btn secondary" type="button" hidden>Esci</button>
+      <a class="btn secondary" href={`${import.meta.env.BASE_URL.replace(/\/$/, "")}/account/`}>Imposta o cambia la password</a>
     </div>
   </section>
 
@@ -62,7 +62,7 @@ import AppLayout from "../../layouts/AppLayout.astro";
     import { data } from "../../lib/data";
     import { mode, supabase } from "../../lib/supabase";
     import { functionsBase } from "../../lib/env";
-    import { $, href, localDay, say } from "../../lib/ui";
+    import { $, localDay, say } from "../../lib/ui";
     import { attempt } from "../../lib/views";
     import { confirmDialog } from "@factory/common/app";
     import { canInstall, isIos, isStandalone, onInstallChange, promptInstall } from "@factory/common/pwa-client";
@@ -125,9 +125,6 @@ import AppLayout from "../../layouts/AppLayout.astro";
       if (mode === "supabase") {
         const { data: s } = await supabase.auth.getSession();
         $("#account-text").textContent = s.session?.user.email ? `Sei entrata come ${s.session.user.email}.` : "";
-        const out = $<HTMLButtonElement>("#signout");
-        out.hidden = false;
-        out.addEventListener("click", () => void attempt(async () => { await supabase.auth.signOut(); location.replace(href("/login/")); }));
       } else {
         $("#account-text").textContent = "Modalità demo: non serve accedere, i dati sono di prova.";
       }

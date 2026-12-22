@@ -41,7 +41,10 @@ try {
     robots: document.querySelector("meta[name=robots]")?.content,
   }));
   check("the page links the manifest and keeps noindex", head.manifest === "/app/manifest.webmanifest" && /noindex/.test(head.robots), JSON.stringify(head));
-  check("theme colour for light and dark, and the full-screen viewport", head.themes.length === 2 && /viewport-fit=cover/.test(head.viewport));
+  check("one theme colour, light by default, and the full-screen viewport", head.themes.join() === "#f4fcfd" && /viewport-fit=cover/.test(head.viewport), head.themes.join());
+  const dark = await page.evaluate(async () => { document.querySelector("[data-theme-toggle]").click(); await new Promise((r) => setTimeout(r, 50)); return [document.documentElement.dataset.theme, document.querySelector("meta[name=theme-color]").content, localStorage.getItem("baubau-theme")].join(); });
+  check("the toggle turns the page and the status bar dark, and is remembered", dark === "dark,#001f2d,dark", dark);
+  await page.evaluate(() => document.querySelector("[data-theme-toggle]").click());
   const res = await fetch(`${B}${head.manifest}`);
   const m = await res.json();
   check("manifest: standalone app that owns /app/", /manifest/.test(res.headers.get("content-type")) && m.start_url === "/app/" && m.scope === "/app/" && m.display === "standalone" && m.id === "/app/", JSON.stringify({ s: m.start_url, sc: m.scope, d: m.display }));
@@ -79,14 +82,14 @@ try {
   await page.goto(`${B}/app/richieste/`);
   check("offline: a page seen before still opens", (await page.title()).startsWith("Richieste"), await page.title());
   check("offline: the pill says there is no connection", await page.evaluate(() => !document.getElementById("offline").hidden && document.getElementById("offline").innerText.includes("Senza connessione")));
-  check("offline: the tab bar is there", (await page.$$(".tabbar a")).length === 4);
+  check("offline: the section links are there", (await page.$$(".app-nav a")).length === 4);
   await page.waitForFunction(() => document.querySelector("#status")?.innerText.length > 0, { timeout: 5000 });
   const offlineStatus = await page.$eval("#status", (e) => e.innerText);
   check("offline: the page says so in Italian, not 'Failed to fetch'", /connessione/.test(offlineStatus) && !/fetch/i.test(offlineStatus), offlineStatus);
   await page.goto(`${B}/app/orari/`);
   check("offline: a page never opened still comes from the install-time copy", (await page.title()).startsWith("Orari"), await page.title());
   await page.goto(`${B}/app/cani/scheda/?id=mai-visto`).catch(() => {});
-  check("offline: a page that was never stored falls back to the start page, not a browser error", !(await body()).includes("ERR_") && (await page.$(".tabbar")) !== null);
+  check("offline: a page that was never stored falls back to the start page, not a browser error", !(await body()).includes("ERR_") && (await page.$(".app-nav")) !== null);
   let publicSiteFailed = false;
   await page.goto(`${B}/`).catch(() => { publicSiteFailed = true; });
   check("offline: the PUBLIC site is not touched by the worker (it fails like any site)", publicSiteFailed);

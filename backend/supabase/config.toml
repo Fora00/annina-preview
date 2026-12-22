@@ -30,3 +30,4 @@ verify_jwt = false
 site_url = "https://fora00.github.io/annina-preview/app/"
 additional_redirect_urls = ["https://fora00.github.io/annina-preview/app/"]
 enable_signup = false
+minimum_password_length = 10

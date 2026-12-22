@@ -1,5 +1,6 @@
 ---
 import Seo from "@factory/common/components/Seo.astro";
+import ThemeScript from "@factory/common/theme/ThemeScript.astro";
 import JsonLd from "@factory/common/components/JsonLd.astro";
 import { graph, baseGraph } from "@factory/common";
 import type { JsonLdNode, SocialImage } from "@factory/common";
@@ -39,9 +40,11 @@ const t = i18n.useTranslations(locale);
 const alternates = i18n.getAlternates(path, [...builtLocales]);
 ---
 
-<html lang={locale}>
+<html lang={locale} data-theme="light">
   <head>
     <meta charset="utf-8" />
+    <!-- Light unless the visitor chose dark; same key as the app. Before paint. -->
+    <ThemeScript default="light" storageKey="baubau-theme" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     {!isDemo && <link rel="sitemap" href={url("/sitemap-index.xml")} />}
     <!-- /favicon.ico is what browsers ask for by default; naming it here keeps it

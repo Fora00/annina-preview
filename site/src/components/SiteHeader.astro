@@ -1,5 +1,6 @@
 ---
 import { Image } from "astro:assets";
+import ThemeToggle from "@factory/common/theme/ThemeToggle.astro";
 import Container from "@factory/design-system/components/Container.astro";
 import Button from "@factory/design-system/components/Button.astro";
 
@@ -29,6 +30,8 @@ const links = [
         <Image src={dog} alt="" width={44} height={39} class="h-auto w-11" />
         {site.name}
       </a>
+      {/* On a phone there is no room next to the two buttons: the toggle is in the footer. */}
+      <span class="hidden sm:inline-flex lg:mr-auto"><ThemeToggle label={t("nav.darkTheme")} storageKey="baubau-theme" class="size-9 rounded-full border border-line bg-transparent text-ink-muted hover:text-accent hover:border-accent" /></span>
 
       <ul class="hidden list-none items-center gap-x-5 p-0 lg:flex">
         {
@@ -42,7 +45,7 @@ const links = [
         }
       </ul>
 
-      <div class="flex shrink-0 items-center gap-2">
+      <div class="ml-auto flex shrink-0 items-center gap-2 lg:ml-0">
         <Button href={contact.whatsapp} variant="secondary" size="sm" external class="min-h-11">{t("nav.whatsapp")}</Button>
         <Button href={url("/prenota/")} size="sm" class="min-h-11">{t("nav.book")}</Button>
       </div>

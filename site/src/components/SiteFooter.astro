@@ -1,4 +1,5 @@
 ---
+import ThemeToggle from "@factory/common/theme/ThemeToggle.astro";
 import Container from "@factory/design-system/components/Container.astro";
 import { contact, optionalContact } from "../contact.ts";
 import { site } from "../site.config.ts";
@@ -40,6 +41,7 @@ const links = [
         </ul>
       </div>
     </div>
+    <div class="mt-6 sm:hidden"><ThemeToggle label={t("nav.darkTheme")} storageKey="baubau-theme" class="size-11 rounded-full border border-line bg-transparent text-ink-muted hover:text-accent hover:border-accent" /></div>
     <p class="mt-8 text-sm text-ink-muted">© {year} {site.name} · {t("footer.vat")}</p>
   </Container>
 </footer>

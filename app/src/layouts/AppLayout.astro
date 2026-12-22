@@ -1,23 +1,36 @@
 ---
 import "../styles/global.css";
-import AppShell from "@factory/design-system/components/AppShell.astro";
+import ThemeScript from "@factory/common/theme/ThemeScript.astro";
+import ThemeToggle from "@factory/common/theme/ThemeToggle.astro";
 import { mode } from "../lib/env";
+
+/**
+ * The frame of Area Annina. Since 2026-12-22 it has the SAME header as the public site (logo,
+ * name, text links) instead of the design-system AppShell with its bottom tab bar: one look for
+ * site and app, as amarti's dashboard already does (plan/DECISIONS.md).
+ * On a phone the sections are a second row, always visible. The ids and `data-badge-for` are
+ * what the scripts fill: keep them.
+ */
 
 interface Props { title: string; active?: "oggi" | "cani" | "richieste" | "orari" | "altro" | ""; eyebrow?: string; plain?: boolean }
 const { title, active = "", eyebrow, plain = false } = Astro.props;
 const base = import.meta.env.BASE_URL.replace(/\/$/, "");
-// Four tabs: what she does every day. Orari is set once and lives under Altro (impostazioni links to it).
+// Four sections: what she does every day. Orari is set once and lives under Altro (impostazioni links to it).
 const nav = [
-  { id: "oggi", label: "Oggi", href: `${base}/`, icon: "today" },
-  { id: "cani", label: "Cani", href: `${base}/cani/`, icon: "dogs" },
-  { id: "richieste", label: "Richieste", href: `${base}/richieste/`, icon: "inbox" },
-  { id: "altro", label: "Altro", href: `${base}/impostazioni/`, icon: "more" },
+  { id: "oggi", label: "Oggi", href: `${base}/` },
+  { id: "cani", label: "Cani", href: `${base}/cani/` },
+  { id: "richieste", label: "Richieste", href: `${base}/richieste/` },
+  { id: "altro", label: "Altro", href: `${base}/impostazioni/` },
 ] as const;
+// The site is one level above the app (/ and /app/, DECISIONS 2026-11-04).
+const siteHref = `${base.replace(/\/app$/, "")}/`;
 ---
 
-<html lang="it">
+<html lang="it" data-theme="light">
   <head>
     <meta charset="utf-8" />
+    <!-- Light unless dark was chosen with the toggle (site or app, same storage key). Before paint. -->
+    <ThemeScript default="light" storageKey="baubau-theme" />
     <!-- viewport-fit=cover: use the whole screen of an installed app, the CSS keeps clear of the notch -->
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <!-- Private app: behind a login, never to be indexed. -->
@@ -25,8 +38,8 @@ const nav = [
     <link rel="icon" href={`${base}/favicon.ico`} sizes="any" />
     <link rel="apple-touch-icon" href={`${base}/icons/apple-touch-icon.png`} />
     <link rel="manifest" href={`${base}/manifest.webmanifest`} />
-    <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
-    <meta name="theme-color" content="#0b2a35" media="(prefers-color-scheme: dark)" />
+    <!-- The status bar of the installed app; the script below follows the toggle. -->
+    <meta name="theme-color" content="#f4fcfd" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-title" content="BauBau" />
@@ -34,20 +47,72 @@ const nav = [
     <title>{title} · Area Annina</title>
   </head>
   <body>
-    <AppShell
-      title={title} eyebrow={eyebrow} active={active} nav={plain ? [] : [...nav]} brand="BauBau · Area Annina" homeHref={`${base}/`}
-      banner={mode === "mock" ? "Modalità demo · dati di prova" : undefined}>
-      <slot name="actions" slot="actions" />
+    <header class="app-header">
+      <div class="app-header-in">
+        <a href={`${base}/`} class="app-brand">
+          <img src={`${base}/icons/dog.png`} alt="" width="44" height="39" />
+          <span>BauBau Barber<small>Area Annina</small></span>
+        </a>
+        <ThemeToggle label="Tema scuro" storageKey="baubau-theme" class="size-9 rounded-full border border-line bg-transparent text-ink-muted hover:text-accent hover:border-accent" />
+        {!plain && (
+          <nav class="app-nav" aria-label="Principale">
+            {nav.map((n) => (
+              <a href={n.href} aria-current={active === n.id ? "page" : undefined}>
+                <span class="label">{n.label}</span><span class="tab-badge" data-badge-for={n.id} hidden></span>
+              </a>
+            ))}
+          </nav>
+        )}
+        <div class="app-side">
+          <a href={siteHref} class="app-site">Sito ↗</a>
+          {!plain && <button type="button" id="sign-out" hidden>Esci</button>}
+        </div>
+        <span id="offline" class="pill" hidden>Senza connessione</span>
+      </div>
+    </header>
+    {mode === "mock" && <p role="note" class="banner">Modalità demo · dati di prova</p>}
+
+    <main id="main">
+      <div class="pagehead">
+        <div>
+          <p class="eyebrow" id="eyebrow" hidden={!eyebrow}>{eyebrow}</p>
+          <h1>{title}</h1>
+        </div>
+        <div class="actions-slot"><slot name="actions" /></div>
+      </div>
+      <p id="status" role="status"></p>
       <slot />
-    </AppShell>
+    </main>
     <script>
       import { captureInstallPrompt, registerServiceWorker, setAppBadge, watchOnline } from "@factory/common/pwa-client";
       import { data } from "../lib/data";
+      import { configured, supabase } from "../lib/supabase";
       import { href } from "../lib/ui";
 
       // The install offer must be captured on EVERY page: the browser fires the event once, whichever page is open.
       captureInstallPrompt();
       if (import.meta.env.PROD) void registerServiceWorker(href("/sw.js"), href("/"));
+
+      const themeColor = () => {
+        const dark = document.documentElement.dataset.theme === "dark";
+        document.querySelector<HTMLMetaElement>('meta[name="theme-color"]')!.content = dark ? "#001f2d" : "#f4fcfd";
+      };
+      themeColor();
+      new MutationObserver(themeColor).observe(document.documentElement, { attributeFilter: ["data-theme"] });
+
+      // "Esci" appears once signed in (never in the demo, which has no accounts).
+      const out = document.querySelector<HTMLButtonElement>("#sign-out");
+      if (out && configured) {
+        supabase.auth.getSession().then(({ data: s }) => {
+          if (!s.session) return;
+          out.hidden = false;
+          out.addEventListener("click", async () => {
+            out.disabled = true;
+            await supabase.auth.signOut();
+            location.assign(href("/login/"));
+          });
+        }).catch(() => {});
+      }
 
       watchOnline((online) => {
         const pill = document.getElementById("offline");

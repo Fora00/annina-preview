@@ -11,7 +11,7 @@
  */
 @import "@factory/design-system/theme.css";
 @import "@factory/design-system/base.css";
-@import "@factory/design-system/app.css"; /* shell, tab bar, cards, forms, buttons: shared by every private app */
+@import "@factory/design-system/app.css"; /* cards, forms, buttons: shared by every private app */
 
 @theme {
   /* Neutrals — bubble-tinted paper. */
@@ -41,7 +41,7 @@
   --color-accent-950: oklch(0.24 0.065 46);
 }
 
-/* The components are in design-system/src/app.css (imported at the top). Here: the brand, and the few app-only classes below. */
+/* The components are in design-system/src/app.css (imported at the top). Here: the brand, the site's look on top of them, and the few app-only classes below. */
 
 /* The one action a screen is for (Accetta, Salva come fatto): bigger target for a thumb on a phone or iPad. */
 .btn.big { min-height: 3.25rem; padding: .75rem 1.75rem; font-size: 1.1rem; }
@@ -49,3 +49,42 @@
 /* "Da sapere": what to remember about a dog, on the day's appointments. */
 .know { margin-top: .5rem; padding: .5rem .75rem; border-left: 3px solid var(--accent); background: var(--surface-muted); border-radius: .25rem; }
 .know p { margin: .15rem 0; }
+
+/* -- the public site's look (2026-12-22): same header, titles, pill buttons and cards ------- */
+html { scroll-padding-top: 8rem; } /* the header is sticky: a focused field must stop below it */
+
+.app-header { position: sticky; top: 0; z-index: 20; background: var(--surface); border-bottom: 1px solid var(--line); padding-top: env(safe-area-inset-top); }
+.app-header-in { display: flex; flex-wrap: wrap; align-items: center; column-gap: .75rem; max-width: 46rem; margin: 0 auto; padding: .5rem 1rem 0; }
+.app-brand { display: flex; align-items: center; gap: .75rem; font-family: var(--font-display); font-size: 1.125rem; line-height: 1.2; font-weight: 700; letter-spacing: .025em; text-decoration: none; }
+.app-brand img { width: 2.75rem; height: auto; }
+.app-brand small { display: block; font-size: .8rem; font-weight: 600; letter-spacing: 0; color: var(--ink-muted); }
+.app-nav { order: 3; width: 100%; display: flex; justify-content: space-between; }
+.app-nav a, .app-side a, .app-side button { display: inline-flex; align-items: center; gap: .35rem; min-height: 2.75rem; padding: 0 .25rem; font-size: .95rem; font-weight: 600; color: var(--ink-muted); text-decoration: none; }
+.app-side button { border: 0; background: none; font-family: inherit; cursor: pointer; }
+.app-side button[hidden] { display: none; }
+.app-nav a:hover, .app-side a:hover, .app-side button:hover { color: var(--accent); }
+.app-nav a[aria-current="page"] { color: var(--accent); }
+.app-nav a[aria-current="page"] .label { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: .4em; }
+.app-nav .tab-badge { position: static; }
+.app-nav .tab-badge[hidden] { display: none; }
+.app-side { display: flex; align-items: center; gap: .6rem; margin-left: auto; }
+#offline { order: 4; margin: 0 auto .4rem; }
+@media (max-width: 26rem) { .app-brand { gap: .5rem; font-size: 1rem; letter-spacing: 0; } .app-header-in { column-gap: .5rem; } }
+@media (max-width: 22rem) { .app-site { display: none !important; } } /* the smallest phones: "Esci" and the toggle come first */
+@media (min-width: 48rem) {
+  html { scroll-padding-top: 6rem; }
+  .app-header-in { flex-wrap: nowrap; padding-block: .5rem; }
+  .app-nav { order: 0; width: auto; gap: 1rem; margin-left: auto; }
+  .app-side { margin-left: .25rem; }
+  #offline { order: 0; margin: 0; }
+}
+
+main { padding-top: 2rem; padding-bottom: calc(3rem + env(safe-area-inset-bottom)); } /* no bottom bar to clear any more */
+.pagehead { margin-bottom: 1.25rem; }
+.eyebrow { color: var(--accent); font-weight: 600; text-transform: uppercase; letter-spacing: .08em; }
+h1 { font-size: var(--text-title); line-height: 1.12; font-weight: 700; letter-spacing: -.015em; }
+h2 { font-size: 1.35rem; line-height: 1.3; letter-spacing: -.01em; }
+.btn { border-radius: var(--radius-pill); padding-inline: 1.25rem; font-weight: 600; }
+.btn.secondary, .btn.danger { background: var(--surface-raised); }
+.card { border-radius: var(--radius-card); box-shadow: var(--shadow-lift); padding: 1.25rem; }
+.card.quiet { box-shadow: none; }

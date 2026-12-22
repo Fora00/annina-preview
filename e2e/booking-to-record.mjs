@@ -83,9 +83,10 @@ try {
   check("consent registered, warning gone", true);
   await page.type("#f-health_notes", "Pelle sensibile, shampoo dermatologico");
   await page.type("#f-products", "Shampoo dermatologico X");
+  await page.evaluate(() => { window.__beforeSave = document.querySelector("form:last-of-type #f-service"); });
   await clickText("button", "Salva scheda");
   await page.waitForFunction(() => document.body.innerText.includes("Scheda salvata"), { timeout: 5000 });
-  await page.waitForNetworkIdle({ idleTime: 300 }); // the page redraws after saving: typing before that is lost
+  await page.waitForFunction(() => !window.__beforeSave.isConnected, { timeout: 5000 }); // the page redraws after saving: typing before that is lost
   await page.type('form:last-of-type #f-service', "Bagno completo");
   await clickText("button", "Aggiungi visita");
   await page.waitForFunction(() => document.body.innerText.includes("Bagno completo"), { timeout: 5000 });
