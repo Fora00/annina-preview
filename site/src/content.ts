@@ -1,3 +1,5 @@
+import type { ImageMetadata } from "astro";
+
 /**
  * PLACEHOLDER lists, all invented (2026-11-04) — see `_note` in i18n/it.json.
  * They live here, not in the dictionary, because dictionaries hold strings only
@@ -5,18 +7,22 @@
  */
 export const services = [
   {
+    "icon": "bath",
     "title": "Bagno e asciugatura",
     "text": "Shampoo adatto al tipo di pelo, risciacquo accurato e asciugatura delicata."
   },
   {
+    "icon": "scissors",
     "title": "Taglio e rifinitura",
     "text": "Tolettatura su misura per razza e stagione, dal taglio igienico alla rifinitura completa."
   },
   {
+    "icon": "drop",
     "title": "Trattamenti per la pelle",
     "text": "Shampoo dermatologici e trattamenti per cani con pelle delicata o problemi cutanei."
   },
   {
+    "icon": "paw",
     "title": "Unghie, orecchie, igiene",
     "text": "Taglio unghie, pulizia delle orecchie e cura dei piccoli dettagli che fanno stare bene."
   }
@@ -56,6 +62,21 @@ export const steps = [
   }
 ] as const;
 
+/** Why the dog's record is worth filling in: said as care, not paperwork. PLACEHOLDER (2026-12-22). */
+export const recordPoints = [
+  { title: "Pelle e allergie", text: "Così si sceglie lo shampoo giusto dal primo bagno." },
+  { title: "Salute ed età", text: "Cuore, articolazioni, cure in corso: chi è delicato va trattato con più calma." },
+  { title: "Carattere e paure", text: "Se il phon lo spaventa, meglio saperlo prima di accenderlo." },
+  { title: "La volta dopo", text: "Annina ritrova i suoi appunti, per esempio quale shampoo gli ha fatto bene." },
+] as const;
+
+/**
+ * Before/after pairs. Empty on purpose: the section appears on the home page with the
+ * first entry. Put the photos in src/assets/ and import them here; publish a dog only
+ * with its owner's OK.
+ */
+export const gallery: { dog: string; breed?: string; before: ImageMetadata; after: ImageMetadata }[] = [];
+
 /**
  * Frequently asked questions — PLACEHOLDER (2026-11-05), written only from what the
  * site and the booking flow actually do. Deliberately absent until Annina supplies
@@ -83,5 +104,25 @@ export const faq = [
     question: "Quali informazioni servono per prenotare?",
     answer:
       "Nome, telefono ed email, il nome del cane e, se vuoi, razza e tipo di servizio. L'email serve per confermare l'appuntamento.",
+  },
+  {
+    question: "Il mio cane è agitato o ha paura: posso portarlo?",
+    answer:
+      "Scrivilo nella scheda, alla voce Carattere, o nel messaggio quando prenoti: cosa lo spaventa e cosa lo calma. Annina lo legge prima di confermare e, se serve, ti contatta per capire come organizzarsi.",
+  },
+  {
+    question: "Il mio cane è anziano o ha problemi di salute: cosa devo dire?",
+    answer:
+      "Tutto quello che pensi sia utile: cuore, articolazioni, interventi, farmaci. Nella scheda c'è uno spazio apposta. Se hai un dubbio sulla sua salute, chiedi prima al veterinario.",
+  },
+  {
+    question: "Ha la pelle delicata o usa uno shampoo particolare?",
+    answer:
+      "Indicalo nella scheda insieme alle allergie. Se il veterinario ha consigliato un prodotto, scrivi il nome: Annina lo tiene annotato anche per le volte successive.",
+  },
+  {
+    question: "È un cucciolo, alla sua prima toelettatura: come funziona?",
+    answer:
+      "Prenota come per gli altri cani e scrivi nel messaggio che è la prima volta e quanti mesi ha: Annina ti dice se è il momento giusto e come prepararlo.",
   },
 ] as const;

@@ -7,20 +7,24 @@ import Heading from "@factory/design-system/components/Heading.astro";
 import Faq from "@factory/design-system/components/Faq.astro";
 import Button from "@factory/design-system/components/Button.astro";
 import Card from "@factory/design-system/components/Card.astro";
+import PreviewNote from "@factory/design-system/components/PreviewNote.astro";
 
 import BaseLayout from "../layouts/BaseLayout.astro";
+import ServiceIcon from "../components/ServiceIcon.astro";
 import dog from "../assets/baubau-dog.png";
 import { site } from "../site.config.ts";
-import { contact } from "../contact.ts";
+import { contact, optionalContact } from "../contact.ts";
 import { i18n } from "../i18n/dictionaries.ts";
 import { url } from "../lib/path.ts";
-import { services, priceRows, steps, faq } from "../content.ts";
+import { services, priceRows, steps, faq, recordPoints, gallery } from "../content.ts";
 
 /**
  * PLACEHOLDER COPY: every string comes from `it.json`, and all of it is
  * invented (see its `_note`). Replace in one place when Annina's words exist.
  */
 const t = i18n.useTranslations("it");
+/** Same switch as PreviewNote: dev and preview builds only. */
+const showNotes = import.meta.env.DEV || import.meta.env.PUBLIC_DEMO === "1";
 ---
 
 <BaseLayout title={`${site.name} — ${t("home.tagline")}`} description={t("home.lead")} bareTitle>
@@ -32,11 +36,13 @@ const t = i18n.useTranslations("it");
             <p class="text-sm font-semibold uppercase tracking-widest text-accent">{t("home.tagline")}</p>
             <Heading level={1}>{site.name}</Heading>
             <p class="max-w-reading text-lg text-ink-muted text-pretty">{t("home.lead")}</p>
+            <p class="font-semibold"><PreviewNote note="Zona provvisoria: quale paese o città scriviamo per il nuovo studio?">{t("home.area")}</PreviewNote></p>
             <Stack direction="row" gap="sm" wrap>
               <Button href={url("/prenota/")} size="lg">{t("home.cta")}</Button>
               <Button href="#servizi" variant="secondary" size="lg">{t("home.ctaSecondary")}</Button>
             </Stack>
           </Stack>
+          <PreviewNote block note="Qui va una foto vera: Annina al lavoro o un cane appena toelettato. Per ora c'è il logo." class="mx-auto">
           <Image
             src={dog}
             alt="Il logo di BauBau Barber: un cane che si rilassa dentro una bolla di sapone"
@@ -47,6 +53,7 @@ const t = i18n.useTranslations("it");
             loading="eager"
             class="mx-auto h-auto w-48 md:w-80"
           />
+          </PreviewNote>
         </div>
       </Container>
     </Section>
@@ -56,20 +63,62 @@ const t = i18n.useTranslations("it");
         <Stack gap="lg">
           <Stack gap="sm">
             <Heading level={2}>{t("services.title")}</Heading>
-            <p class="max-w-reading text-ink-muted text-pretty">{t("services.lead")}</p>
+            <p class="max-w-reading text-ink-muted text-pretty"><PreviewNote note="Servizi e descrizioni sono di esempio: quali fa davvero Annina? C'è un trattamento che fa solo lei?">{t("services.lead")}</PreviewNote></p>
           </Stack>
           <ul class="grid list-none gap-6 p-0 sm:grid-cols-2">
             {
               services.map((item) => (
                 <li>
                   <Card as="div" class="h-full">
-                    <Heading level={3} size="md">{item.title}</Heading>
+                    <ServiceIcon name={item.icon} />
+                    <Heading level={3} size="md" class="mt-4">{item.title}</Heading>
                     <p class="mt-2 text-ink-muted text-pretty">{item.text}</p>
                   </Card>
                 </li>
               ))
             }
           </ul>
+        </Stack>
+      </Container>
+    </Section>
+
+    <Section space="md" id="chi-sono">
+      <Container>
+        <div class="grid items-center gap-10 md:grid-cols-[auto_1fr]">
+          <PreviewNote block note="Serve una foto di Annina, meglio se al lavoro." class="mx-auto">
+            <Image src={dog} alt={t("about.photoAlt")} width={288} height={288} fit="cover" class="mx-auto size-56 rounded-full object-cover md:size-72" />
+          </PreviewNote>
+          <Stack gap="md" align="start">
+            <Heading level={2}>{t("about.title")}</Heading>
+            <PreviewNote block note="Testo di esempio: lo riscriviamo con le parole di Annina (da quanto lavora, perché ha iniziato, cosa fa di speciale).">
+              <div class="grid max-w-reading gap-4">
+                <p class="text-lg text-pretty">{t("about.lead")}</p>
+                <p class="text-ink-muted text-pretty">{t("about.text")}</p>
+              </div>
+            </PreviewNote>
+          </Stack>
+        </div>
+      </Container>
+    </Section>
+
+    <Section space="md" tone="inverted" id="scheda">
+      <Container>
+        <Stack gap="lg" align="start">
+          <Stack gap="sm">
+            <Heading level={2} class="text-inherit!">{t("record.title")}</Heading>
+            <p class="max-w-reading text-lg text-pretty">{t("record.lead")}</p>
+          </Stack>
+          <ul class="grid list-none gap-x-10 gap-y-6 p-0 sm:grid-cols-2">
+            {
+              recordPoints.map((point) => (
+                <li class="border-l-2 border-current pl-4">
+                  <Heading level={3} size="md" class="text-inherit!">{point.title}</Heading>
+                  <p class="mt-1 text-pretty">{point.text}</p>
+                </li>
+              ))
+            }
+          </ul>
+          <Button href={url("/scheda/")} variant="secondary" size="lg">{t("record.cta")}</Button>
         </Stack>
       </Container>
     </Section>
@@ -92,7 +141,7 @@ const t = i18n.useTranslations("it");
               ))
             }
           </ul>
-          <p class="text-sm text-ink-muted">{t("prices.note")}</p>
+          <p class="text-sm text-ink-muted"><PreviewNote note="Prezzi inventati. Li mettiamo sul sito? Se sì, servono quelli veri.">{t("prices.note")}</PreviewNote></p>
         </Stack>
       </Container>
     </Section>
@@ -120,6 +169,40 @@ const t = i18n.useTranslations("it");
       </Container>
     </Section>
 
+    {
+      gallery.length > 0 && (
+        <Section space="md" id="prima-dopo">
+          <Container>
+            <Stack gap="lg">
+              <Heading level={2}>{t("gallery.title")}</Heading>
+              <ul class="grid list-none gap-8 p-0 md:grid-cols-2">
+                {gallery.map((item) => (
+                  <li>
+                    <figure>
+                      <div class="grid grid-cols-2 gap-2">
+                        {([["before", item.before], ["after", item.after]] as const).map(([when, photo]) => (
+                          <Image
+                            src={photo}
+                            alt={`${item.dog}, ${t(`gallery.${when}`)}`}
+                            width={320}
+                            height={400}
+                            widths={[200, 320, 480]}
+                            sizes="(min-width: 768px) 25vw, 45vw"
+                            class="aspect-[4/5] w-full rounded-card object-cover"
+                          />
+                        ))}
+                      </div>
+                      <figcaption class="mt-2 font-semibold">{[item.dog, item.breed].filter(Boolean).join(", ")}</figcaption>
+                    </figure>
+                  </li>
+                ))}
+              </ul>
+            </Stack>
+          </Container>
+        </Section>
+      )
+    }
+
     <Section space="md" id="faq">
       <Container width="reading">
         <Stack gap="md">
@@ -129,19 +212,26 @@ const t = i18n.useTranslations("it");
       </Container>
     </Section>
 
-    <Section space="md" id="contatti">
+    <Section space="md" tone="muted" id="contatti">
       <Container width="reading">
         <Stack gap="md">
           <Heading level={2}>{t("contact.title")}</Heading>
           <p class="text-ink-muted text-pretty">{t("contact.lead")}</p>
           <address class="not-italic">
-            <p>{t("contact.address")}</p>
-            <p class="text-ink-muted">{t("contact.hours")}</p>
+            <p><PreviewNote note="Serve l'indirizzo del nuovo studio: aggiungiamo anche il link a Google Maps.">{t("contact.address")}</PreviewNote></p>
+            <p class="text-ink-muted"><PreviewNote note="Servono gli orari veri.">{t("contact.hours")}</PreviewNote></p>
+            {optionalContact.phone && <p><a href={`tel:${optionalContact.phone.replace(/[^+\d]/g, "")}`} class="text-accent">{t("contact.phone")} {optionalContact.phone}</a></p>}
           </address>
           <Stack direction="row" gap="sm" wrap>
             <Button href={contact.whatsapp} external>{t("contact.whatsapp")}</Button>
             <Button href={contact.email} variant="secondary">{t("contact.email")}</Button>
+            {optionalContact.maps && <Button href={optionalContact.maps} variant="secondary" external>{t("contact.maps")}</Button>}
           </Stack>
+          {/* Preview only: a production build shows the real links or nothing. */}
+          {showNotes && !(optionalContact.maps && optionalContact.instagram) && (
+            <p class="text-sm text-ink-muted"><PreviewNote note="Servono il link a Google Maps del nuovo studio e il profilo Instagram, se c'è. Compaiono qui e in fondo alla pagina.">{t("contact.linksPending")}</PreviewNote></p>
+          )}
+          <p class="text-sm text-ink-muted"><PreviewNote note="Numero WhatsApp ed email sono finti: i pulsanti non funzionano finché non ci date quelli da pubblicare.">{t("contact.reply")}</PreviewNote></p>
         </Stack>
       </Container>
     </Section>

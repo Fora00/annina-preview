@@ -7,11 +7,15 @@
     "prices": "Prezzi",
     "how": "Come funziona",
     "contact": "Contatti",
-    "book": "Prenota"
+    "book": "Prenota",
+    "about": "Chi sono",
+    "whatsapp": "WhatsApp",
+    "sections": "Sezioni"
   },
   "home": {
     "tagline": "Toelettatura & cura per animali",
     "lead": "BauBau Barber è uno studio di toelettatura per cani, su appuntamento: bagno, taglio e coccole con calma, e attenzione a pelle sensibile, cuore ed età.",
+    "area": "Toelettatura per cani in Trentino",
     "cta": "Prenota un appuntamento",
     "ctaSecondary": "Guarda i servizi"
   },
@@ -33,7 +37,12 @@
     "address": "Indirizzo del nuovo studio — apertura prevista a gennaio",
     "hours": "Orari da definire",
     "whatsapp": "Scrivici su WhatsApp",
-    "email": "Scrivici una email"
+    "email": "Scrivici una email",
+    "reply": "Risponde Annina, appena ha le mani libere.",
+    "maps": "Apri in Google Maps",
+    "linksPending": "Google Maps e Instagram: link in arrivo",
+    "phone": "Chiama",
+    "instagram": "Instagram"
   },
   "footer": {
     "vat": "P. IVA 02794200226"
@@ -124,5 +133,21 @@
     "note": "Nome, contatti e dati base del cane restano solo nel tuo browser, per non riscriverli la prossima volta. Salute, allergie e consenso no: li scrivi ogni volta.",
     "forget": "Dimentica i miei dati",
     "forgotten": "Fatto: i dati salvati su questo dispositivo sono stati cancellati."
+  },
+  "about": {
+    "title": "Ciao, sono Annina",
+    "lead": "Mi occupo di toelettatura per cani, e lavoro su appuntamento per dedicare a ognuno il tempo che gli serve.",
+    "text": "Ogni cane arriva con la sua storia: la pelle delicata, il cuore, l'età, la paura del phon. Per questo prima di iniziare voglio conoscerlo, e ogni volta che torna riparto da quello che ho imparato.",
+    "photoAlt": "Il cane del logo di BauBau Barber nella sua bolla di sapone"
+  },
+  "record": {
+    "title": "Il tuo cane ha la sua scheda",
+    "lead": "La compili una volta sola, in pochi minuti. Da lì in poi Annina sa già di cosa ha bisogno.",
+    "cta": "Compila la scheda"
+  },
+  "gallery": {
+    "title": "Prima e dopo",
+    "before": "prima",
+    "after": "dopo"
   }
 }

@@ -39,3 +39,11 @@
   --color-accent-900: oklch(0.3 0.08 48);
   --color-accent-950: oklch(0.24 0.065 46);
 }
+
+/*
+ * The header is sticky, so whatever the browser scrolls to must stop below it: not only
+ * anchors (the design system's `:target` margin) but also a focused field, e.g. the one a
+ * refused form points at. Padding covers both; the margin goes, or anchors would count twice.
+ */
+html { scroll-padding-top: 5rem; }
+:target { scroll-margin-block-start: 0; }

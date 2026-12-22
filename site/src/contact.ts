@@ -10,6 +10,16 @@ export const contact = {
 } as const;
 
 /**
+ * Shown only once they are real: `null` renders nothing, so no dead link can ship.
+ * `phone` is the number as people read it; the page builds the `tel:` link.
+ */
+export const optionalContact: { phone: string | null; maps: string | null; instagram: string | null } = {
+  phone: null,
+  maps: null,
+  instagram: null,
+};
+
+/**
  * Where the public forms POST: the Supabase edge functions in
  * backend/supabase/functions. Built from `PUBLIC_SUPABASE_URL`; with no
  * project yet it stays a `.example` placeholder that can never resolve.

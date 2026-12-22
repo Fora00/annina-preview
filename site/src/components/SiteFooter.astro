@@ -1,14 +1,45 @@
 ---
 import Container from "@factory/design-system/components/Container.astro";
+import { contact, optionalContact } from "../contact.ts";
 import { site } from "../site.config.ts";
 import { i18n } from "../i18n/dictionaries.ts";
+import { url } from "../lib/path.ts";
 
 const t = i18n.useTranslations("it");
 const year = new Date().getFullYear();
+
+const links = [
+  { href: url("/#servizi"), label: t("nav.services") },
+  { href: url("/#chi-sono"), label: t("nav.about") },
+  { href: url("/#prezzi"), label: t("nav.prices") },
+  { href: url("/#come-funziona"), label: t("nav.how") },
+  { href: url("/prenota/"), label: t("nav.book") },
+];
 ---
 
 <footer class="mt-auto border-t border-line py-10">
   <Container>
-    <p class="text-sm text-ink-muted">© {year} {site.name} · {t("footer.vat")}</p>
+    <div class="grid gap-8 sm:grid-cols-3">
+      <nav aria-label={t("nav.sections")}>
+        <ul class="list-none p-0">
+          {links.map((link) => <li><a href={link.href} class="inline-block py-1.5 text-ink no-underline hover:text-accent">{link.label}</a></li>)}
+        </ul>
+      </nav>
+      <div>
+        <p class="font-semibold">{t("contact.title")}</p>
+        <p class="mt-2 text-ink-muted">{t("contact.address")}</p>
+        <p class="text-ink-muted">{t("contact.hours")}</p>
+        {optionalContact.maps && <a href={optionalContact.maps} class="inline-block py-1.5 text-accent">{t("contact.maps")}</a>}
+      </div>
+      <div>
+        <p class="font-semibold">{t("nav.contact")}</p>
+        <ul class="mt-2 list-none p-0">
+          <li><a href={contact.whatsapp} class="inline-block py-1.5 text-accent">{t("contact.whatsapp")}</a></li>
+          <li><a href={contact.email} class="inline-block py-1.5 text-accent">{t("contact.email")}</a></li>
+          {optionalContact.instagram && <li><a href={optionalContact.instagram} class="inline-block py-1.5 text-accent">{t("contact.instagram")}</a></li>}
+        </ul>
+      </div>
+    </div>
+    <p class="mt-8 text-sm text-ink-muted">© {year} {site.name} · {t("footer.vat")}</p>
   </Container>
 </footer>
