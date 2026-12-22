@@ -41,4 +41,11 @@
   --color-accent-950: oklch(0.24 0.065 46);
 }
 
-/* The components are in design-system/src/app.css (imported at the top). Only the brand lives here. */
+/* The components are in design-system/src/app.css (imported at the top). Here: the brand, and the few app-only classes below. */
+
+/* The one action a screen is for (Accetta, Salva come fatto): bigger target for a thumb on a phone or iPad. */
+.btn.big { min-height: 3.25rem; padding: .75rem 1.75rem; font-size: 1.1rem; }
+
+/* "Da sapere": what to remember about a dog, on the day's appointments. */
+.know { margin-top: .5rem; padding: .5rem .75rem; border-left: 3px solid var(--accent); background: var(--surface-muted); border-radius: .25rem; }
+.know p { margin: .15rem 0; }

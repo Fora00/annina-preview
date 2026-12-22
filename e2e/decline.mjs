@@ -77,7 +77,7 @@ try {
   await app.goto(`${B}/app/richieste/`);
   await app.waitForFunction(() => document.querySelector("#inbox")?.innerText.includes("Giulia Rossi"), { timeout: 5000 });
   const idleText = await cardOf(app, "Giulia Rossi");
-  check("an open request offers Conferma, Rifiuta… and 'Già risposto altrove'", idleText.includes("Conferma e crea scheda") && idleText.includes("Rifiuta…") && idleText.includes("Già risposto altrove"));
+  check("an open request offers Accetta, Rifiuta… and (folded) 'Ho già risposto in un altro modo'", idleText.includes("Accetta") && idleText.includes("Rifiuta…") && (await app.evaluate(() => [...document.querySelectorAll("#inbox details button")].some((b) => b.textContent.startsWith("Ho già risposto")))));
   check("the decline box is hidden at first", await app.$eval('#inbox li [id^="no-"]', (t) => t.closest("div.card").hidden));
   await click(app, "Rifiuta…");
   check("'Rifiuta…' opens it, with the note field focused", !(await app.$eval('#inbox li [id^="no-"]', (t) => t.closest("div.card").hidden)) && (await app.evaluate(() => document.activeElement?.id?.startsWith("no-"))));
@@ -92,7 +92,7 @@ try {
   const done = await cardOf(app, "Giulia Rossi");
   check("the card now says rifiutata, with her note", done.includes("rifiutata") && done.includes("In quei giorni siamo chiusi"), done.slice(0, 80).replace(/\n/g, " | "));
   check("the note is shown as TEXT, never run", (await app.$$("#inbox img")).length === 0 && done.includes("<img"));
-  check("a declined request has no more actions", !done.includes("Conferma e crea scheda") && !done.includes("Rifiuta…"));
+  check("a declined request has no more actions", !done.includes("Cambia cane") && !done.includes("Rifiuta…"));
   check("the page confirms it, and says the time is free", (await app.$eval("#status", (e) => e.innerText)).includes("l'orario è di nuovo libero"));
 
   /* ---- 4. what that did and did not do ---- */
@@ -141,8 +141,8 @@ try {
   await app.bringToFront();
   await app.goto(`${B}/app/richieste/`);
   await app.waitForFunction(() => document.querySelector("#inbox")?.innerText.includes("Anna Verdi"), { timeout: 5000 });
-  await click(app, "Conferma e crea scheda");
-  await app.waitForFunction(() => location.pathname.endsWith("/cani/scheda/"), { timeout: 5000 });
+  await click(app, "Accetta");
+  await app.waitForFunction(() => document.body.innerText.includes("Manca solo l'avviso al cliente"), { timeout: 5000 });
   const accepted = (await rpc(app, "listInbox")).result.find((r) => r.payload.nome === "Anna Verdi");
   check("an accepted request is recorded as accepted", accepted.handled && accepted.outcome === "accepted");
   expectRefusal();
@@ -150,7 +150,7 @@ try {
   check("declining an already accepted request is refused", !late.ok);
   check("…and it stays accepted", (await rpc(app, "listInbox")).result.find((r) => r.id === accepted.id).outcome === "accepted");
 
-  /* ---- 8. 'Già risposto altrove' still works and is not a refusal ---- */
+  /* ---- 8. 'Ho già risposto in un altro modo' still works and is not a refusal ---- */
   const v3 = await page();
   await v3.goto(`${B}/prenota/`);
   await ready(v3);
@@ -165,10 +165,10 @@ try {
   await app.bringToFront();
   await app.goto(`${B}/app/richieste/`);
   await app.waitForFunction(() => document.querySelector("#inbox")?.innerText.includes("Paolo Neri"), { timeout: 5000 });
-  await click(app, "Già risposto altrove");
+  await click(app, "Ho già risposto in un altro modo");
   await app.waitForFunction(() => document.querySelector("#inbox")?.innerText.includes("gestita"), { timeout: 5000 });
   const other = (await rpc(app, "listInbox")).result.find((r) => r.payload.nome === "Paolo Neri");
-  check("'Già risposto altrove' closes it with NO outcome (not accepted, not declined)", other.handled === true && (other.outcome ?? null) === null);
+  check("'Ho già risposto in un altro modo' closes it with NO outcome (not accepted, not declined)", other.handled === true && (other.outcome ?? null) === null);
   check("its card says gestita, not rifiutata", (await cardOf(app, "Paolo Neri")).includes("gestita") && !(await cardOf(app, "Paolo Neri")).includes("rifiutata"));
 
   /* ---- 9. a first-visit form can be declined too, with no note ---- */

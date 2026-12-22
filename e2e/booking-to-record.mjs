@@ -62,8 +62,14 @@ try {
   if (shots) await page.screenshot({ path: `${shots}/2-richieste.png`, fullPage: true });
 
   // 3. confirm: create dog + appointment
-  await setVal('input[type=datetime-local]', "2026-11-20T09:00");
-  await clickText("button", "Conferma e crea scheda");
+  // Always in the future: the record lists upcoming appointments, so a fixed date expires.
+  const soon = new Date(Date.now() + 10 * 864e5).toISOString().slice(0, 10);
+  await setVal('input[type=datetime-local]', `${soon}T09:00`);
+  // Accetta keeps her on the list with the WhatsApp message ready; the record is one tap away.
+  await clickText("button", "Accetta");
+  await page.waitForFunction(() => document.body.innerText.includes("Manca solo l'avviso al cliente"), { timeout: 5000 });
+  check("after Accetta the WhatsApp message is ready", (await body()).includes("confermato"));
+  await clickText("a", "Apri la scheda");
   await page.waitForFunction(() => location.pathname.endsWith("/cani/scheda/"), { timeout: 5000 });
   await page.waitForFunction(() => document.querySelector("h1")?.textContent === "Fido", { timeout: 5000 });
   check("lands on the new dog's record", (await page.$eval("h1", (e) => e.textContent)) === "Fido");
@@ -79,6 +85,7 @@ try {
   await page.type("#f-products", "Shampoo dermatologico X");
   await clickText("button", "Salva scheda");
   await page.waitForFunction(() => document.body.innerText.includes("Scheda salvata"), { timeout: 5000 });
+  await page.waitForNetworkIdle({ idleTime: 300 }); // the page redraws after saving: typing before that is lost
   await page.type('form:last-of-type #f-service', "Bagno completo");
   await clickText("button", "Aggiungi visita");
   await page.waitForFunction(() => document.body.innerText.includes("Bagno completo"), { timeout: 5000 });

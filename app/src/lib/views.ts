@@ -1,8 +1,8 @@
-import { attempt, button, confirmDialog, el, field, fmtDuration, fmtFull, fmtTime, num, say, telUrl, text, toLocalInput, whatsappUrl } from "./ui";
+import { attempt, button, confirmDialog, el, field, fmtDuration, fmtFull, fmtTime, localDay, num, say, telUrl, text, toLocalInput, whatsappUrl } from "./ui";
 import { findConflicts } from "@factory/common/app";
 import { data } from "./data";
 import { href } from "./ui";
-import type { AppointmentRow } from "./types";
+import type { AppointmentRow, DogDetail } from "./types";
 
 export { attempt, field, whatsappUrl };
 
@@ -42,6 +42,28 @@ export interface ItemOptions {
   bufferMin: number;
   /** Show the day too ("mar 10 nov, 09:00"), for lists that are not grouped by day. */
   withDay?: boolean;
+  /** "Da sapere" for this appointment's dog (today's list only). */
+  know?: Node | null;
+}
+
+/**
+ * "Da sapere": what she needs before the dog is on the table, without opening the record.
+ * Allergies, health, character and the note from the last visit; null when there is nothing.
+ */
+export function knowBox(d: DogDetail): HTMLElement | null {
+  const last = [...d.visits].sort((a, b) => b.visited_on.localeCompare(a.visited_on)).find((v) => v.notes || v.products_used);
+  const lines: [string, string | null | undefined][] = [
+    ["Allergie", d.dog.allergies],
+    ["Salute", d.dog.health_notes],
+    ["Carattere", d.dog.behaviour],
+    [last ? `Ultima volta (${new Date(`${last.visited_on}T12:00:00`).toLocaleDateString("it-IT", { day: "numeric", month: "short" })})` : "", last ? [last.notes, last.products_used].filter(Boolean).join(" · ") : null],
+  ];
+  const shown = lines.filter(([, v]) => v && v.trim());
+  if (shown.length === 0 && d.consents.length > 0) return null;
+  return el("div", { class: "know" },
+    el("p", { class: "font-semibold" }, "Da sapere"),
+    ...shown.map(([k, v]) => el("p", {}, el("span", { class: "muted" }, `${k}: `), v!.trim())),
+    d.consents.length === 0 ? el("p", {}, el("strong", {}, "Manca il consenso firmato.")) : null);
 }
 
 /**
@@ -56,7 +78,7 @@ export function appointmentItem(a: AppointmentRow, opts: ItemOptions) {
 
   const card = el("li", { class: `card appt${a.status === "done" ? " done" : ""}` });
   const when = el("div", { class: "when" }, opts.withDay ? fmtFull(a.starts_at) : fmtTime(a.starts_at), el("small", {}, fmtDuration(a.duration_min)));
-  const info = el("div", {}, el("div", {}, title), a.owner_name ? el("div", { class: "muted" }, a.owner_name) : null, a.notes ? el("p", { class: "muted", style: "margin-top:.25rem" }, a.notes) : null);
+  const info = el("div", {}, el("div", {}, title), a.owner_name ? el("div", { class: "muted" }, a.owner_name) : null, a.notes ? el("p", { class: "muted", style: "margin-top:.25rem" }, a.notes) : null, opts.know ?? null);
   card.append(when, info);
 
   const controls = el("div", { class: "controls" });
@@ -70,7 +92,7 @@ export function appointmentItem(a: AppointmentRow, opts: ItemOptions) {
       );
     }
     controls.append(
-      button("Fatto", () => void attempt(async () => { await data.setAppointmentStatus(a.id, "done"); await opts.reload(); }), "small"),
+      button("Fatto", () => { done.hidden = !done.hidden; if (!done.hidden) done.querySelector<HTMLElement>("textarea")?.focus(); }, "small"),
       button("Sposta", () => { editor.hidden = !editor.hidden; if (!editor.hidden) editor.querySelector<HTMLElement>("input")?.focus(); }, "secondary small"),
       button("Annulla", () => void attempt(async () => {
         const yes = await confirmDialog(`Annullare l'appuntamento di ${who} alle ${fmtTime(a.starts_at)}?`, {
@@ -84,6 +106,42 @@ export function appointmentItem(a: AppointmentRow, opts: ItemOptions) {
     );
   }
   card.append(controls);
+
+  /*
+   * "Fatto" asks for one line to remember next time ("shampoo dermatologico, agitato col phon").
+   * The line becomes a visit in the dog's history, so it shows up as "Ultima volta" on the next appointment.
+   * Empty is fine: the appointment is closed and no visit is written.
+   */
+  const noteId = `done-note-${a.id}`;
+  const done = el("form", { class: "span-all", hidden: true, style: "grid-column:1/-1;margin-top:.5rem" });
+  if (open) {
+    done.append(
+      el("div", { class: "field" },
+        el("label", { for: noteId }, "Cosa ricordare la prossima volta? (facoltativo)"),
+        el("textarea", { id: noteId, name: "note", class: "input", rows: 2, maxlength: 1000, placeholder: "Es. shampoo dermatologico, agitato col phon" })),
+      el("div", { class: "row actions", style: "justify-content:flex-start;margin-top:.5rem" },
+        el("button", { class: "btn big", type: "submit" }, "Segna come fatto"),
+        button("Chiudi", () => { done.hidden = true; }, "secondary")));
+    done.addEventListener("submit", (ev) => {
+      ev.preventDefault();
+      const note = text(new FormData(done), "note");
+      void attempt(async () => {
+        await data.setAppointmentStatus(a.id, "done");
+        if (note && a.dog_id) {
+          try {
+            await data.addVisit(a.dog_id, { visited_on: localDay(new Date(a.starts_at)), service: null, products_used: null, notes: note, price_eur: null });
+          } catch (e) {
+            // The appointment IS done; only the note is missing. Say so, and keep what she wrote on screen.
+            say(`Segnato come fatto, ma la nota non è stata salvata: ${e instanceof Error ? e.message : "errore"}. Aggiungila dalla scheda del cane.`, true);
+            return;
+          }
+        }
+        await opts.reload();
+        say(note ? `${who}: fatto, nota salvata nella scheda.` : `${who}: fatto.`);
+      });
+    });
+    card.append(done);
+  }
 
   /* the move form, hidden until asked for */
   const editor = el("form", { class: "grid-form span-all", hidden: true, style: "grid-column:1/-1;margin-top:.5rem" });

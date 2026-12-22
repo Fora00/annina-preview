@@ -73,9 +73,9 @@ try {
   const expected = await app.evaluate((iso) => { const d = new Date(iso), p = (n) => String(n).padStart(2, "0"); return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`; }, chosen);
   check("the confirmation form is prefilled with that time", prefilled === expected, `${prefilled} vs ${expected}`);
   if (shots) await app.screenshot({ path: `${shots}/c3-inbox.png`, fullPage: true });
-  await app.evaluate(() => [...document.querySelectorAll("button")].find((b) => b.textContent.startsWith("Conferma"))?.click());
-  await app.waitForFunction(() => location.pathname.endsWith("/cani/scheda/"), { timeout: 5000 });
-  check("one tap confirms and opens the dog", true);
+  await app.evaluate(() => [...document.querySelectorAll("button")].find((b) => b.textContent.trim() === "Accetta")?.click());
+  await app.waitForFunction(() => document.body.innerText.includes("Manca solo l'avviso al cliente"), { timeout: 5000 });
+  check("one tap confirms, and the message for the client is ready", true);
 
   /* 6. the confirmed slot is gone from the public calendar */
   const p3 = await newPage(); await p3.goto(`${B}/prenota/`); await ready(p3);

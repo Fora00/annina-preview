@@ -79,7 +79,7 @@ try {
   await page.goto(`${B}/app/richieste/`);
   check("offline: a page seen before still opens", (await page.title()).startsWith("Richieste"), await page.title());
   check("offline: the pill says there is no connection", await page.evaluate(() => !document.getElementById("offline").hidden && document.getElementById("offline").innerText.includes("Senza connessione")));
-  check("offline: the tab bar is there", (await page.$$(".tabbar a")).length === 5);
+  check("offline: the tab bar is there", (await page.$$(".tabbar a")).length === 4);
   await page.waitForFunction(() => document.querySelector("#status")?.innerText.length > 0, { timeout: 5000 });
   const offlineStatus = await page.$eval("#status", (e) => e.innerText);
   check("offline: the page says so in Italian, not 'Failed to fetch'", /connessione/.test(offlineStatus) && !/fetch/i.test(offlineStatus), offlineStatus);

@@ -20,7 +20,7 @@ const fillAndSend = async (p, who) => { await p.bringToFront(); await p.type("#n
   await Promise.all([p.waitForNavigation(), p.click("button[type=submit]")]); };
 try {
   const a = await page(); await a.goto(`${B}/prenota/`); await ready(a);
-  const days = await offered(a); const date = Object.keys(days).sort()[2]; // a whole day
+  const days = await offered(a); const date = Object.keys(days).sort().slice(1).find((d) => days[d].length >= 9); // a whole day: a Saturday morning is filled by one booking
   const before = days[date].map((s) => s.s);
   /* B loads the calendar NOW, before A sends anything (the race) */
   const b = await page(); await b.goto(`${B}/prenota/`); await ready(b);

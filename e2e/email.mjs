@@ -45,7 +45,7 @@ const clickInCard = (cardText, label) => page.evaluate((t, label) => {
   const el = li && [...li.querySelectorAll("button")].find((b) => b.textContent.trim().startsWith(label));
   if (!el) return false; el.click(); return true;
 }, cardText, label);
-// Each open request has TWO email boxes: one beside "Conferma", one inside the "Rifiuta…" box.
+// Each open request has TWO email boxes: one under "Cambia…" (accept), one inside the "Rifiuta…" box.
 const mailBox = (cardText, role = "accept") => page.evaluate((t, role) => { const li = [...document.querySelectorAll("#inbox li")].find((x) => x.innerText.includes(t)); const c = li?.querySelector(`input[type=checkbox][id^="mail-${role}-"]`); return c ? { checked: c.checked, label: c.closest("label")?.innerText ?? "", id: c.id } : null; }, cardText, role);
 const toggleMail = (cardText, role) => page.evaluate((t, role) => { const li = [...document.querySelectorAll("#inbox li")].find((x) => x.innerText.includes(t)); li.querySelector(`input[type=checkbox][id^="mail-${role}-"]`).click(); }, cardText, role);
 const tomorrowAt = (h) => { const t = new Date(); t.setDate(t.getDate() + 1); t.setHours(h, 0, 0, 0); return `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, "0")}-${String(t.getDate()).padStart(2, "0")}T${String(h).padStart(2, "0")}:00`; };
@@ -73,10 +73,10 @@ try {
   check("accepting offers the email, ticked, with the client's address", box?.checked === true && box.label.includes("giulia@example.com"), JSON.stringify(box));
   await setVal(`#inbox li:nth-child(n) input[type=datetime-local]`, tomorrowAt(11)).catch(() => {});
   await page.evaluate((v) => { const li = [...document.querySelectorAll("#inbox li")].find((x) => x.innerText.includes("Prenotazione · Fido")); const i = li.querySelector("input[type=datetime-local]"); i.value = v; i.dispatchEvent(new Event("change", { bubbles: true })); }, tomorrowAt(11));
-  await clickInCard("Prenotazione · Fido", "Conferma e crea scheda");
-  await page.waitForFunction(() => location.pathname.endsWith("/cani/scheda/"), { timeout: 8000 });
+  await clickInCard("Prenotazione · Fido", "Accetta");
+  await page.waitForFunction(() => document.body.innerText.includes("Manca solo l'avviso al cliente"), { timeout: 8000 });
   await page.waitForFunction(() => document.querySelector("#status")?.innerText.length > 0, { timeout: 5000 });
-  check("on the new dog's page she is told the email is ready (and that demo mail does not leave)", /Email pronta per giulia@example\.com/.test(await status()) && /non parte davvero/.test(await status()), await status());
+  check("after Accetta she is told the email is ready (and that demo mail does not leave)", /Email pronta per giulia@example\.com/.test(await status()) && /non parte davvero/.test(await status()), await status());
   let all = await emails();
   const first = all.find((e) => e.to_email === "giulia@example.com");
   check("one email was recorded: accepted, preview, with a calendar file", all.length === 1 && first.kind === "accepted" && first.status === "preview" && first.has_calendar === true);
@@ -123,10 +123,10 @@ try {
   /* 6 — a mail problem never undoes the decision, and is visible and retryable */
   await openInbox();
   await page.evaluate((v) => { const li = [...document.querySelectorAll("#inbox li")].find((x) => x.innerText.includes("Prenotazione · Nano")); const i = li.querySelector("input[type=datetime-local]"); i.value = v; i.dispatchEvent(new Event("change", { bubbles: true })); }, tomorrowAt(15));
-  await clickInCard("Prenotazione · Nano", "Conferma e crea scheda");
-  await page.waitForFunction(() => location.pathname.endsWith("/cani/scheda/"), { timeout: 8000 });
+  await clickInCard("Prenotazione · Nano", "Accetta");
+  await page.waitForFunction(() => document.body.innerText.includes("Manca solo l'avviso al cliente"), { timeout: 8000 });
   await page.waitForFunction(() => document.querySelector("#status")?.innerText.length > 0, { timeout: 5000 });
-  check("the dog page says the email did NOT go, and what to do", /Email non inviata/.test(await status()) && /WhatsApp/.test(await status()), await status());
+  check("the page says the email did NOT go, and what to do", /Email non inviata/.test(await status()) && /WhatsApp/.test(await status()), await status());
   check("…and the page marks it as an error", await page.$eval("#status", (e) => e.dataset.error === "true"));
   const nano = (await rpc("listInbox")).find((r) => r.payload.cane === "Nano");
   check("the request is still accepted and the dog exists", nano.outcome === "accepted" && (await rpc("listDogs", "nano")).length === 1);

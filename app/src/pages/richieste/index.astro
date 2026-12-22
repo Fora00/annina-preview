@@ -9,7 +9,7 @@ import AppLayout from "../../layouts/AppLayout.astro";
   <script>
     import { requireStaff } from "../../lib/guard";
     import { data } from "../../lib/data";
-    import { $, button, el, fmtDuration, fmtFull, render, say } from "../../lib/ui";
+    import { $, button, el, fmtDuration, fmtFull, fmtLongDay, fmtTime, render, say } from "../../lib/ui";
     import { attempt, dogHref, whatsappUrl } from "../../lib/views";
     import type { AvailabilitySettings, DogRow, EmailRow, InboxRow } from "../../lib/types";
     import { mailMessage, setFlash } from "../../lib/mail";
@@ -107,40 +107,105 @@ import AppLayout from "../../layouts/AppLayout.astro";
       return { toggle, box };
     }
 
+    const norm = (s: string | null | undefined) => (s ?? "").trim().toLowerCase().replace(/\s+/g, " ");
+
+    /**
+     * The dog this request is probably about: same dog name and same owner name, and only one such dog.
+     * A guess she can see and change ("Cambia"); when unsure, a new record, which is the safe mistake.
+     */
+    function guessDog(p: Record<string, string>, dogs: DogRow[]): DogRow | null {
+      const dog = norm(p.cane), owner = norm(p.nome);
+      if (!dog || !owner) return null;
+      const hits = dogs.filter((d) => norm(d.name) === dog && norm(d.owner_name) === owner);
+      return hits.length === 1 ? hits[0]! : null;
+    }
+
+    /** Where the public first-visit form lives: the site is one level above the app (/ and /app/, DECISIONS 2026-11-04). */
+    const intakeUrl = () => new URL("../scheda/", `${location.origin}${import.meta.env.BASE_URL.replace(/\/?$/, "/")}`).href;
+
+    /** The WhatsApp message that confirms a booking; asks for the dog's form when there is no signed consent yet. */
+    function acceptText(p: Record<string, string>, startsAt: string | null, needsForm: boolean) {
+      const first = (p.nome ?? "").trim().split(/\s+/)[0] || "";
+      const dog = (p.cane ?? "").trim() || "il tuo cane";
+      const when = startsAt ? ` ${fmtLongDay(startsAt)} alle ${fmtTime(startsAt)}` : "";
+      const form = needsForm ? ` Se è la prima volta, prima di venire compila la scheda di ${dog} qui: ${intakeUrl()}` : "";
+      return `Ciao${first ? ` ${first}` : ""}, confermato! Ti aspetto con ${dog}${when}.${form} A presto, BauBau Barber`;
+    }
+
+    /** Set right after "Accetta", so the reloaded list can offer the message for exactly what she confirmed. */
+    let justAccepted: { rowId: string; text: string; dogId: string } | null = null;
+
+    /**
+     * An open booking: what the client asked for, in one sentence, and two big buttons.
+     * Dog, day and length are already chosen (from the calendar pick and the breed); "Cambia" opens them.
+     */
     function bookingActions(row: InboxRow, dogs: DogRow[], settings: AvailabilitySettings, reload: () => Promise<void>) {
+      const guess = guessDog(row.payload, dogs);
       const dogSel = el("select", { id: `dog-${row.id}`, class: "input" },
         el("option", { value: "" }, "Nuovo cane (crea la scheda)"),
-        ...dogs.map((d) => el("option", { value: d.id }, d.owner_name ? `${d.name} (${d.owner_name})` : d.name)));
+        ...dogs.map((d) => el("option", { value: d.id, selected: d.id === guess?.id }, d.owner_name ? `${d.name} (${d.owner_name})` : d.name)));
       // If the client picked a slot on the calendar, it is already filled in: one tap to confirm.
       const when = el("input", { id: `when-${row.id}`, type: "datetime-local", class: "input", value: row.payload.slot ? toLocalInput(row.payload.slot) : "" });
-      // The length comes from the breed the client picked; she can still change it.
       // The time Annina set for the breed the client picked from her list; the base time otherwise.
       const planned = durationFor(settings, row.payload.razza_id);
       const lengths = [...new Set([15, 20, 30, 45, 60, 75, 90, 105, 120, 150, 180, 240, planned])].sort((a, b) => a - b);
       const dur = el("select", { id: `dur-${row.id}`, class: "input" },
         ...lengths.map((m) => el("option", { value: String(m), selected: m === planned }, m === planned && row.payload.razza_id ? `${fmtDuration(m)} (il tempo per questa razza)` : fmtDuration(m))));
       const decline = declineControl(row, reload);
-      const mail = emailOption(row, "Manda la conferma con un'email", "accept");
-      return el("div", {},
-        el("div", { class: "grid-form", style: "margin-top:1rem" },
+      const mail = emailOption(row, "Manda anche un'email di conferma", "accept");
+
+      // The sentence she reads instead of a form; it follows the fields if she changes them.
+      const summary = el("p", { class: "font-semibold", style: "margin:.75rem 0 0" });
+      const describe = () => {
+        const chosen = dogs.find((d) => d.id === dogSel.value);
+        const dayTime = when.value ? `${fmtLongDay(new Date(when.value).toISOString())} alle ${fmtTime(new Date(when.value).toISOString())}` : "giorno da decidere";
+        summary.textContent = `${dayTime} · ${fmtDuration(Number(dur.value))} · ${chosen ? `scheda di ${chosen.name}` : "nuova scheda"}`;
+      };
+      describe();
+      for (const input of [dogSel, when, dur]) input.addEventListener("change", describe);
+
+      // No time picked by the client: the details start open, because there is something to fill in.
+      const more = el("details", { open: !when.value, style: "margin-top:.5rem" },
+        el("summary", { class: "muted", style: "cursor:pointer;min-height:2.75rem;display:flex;align-items:center" }, "Cambia cane, giorno o durata"),
+        el("div", { class: "grid-form", style: "margin-top:.5rem" },
           el("div", { class: "field" }, el("label", { for: dogSel.id }, "Cane"), dogSel),
           el("div", { class: "field" }, el("label", { for: when.id }, "Giorno e ora (facoltativo)"), when),
           el("div", { class: "field" }, el("label", { for: dur.id }, "Durata"), dur),
           el("div", { class: "span-all" }, mail.node),
-          el("div", { class: "span-all row", style: "justify-content:flex-start" },
-            button("Conferma e crea scheda", () => attempt(async () => {
-              const startsAt = when.value ? new Date(when.value).toISOString() : null;
-              const dogId = await data.importBooking(row.id, dogSel.value || null, startsAt, Number(dur.value));
-              // Accepted is accepted: a mail problem is reported on the next page, never undoes it.
-              if (mail.wanted()) {
-                const sent = mailMessage(await data.sendConfirmation(row.id, "accepted", startsAt ? { startsAt, durationMin: Number(dur.value) } : null, null));
-                setFlash(sent.text, sent.error);
-              }
-              location.assign(dogHref(dogId));
-            })),
-            decline.toggle,
-            button("Già risposto altrove", () => attempt(async () => { await data.markInboxHandled(row.id); await reload(); }), "secondary"))),
-        decline.box);
+          el("div", { class: "span-all" },
+            button("Ho già risposto in un altro modo", () => attempt(async () => { await data.markInboxHandled(row.id); await reload(); }), "secondary small"))));
+
+      return el("div", {},
+        summary,
+        el("div", { class: "row", style: "justify-content:flex-start;margin-top:.75rem" },
+          button("Accetta", () => attempt(async () => {
+            const startsAt = when.value ? new Date(when.value).toISOString() : null;
+            const chosen = dogs.find((d) => d.id === dogSel.value);
+            const dogId = await data.importBooking(row.id, dogSel.value || null, startsAt, Number(dur.value));
+            justAccepted = { rowId: row.id, dogId, text: acceptText(row.payload, startsAt, !chosen?.has_consent) };
+            // Accepted is accepted: a mail problem is only reported, never undoes it.
+            const sent = mail.wanted()
+              ? mailMessage(await data.sendConfirmation(row.id, "accepted", startsAt ? { startsAt, durationMin: Number(dur.value) } : null, null))
+              : null;
+            await reload(); // reloading clears the status line, so say it AFTER
+            say(["Accettata. Ora avvisa il cliente su WhatsApp: il messaggio è già scritto.", sent?.text].filter(Boolean).join(" "), sent?.error ?? false);
+            document.getElementById(`req-${row.id}`)?.scrollIntoView({ block: "center" });
+          }), "big"),
+          decline.toggle),
+        decline.box,
+        more);
+    }
+
+    /** Right after "Accetta": the message ready to send and the way to the dog's record. */
+    function acceptedNext(row: InboxRow) {
+      if (justAccepted?.rowId !== row.id) return null;
+      const phone = phoneOf(row.payload);
+      return el("div", { class: "card", style: "margin-top:.75rem" },
+        el("p", { style: "margin:0 0 .5rem" }, el("strong", {}, "Accettata. "), phone ? "Manca solo l'avviso al cliente:" : "Il cliente non ha lasciato un telefono."),
+        el("p", { class: "muted", style: "margin:0 0 .75rem;white-space:pre-wrap" }, justAccepted.text),
+        el("div", { class: "row", style: "justify-content:flex-start" },
+          phone ? el("a", { href: whatsappUrl(phone, justAccepted.text), class: "btn", target: "_blank", rel: "noopener noreferrer" }, "Avvisa su WhatsApp") : null,
+          el("a", { href: dogHref(justAccepted.dogId), class: "btn secondary" }, "Apri la scheda")));
     }
 
     /** The outbox, loaded with the list, so each answered request can say what happened to its email. */
@@ -177,11 +242,11 @@ import AppLayout from "../../layouts/AppLayout.astro";
                     location.assign(dogHref(dogId));
                   })),
                   intakeDecline!.toggle,
-                  button("Già risposto altrove", () => attempt(async () => { await data.markInboxHandled(row.id); await reload(); }), "secondary")),
+                  button("Ho già risposto in un altro modo", () => attempt(async () => { await data.markInboxHandled(row.id); await reload(); }), "secondary small")),
                 intakeDecline!.box);
       const declined = row.outcome === "declined";
       const state = !row.handled ? "" : declined ? " · rifiutata" : row.outcome === "accepted" ? " · accettata" : " · gestita";
-      return el("li", { class: row.handled ? "card" : "card warn" },
+      return el("li", { id: `req-${row.id}`, class: row.handled ? "card" : "card warn" },
         el("div", { class: "row" },
           el("strong", {}, title),
           el("span", { class: "muted" }, fmtFull(row.created_at), state)),
@@ -189,7 +254,7 @@ import AppLayout from "../../layouts/AppLayout.astro";
         mailLine(row),
         declined ? el("p", { style: "margin:.5rem 0" }, el("strong", {}, "Rifiutata"), row.outcome_note ? el("span", {}, ` — ${row.outcome_note}`) : null) : null,
         // A declined client is told on WhatsApp with the message already written (email comes later).
-        contact(row.payload, declined ? declineText(row) : undefined), actions);
+        contact(row.payload, declined ? declineText(row) : undefined), acceptedNext(row), actions);
     }
 
     async function load() {

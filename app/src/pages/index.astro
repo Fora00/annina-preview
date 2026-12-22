@@ -21,7 +21,7 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, "");
     import { requireStaff } from "../lib/guard";
     import { data } from "../lib/data";
     import { $, el, fmtLongDay, href, localDay, render, say } from "../lib/ui";
-    import { appointmentItem, attempt } from "../lib/views";
+    import { appointmentItem, attempt, knowBox } from "../lib/views";
     import { groupByLocalDay } from "@factory/common/app";
 
     const DAYS = 30;
@@ -40,8 +40,12 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, "");
       const todays = groups.get(today) ?? [];
       groups.delete(today);
 
+      // "Da sapere" for today's dogs only (a handful of records). A record that fails to load just has no box.
+      const know = new Map(await Promise.all(todays.filter((a) => a.dog_id && a.status === "confirmed").map(async (a) =>
+        [a.id, await data.getDog(a.dog_id!).then((d) => (d ? knowBox(d) : null)).catch(() => null)] as const)));
+
       render($("#today"), todays.length
-        ? el("ul", { class: "list" }, ...todays.map((a) => appointmentItem(a, opts)))
+        ? el("ul", { class: "list" }, ...todays.map((a) => appointmentItem(a, { ...opts, know: know.get(a.id) ?? null })))
         : el("p", { class: "card quiet" }, "Niente in programma oggi."));
 
       render($("#agenda"), groups.size

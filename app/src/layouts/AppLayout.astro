@@ -6,11 +6,11 @@ import { mode } from "../lib/env";
 interface Props { title: string; active?: "oggi" | "cani" | "richieste" | "orari" | "altro" | ""; eyebrow?: string; plain?: boolean }
 const { title, active = "", eyebrow, plain = false } = Astro.props;
 const base = import.meta.env.BASE_URL.replace(/\/$/, "");
+// Four tabs: what she does every day. Orari is set once and lives under Altro (impostazioni links to it).
 const nav = [
   { id: "oggi", label: "Oggi", href: `${base}/`, icon: "today" },
   { id: "cani", label: "Cani", href: `${base}/cani/`, icon: "dogs" },
   { id: "richieste", label: "Richieste", href: `${base}/richieste/`, icon: "inbox" },
-  { id: "orari", label: "Orari", href: `${base}/orari/`, icon: "hours" },
   { id: "altro", label: "Altro", href: `${base}/impostazioni/`, icon: "more" },
 ] as const;
 ---

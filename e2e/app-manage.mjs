@@ -72,7 +72,7 @@ try {
   await page.goto(`${B}/app/`);
   await page.waitForFunction(() => document.body.innerText.includes("Nessuna richiesta in attesa"), { timeout: 8000 });
   const tabs = await page.$$eval(".tabbar a .label", (a) => a.map((x) => x.textContent.trim()));
-  check("five tabs: Oggi, Cani, Richieste, Orari, Altro", tabs.join(",") === "Oggi,Cani,Richieste,Orari,Altro", tabs.join(","));
+  check("four tabs: Oggi, Cani, Richieste, Altro (Orari is inside Altro)", tabs.join(",") === "Oggi,Cani,Richieste,Altro", tabs.join(","));
   const bar = await page.$eval(".tabbar", (e) => { const r = e.getBoundingClientRect(); const s = getComputedStyle(e); return { pos: s.position, bottom: Math.round(r.bottom), vh: innerHeight }; });
   check("on a phone the tab bar sits fixed at the bottom of the screen", bar.pos === "fixed" && bar.bottom === bar.vh, JSON.stringify(bar));
   const target = await page.$$eval(".tabbar a", (a) => Math.min(...a.map((x) => x.getBoundingClientRect().height)));
@@ -99,6 +99,7 @@ try {
   check("a phone number without the owner's name is refused, in Italian", (await status()).includes("Scrivi anche il nome del proprietario"));
   check("and nothing was created", (await rpc("listDogs", "")).length === dogsBefore);
   await page.type("#f-owner_name", "Rita Bianchi");
+  await page.click("#new-dog details > summary"); // the paper consent is among the folded extra details
   await page.type("#f-paper", "Rita Bianchi");
   await Promise.all([page.waitForFunction(() => location.pathname.endsWith("/appuntamenti/nuovo/"), { timeout: 5000 }), clickIn("#new-dog", "Crea cane")]);
   const created = (await rpc("listDogs", "")).find((d) => d.name === "Pallina");
