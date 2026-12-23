@@ -33,14 +33,14 @@ try {
   await p.goto(`${B}/prenota/`); await ready(p);
   check("calendar is visible, text box hidden", await p.$eval("#booking-calendar", (e) => !e.hidden) && await p.$eval("#giorni-field", (e) => e.hidden));
   let dates = await enabledDates(p);
-  check("some days are bookable", dates.length > 5, `${dates.length} in the first month shown`);
+  check("some days are bookable", dates.length > 0, `${dates.length} in the first month shown`);
   check("only Tuesday–Saturday are offered", dates.every((d) => wd(d) >= 2 && wd(d) <= 6), dates.filter((d) => wd(d) < 2 || wd(d) > 6).join(","));
   check("nothing sooner than the 48h notice", dates.every((d) => d >= plus(todayRome, 2)), `first offered ${dates[0]}, today ${todayRome}`);
   check("Sunday/Monday cells are disabled buttons", await p.$$eval("#booking-calendar button[disabled]", (bs) => bs.length > 5));
   if (shots) await p.screenshot({ path: `${shots}/c1-calendar.png`, fullPage: true });
 
   /* 2. pick with the keyboard, not the mouse */
-  const bookDay = dates[2]; // a whole day: independent of the time of day the test runs
+  const bookDay = dates[Math.min(2, dates.length - 1)]; // a whole day: independent of the time of day the test runs
   await p.focus(`#booking-calendar button[data-date="${bookDay}"]`); await p.keyboard.press("Enter");
   await p.waitForSelector('input[name="slot-choice"]', { timeout: 3000 });
   check("a day opens its times (keyboard)", (await p.$$('input[name="slot-choice"]')).length >= 3);

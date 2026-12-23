@@ -8,3 +8,4 @@ export {
 } from "../../../backend/supabase/functions/_shared/availability.ts";
 export type { Breed } from "../../../backend/supabase/functions/_shared/availability.ts";
 export { COMMON_BREEDS } from "../../../backend/supabase/functions/_shared/breeds.ts";
+export { holidaysToAdd } from "../../../backend/supabase/functions/_shared/holidays.ts";

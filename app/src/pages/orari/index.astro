@@ -15,18 +15,21 @@ import { COMMON_BREEDS } from "../../lib/availability";
     <form id="settings" class="card">
       <div id="week" style="display:grid;gap:.75rem;grid-template-columns:repeat(auto-fit,minmax(15rem,1fr))"></div>
 
-      <h3 style="font-weight:700;margin:1.5rem 0 .75rem">Regole</h3>
-      <div class="grid-form" id="rules"></div>
-
       <h3 style="font-weight:700;margin:1.5rem 0 .25rem">Razze e tempo di lavoro</h3>
       <p class="muted" style="margin-bottom:.75rem">
         Le razze che il cliente può scegliere, ognuna con il tempo che ti serve. Per esempio labrador 90 minuti, shiba 120,
         chihuahua 30. Il cliente ne sceglie una e il calendario gli offre solo gli orari in cui ci stai. Se la sua razza non
-        c'è, sceglie «Altra razza» e vale il tempo di base di sopra.
+        c'è, sceglie «Altra razza» e vale il tempo di base, che trovi in «Avanzate».
       </p>
       <div id="breeds" style="display:grid;gap:.75rem"></div>
       <button id="add-breed" type="button" class="btn secondary" style="margin-top:.75rem">Aggiungi una razza</button>
       <datalist id="razze-comuni">{COMMON_BREEDS.map((name) => <option value={name} />)}</datalist>
+
+      <details id="advanced" style="margin-top:1.5rem">
+        <summary style="cursor:pointer;min-height:2.75rem;display:flex;align-items:center;font-weight:700">Avanzate: pause, preavviso e altre regole</summary>
+        <p class="muted" style="margin-bottom:.75rem">Di solito si impostano una volta sola.</p>
+        <div class="grid-form" id="rules"></div>
+      </details>
 
       <div style="margin-top:1.25rem"><button class="btn" type="submit">Salva gli orari</button></div>
     </form>
@@ -41,6 +44,10 @@ import { COMMON_BREEDS } from "../../lib/availability";
       <div class="field span-all"><label for="c-note">Nota (facoltativa)</label><input id="c-note" name="note" class="input" placeholder="Es. ferie di Natale" /></div>
       <div class="span-all"><button class="btn" type="submit">Aggiungi chiusura</button></div>
     </form>
+    <div class="card" style="margin-top:1rem">
+      <p style="margin-bottom:.75rem">Natale, Capodanno, Pasquetta e le altre feste nazionali dei prossimi 12 mesi, in un colpo solo. Se un giorno lavori lo stesso, eliminalo dall'elenco.</p>
+      <button id="add-holidays" type="button" class="btn secondary">Aggiungi le feste</button>
+    </div>
     <div id="closures" style="margin-top:1rem"></div>
   </section>
 
@@ -58,10 +65,10 @@ import { COMMON_BREEDS } from "../../lib/availability";
     import { requireStaff } from "../../lib/guard";
     import { data } from "../../lib/data";
     import { functionsBase } from "../../lib/env";
-    import { $, el, render, say, text } from "../../lib/ui";
+    import { $, el, localDay, render, say, text } from "../../lib/ui";
     import { attempt } from "../../lib/views";
     import type { AvailabilitySettings, TimeWindow } from "../../lib/types";
-    import { slugify, type Breed } from "../../lib/availability";
+    import { holidaysToAdd, slugify, type Breed } from "../../lib/availability";
 
     const DAYS = [
       ["1", "Lunedì"], ["2", "Martedì"], ["3", "Mercoledì"], ["4", "Giovedì"],
@@ -237,6 +244,22 @@ import { COMMON_BREEDS } from "../../lib/availability";
           await loadPreview();
         });
       });
+
+      // A closed <details> cannot show the browser's "invalid field" bubble: open it when a rule inside is wrong.
+      $("#advanced").addEventListener("invalid", () => { $<HTMLDetailsElement>("#advanced").open = true; }, true);
+
+      $("#add-holidays").addEventListener("click", () => void attempt(async () => {
+        const btn = $<HTMLButtonElement>("#add-holidays");
+        btn.disabled = true; // a double tap must not add them twice
+        try {
+          const missing = holidaysToAdd(localDay(new Date()), await data.listClosures());
+          for (const h of missing) await data.addClosure(h.date, h.date, h.name);
+          say(missing.length === 0 ? "Le feste dei prossimi 12 mesi ci sono già." : missing.length === 1 ? "Aggiunta 1 festa." : `Aggiunte ${missing.length} feste.`);
+        } finally {
+          btn.disabled = false;
+          await Promise.all([loadClosures(), loadPreview()]);
+        }
+      }));
 
       const closureForm = $<HTMLFormElement>("#closure");
       closureForm.addEventListener("submit", (ev) => {

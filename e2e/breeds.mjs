@@ -47,7 +47,7 @@ try {
   check("the client sees HER breeds, and 'other'", options.some((o) => o[1] === "Shiba Inu") && options.some((o) => o[1] === "Chihuahua") && options.some((o) => o[1] === "Jack Russell Terrier") && options.at(-1)[0] === "__altra", options.length + " options");
   check("the text box for the breed is hidden until 'other'", await a.$eval("#razza-field", (e) => e.hidden));
   check("without a choice the base duration applies", (await calText(a)).includes("Durata prevista: 1 h 30 min"));
-  const dates = await enabled(a); const day = dates[3];
+  const dates = await enabled(a); const day = dates[Math.min(3, dates.length - 1)]; // near the end of a month fewer days are left in the first month shown
   await chooseBreed(a, "chihuahua"); const tChi = await timesOn(a, day);
   check("chihuahua → 30 min, and the page says so", (await calText(a)).includes("Durata prevista: 30 min"));
   await chooseBreed(a, "shiba-inu"); const tShi = await timesOn(a, day);
@@ -79,7 +79,7 @@ try {
   /* ---- 5. 'other breed' ---- */
   const o = await page(); await o.goto(`${B}/prenota/`); await ready(o); await chooseBreed(o, "__altra");
   check("'other' shows the text box and uses the base time", !(await o.$eval("#razza-field", (e) => e.hidden)) && (await calText(o)).includes("Durata prevista: 1 h 30 min"));
-  await o.type("#razza", "Meticcio"); const d2 = (await enabled(o))[5]; await timesOn(o, d2); await o.evaluate(() => document.querySelectorAll('input[name="slot-choice"]')[0].click());
+  await o.type("#razza", "Meticcio"); const open = await enabled(o), d2 = open[Math.min(5, open.length - 1)]; await timesOn(o, d2); await o.evaluate(() => document.querySelectorAll('input[name="slot-choice"]')[0].click());
   await fillBasics(o, "Cliente Altro"); await send(o);
   const other = (await rpc(app, "listInbox")).find((r) => r.payload.nome === "Cliente Altro");
   check("stored as typed, with no breed id", other.payload.razza === "Meticcio" && other.payload.razza_id === "");

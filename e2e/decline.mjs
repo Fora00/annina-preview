@@ -57,7 +57,7 @@ try {
   await v.goto(`${B}/prenota/`);
   await ready(v);
   const dates = await v.$$eval("#booking-calendar button[data-date]", (b) => b.map((x) => x.dataset.date));
-  const day = dates[3];
+  const day = dates[Math.min(3, dates.length - 1)]; // near the end of a month fewer days are left in the first month shown
   await v.select("#razza-scelta", "shiba-inu");
   await wait(600);
   await v.evaluate((d) => document.querySelector(`#booking-calendar button[data-date="${d}"]`).click(), day);
@@ -158,7 +158,7 @@ try {
   await v3.type("#telefono", "2");
   await v3.type("#email", "paolo@example.com");
   await v3.type("#cane", "Max");
-  await v3.evaluate((d) => document.querySelector(`#booking-calendar button[data-date="${d}"]`).click(), dates[5]);
+  await v3.evaluate((d) => document.querySelector(`#booking-calendar button[data-date="${d}"]`).click(), dates[Math.min(5, dates.length - 1)]);
   await wait(150);
   await v3.evaluate(() => document.querySelectorAll('input[name="slot-choice"]')[0].click());
   await Promise.all([v3.waitForNavigation(), v3.click("button[type=submit]")]);

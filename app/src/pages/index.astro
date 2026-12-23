@@ -20,7 +20,8 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, "");
   <script>
     import { requireStaff } from "../lib/guard";
     import { data } from "../lib/data";
-    import { $, el, fmtLongDay, href, localDay, render, say } from "../lib/ui";
+    import { $, el, fmtLongDay, localDay, render, say } from "../lib/ui";
+    import { showWaiting } from "../lib/requests";
     import { appointmentItem, attempt, knowBox } from "../lib/views";
     import { groupByLocalDay } from "@factory/common/app";
 
@@ -60,12 +61,8 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, "");
       const eyebrow = $("#eyebrow");
       eyebrow.textContent = fmtLongDay(new Date().toISOString());
       eyebrow.hidden = false;
-      const open = await data.countOpenInbox();
-      render($("#open-requests"), open > 0
-        ? el("a", { href: href("/richieste/"), class: "card warn row", style: "text-decoration:none" },
-            el("strong", {}, `${open} ${open === 1 ? "richiesta" : "richieste"} da gestire`), el("span", { class: "btn small" }, "Apri"))
-        : el("p", { class: "muted" }, "Nessuna richiesta in attesa."));
-      await refresh();
+      // Two separate loads: if one fails it says so, and the other half of the page still shows.
+      await Promise.all([attempt(refresh), attempt(() => showWaiting($<HTMLElement>("#open-requests"), refresh))]);
       if (new URLSearchParams(location.search).has("aggiunto")) say("Appuntamento aggiunto.");
     }
 

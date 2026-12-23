@@ -20,6 +20,7 @@ import { randomBytes, randomUUID } from "node:crypto";
 import { MAX_BODY_BYTES, validate } from "../supabase/functions/_shared/validate.ts";
 import { intakeCheck, intakeFields, requestCheck, requestFields } from "../supabase/functions/_shared/specs.ts";
 import { buildFeed } from "../supabase/functions/_shared/ics-feed.ts";
+import { holidaysToAdd } from "../supabase/functions/_shared/holidays.ts";
 import { composeEmail } from "../supabase/functions/_shared/email.ts";
 import {
   DEFAULT_SETTINGS, checkSettings, computeAvailability, dateOfInstant, durationFor, isDate, pendingHolds, slotIsOffered,
@@ -60,6 +61,8 @@ function seed() {
     ],
     inbox: [],
     emails: [],
+    // The demo starts with the holidays closed, so it never offers Christmas Day.
+    closures: holidaysToAdd(iso(now).slice(0, 10), []).map((h) => ({ id: randomUUID(), starts_on: h.date, ends_on: h.date, note: h.name })),
   };
 }
 
