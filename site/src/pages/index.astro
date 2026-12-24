@@ -19,7 +19,7 @@ import { site } from "../site.config.ts";
 import { i18n } from "../i18n/dictionaries.ts";
 import { url } from "../lib/path.ts";
 import { loadContacts, loadPrices } from "../lib/studio.ts";
-import { services, steps, faq, recordPoints, sampleRecord, gallery } from "../content.ts";
+import { services, steps, faq, recordPoints, sampleRecord, gallery, opening } from "../content.ts";
 
 /**
  * PLACEHOLDER COPY: every string comes from `it.json`, and all of it is
@@ -28,24 +28,25 @@ import { services, steps, faq, recordPoints, sampleRecord, gallery } from "../co
 const t = i18n.useTranslations("it");
 const contact = await loadContacts();
 const prices = await loadPrices();
-/** Same switch as PreviewNote: dev and preview builds only. */
-const showNotes = import.meta.env.DEV || import.meta.env.PUBLIC_DEMO === "1";
+/** Gone by itself after the day: the site is rebuilt every night. */
+const showOpening = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Rome" }).format(new Date()) <= opening.day;
 ---
 
-<BaseLayout title={`${site.name} — ${t("home.tagline")}`} description={t("home.lead")} bareTitle>
+<BaseLayout title={`${site.name} — ${t("home.area")}`} bareTitle>
   <main id="main">
     <Section space="md" class="foam overflow-hidden bg-bubble!" style="--next:var(--surface)">
       <Bubbles />
       <Container class="relative">
         <div class="grid items-center gap-8 md:grid-cols-[1.1fr_1fr]">
           <Stack gap="md" align="start">
-            <p class="font-semibold"><PreviewNote note="Zona provvisoria: quale paese o città scriviamo per il nuovo studio?">{t("home.area")}</PreviewNote></p>
+            <p class="font-semibold"><PreviewNote note="Nel volantino c'è scritto «animali domestici»: Annina prende anche i gatti? Per ora il sito parla solo di cani.">{t("home.area")}</PreviewNote></p>
             <Heading level={1}><PreviewNote note="Frase di esempio: vi piace, o Annina ne ha una sua?">{t("home.title")}</PreviewNote></Heading>
             <p class="max-w-reading text-lg text-pretty">{t("home.lead")}</p>
             <Stack direction="row" gap="sm" wrap>
               <Button href={url("/prenota/")} size="lg">{t("home.cta")}</Button>
               <Button href="#servizi" variant="secondary" size="lg">{t("home.ctaSecondary")}</Button>
             </Stack>
+            {showOpening && <p class="rounded-lg border border-line bg-surface-raised px-4 py-3 text-pretty text-ink"><strong>{opening.title}</strong><br /><PreviewNote note="Dal volantino di Annina. Sparisce da solo dopo il 9 gennaio. Va bene annunciarlo anche qui?">{opening.text}</PreviewNote></p>}
           </Stack>
           <PreviewNote block note="Qui può andare una foto vera: Annina al lavoro o un cane appena toelettato. Per ora c'è il cane del logo." class="mx-auto">
             <Image
@@ -56,6 +57,7 @@ const showNotes = import.meta.env.DEV || import.meta.env.PUBLIC_DEMO === "1";
               widths={[260, 360, 480, 711]}
               sizes="(min-width: 768px) 480px, 70vw"
               loading="eager"
+              fetchpriority="high"
               class="mx-auto h-auto w-64 sm:w-80 md:w-full md:max-w-[30rem]"
             />
           </PreviewNote>
@@ -242,7 +244,7 @@ const showNotes = import.meta.env.DEV || import.meta.env.PUBLIC_DEMO === "1";
           <p class="text-ink-muted text-pretty">{t("contact.lead")}</p>
           {(contact.address || contact.hours || contact.phone) && (
             <address class="grid gap-2 not-italic">
-              {contact.address && <p class="whitespace-pre-line"><PreviewNote show={contact.example} note="Indirizzo inventato: serve quello del nuovo studio.">{contact.address}</PreviewNote></p>}
+              {contact.address && <p class="whitespace-pre-line"><PreviewNote show={contact.example} note="Dal volantino. Il CAP è 38068? Su una delle due versioni c'è 38060.">{contact.address}</PreviewNote></p>}
               {contact.hours && <p class="whitespace-pre-line text-ink-muted"><PreviewNote show={contact.example} note="Orari inventati, solo per provare: servono quelli veri.">{contact.hours}</PreviewNote></p>}
               {contact.phone && <p><a href={contact.phone.href} class="text-accent">{t("contact.phone")} {contact.phone.text}</a></p>}
             </address>
@@ -253,11 +255,7 @@ const showNotes = import.meta.env.DEV || import.meta.env.PUBLIC_DEMO === "1";
             {contact.maps && <Button href={contact.maps} variant="secondary" external>{t("contact.maps")}</Button>}
             {contact.instagram && <Button href={contact.instagram} variant="secondary" external>{t("contact.instagram")}</Button>}
           </Stack>
-          {/* Preview only: a production build shows the real links or nothing. */}
-          {showNotes && !(contact.maps && contact.instagram) && (
-            <p class="text-sm text-ink-muted"><PreviewNote note="Per ora Maps mostra solo Trento. Servono il link dello studio e il profilo Instagram, se c'è. Si aggiungono dall'app, in Altro → Contatti.">{t("contact.linksPending")}</PreviewNote></p>
-          )}
-          {(contact.whatsapp || contact.email) && <p class="text-sm text-ink-muted"><PreviewNote show={contact.example} note="Per ora WhatsApp si apre con un messaggio di prova senza destinatario e l'email è spenta: servono il numero e l'indirizzo da pubblicare.">{t("contact.reply")}</PreviewNote></p>}
+          {(contact.whatsapp || contact.email) && <p class="text-sm text-ink-muted"><PreviewNote show={contact.example} note="Per ora WhatsApp si apre con un messaggio di prova senza destinatario e l'email è spenta. Il numero vero si collega al lancio.">{t("contact.reply")}</PreviewNote></p>}
         </Stack>
       </Container>
     </Section>

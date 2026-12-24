@@ -3,7 +3,7 @@ import { Font } from "astro:assets";
 import Seo from "@factory/common/components/Seo.astro";
 import ThemeScript from "@factory/common/theme/ThemeScript.astro";
 import JsonLd from "@factory/common/components/JsonLd.astro";
-import { graph, baseGraph } from "@factory/common";
+import { graph, baseGraph, localBusinessLd, withLocalBusiness } from "@factory/common";
 import type { JsonLdNode, SocialImage } from "@factory/common";
 
 import SiteHeader from "../components/SiteHeader.astro";
@@ -11,6 +11,7 @@ import SiteFooter from "../components/SiteFooter.astro";
 import { site, builtLocales } from "../site.config.ts";
 import { i18n } from "../i18n/dictionaries.ts";
 import { url, isDemo } from "../lib/path.ts";
+import { loadContacts, businessInput } from "../lib/studio.ts";
 import "../styles/global.css";
 
 /**
@@ -39,6 +40,16 @@ const t = i18n.useTranslations(locale);
 
 // Only locales this site actually published — never the full supported list.
 const alternates = i18n.getAlternates(path, [...builtLocales]);
+
+// A LocalBusiness only with her real address, and never on a preview.
+const contact = await loadContacts();
+const business = isDemo ? null : businessInput(contact);
+const nodes = business
+  ? withLocalBusiness(baseGraph(site, locale), {
+      ...localBusinessLd(site, business),
+      ...(contact.instagram && { sameAs: [contact.instagram] }),
+    })
+  : baseGraph(site, locale);
 ---
 
 <html lang={locale} data-theme="light">
@@ -65,7 +76,7 @@ const alternates = i18n.getAlternates(path, [...builtLocales]);
       noindex={noindex || isDemo}
     />
 
-    <JsonLd data={graph(...baseGraph(site, locale), ...jsonLd)} />
+    <JsonLd data={graph(...nodes, ...jsonLd)} />
     <slot name="head" />
   </head>
 

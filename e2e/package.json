@@ -5,7 +5,7 @@
   "type": "module",
   "description": "Browser tests for the whole annina flow (real Chrome, the local demo's mock backend, its own ports and state files). Not a build target.",
   "scripts": {
-    "test": "node ../../scripts/site-build.mjs --annina --local && node run-all.mjs",
+    "test": "node ../scripts/demo.mjs --build-only && node run-all.mjs",
     "test:no-build": "node run-all.mjs"
   },
   "devDependencies": {

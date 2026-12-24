@@ -1,15 +1,10 @@
-import puppeteer from "puppeteer-core";
-import { fileURLToPath } from "node:url";
-import { spawn } from "node:child_process";
+import { launch, startDemo } from "./lib/index.mjs";
 const shots = process.argv[2];
-const root = fileURLToPath(new URL("../../", import.meta.url)).replace(/\/$/, "");
 const B = "http://localhost:4470";
-const server = spawn("node", [`${root}/scripts/demo.mjs`, "--annina", "--no-build", "--reset", "--port", "4470"], { stdio: ["ignore", "pipe", "pipe"] });
-let log = ""; server.stdout.on("data", (d) => (log += d)); server.stderr.on("data", (d) => (log += d));
-for (let i = 0; i < 60 && !log.includes("localhost:4470"); i++) await new Promise((r) => setTimeout(r, 300));
+const server = await startDemo(4470);
 const results = [];
 const check = (n, ok, x = "") => { results.push(ok); console.log(`${ok ? "PASS" : "FAIL"}  ${n}${x ? "  — " + x : ""}`); };
-const browser = await puppeteer.launch({ executablePath: process.env.CHROME_PATH ?? "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome", headless: true, args: ["--no-sandbox"] });
+const browser = await launch();
 const errors = [];
 const newPage = async () => { const p = await browser.newPage(); await p.setViewport({ width: 420, height: 900 }); await p.emulateMediaFeatures([{ name: "prefers-reduced-motion", value: "reduce" }]); /* a click during smooth scrolling misses its field */
   p.on("pageerror", (e) => errors.push(String(e)));

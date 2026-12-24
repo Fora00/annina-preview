@@ -18,8 +18,9 @@
 import { randomBytes, randomUUID } from "node:crypto";
 
 import { MAX_BODY_BYTES, validate } from "../supabase/functions/_shared/validate.ts";
-import { intakeCheck, intakeFields, requestCheck, requestFields } from "../supabase/functions/_shared/specs.ts";
+import { intakeCheck, intakeFields, requestCheck, requestFields, sameRequest } from "../supabase/functions/_shared/specs.ts";
 import { buildFeed } from "../supabase/functions/_shared/ics-feed.ts";
+import { REFUSED } from "../../app/src/lib/data-errors.ts";
 import { holidaysToAdd } from "../supabase/functions/_shared/holidays.ts";
 import { correctContacts } from "../supabase/functions/_shared/client-contacts.ts";
 import { NO_CONTACTS, checkContacts, checkListino } from "../supabase/functions/_shared/studio-info.ts";
@@ -80,6 +81,12 @@ const checkedOrThrow = (checked) => { if (!checked.ok) throw new Error(checked.e
 
 const byId = (list, id) => list.find((x) => x.id === id) ?? null;
 const ownerOf = (dog) => (dog ? byId(state.owners, dog.owner_id) : null);
+/** The CHECKs of migration 1 a person can run into (app/src/lib/data-errors.ts has the sentences). */
+const given = (v) => v !== null && v !== undefined && v !== "";
+const yearOk = (v) => !given(v) || (Number.isInteger(Number(v)) && v >= 1990 && v <= 2100);
+const weightOk = (v) => !given(v) || (Number(v) > 0 && Number(v) < 1000);
+const durationOk = (v) => Number.isInteger(v) && v >= 15 && v <= 600;
+const must = (ok, message) => { if (!ok) throw new Error(message); };
 const prune = (patch) => Object.fromEntries(Object.entries(patch ?? {}).filter(([, v]) => v !== undefined));
 
 /* -- the app's data layer (mirrors data-supabase.ts and the migrations) --------- */
@@ -104,8 +111,7 @@ function slotStillFree(values) {
   if (!values.slot) return null; // free text: nothing to check
   // The same visitor sending the same request again (Back button, double click) is not
   // "someone else took it": accept it as done, store nothing new.
-  const email = (values.email ?? "").toLowerCase();
-  if (state.inbox.some((r) => r.kind === "booking" && !r.handled && r.payload.slot === values.slot && (r.payload.email ?? "").toLowerCase() === email)) return "/grazie/";
+  if (state.inbox.some((r) => r.kind === "booking" && !r.handled && r.payload.slot === values.slot && sameRequest(r.payload, values))) return "/grazie/";
   const day = dateOfInstant(values.slot, state.availability.timezone);
   return slotIsOffered(availabilityDays(day, day, { breedId: values.razza_id }).days, values.slot) ? null : "/prenota/#orario";
 }
@@ -122,6 +128,7 @@ const methods = {
   },
   createAppointment(dogId, startsAt, durationMin, notes) {
     const dog = byId(state.dogs, dogId);
+    must(durationOk(durationMin), REFUSED.duration);
     state.appointments.push({ id: randomUUID(), dog_id: dogId, title: dog?.name ?? "Appuntamento",
       starts_at: startsAt, duration_min: durationMin, status: "confirmed", notes, created_at: iso(Date.now()) });
     save();
@@ -130,7 +137,7 @@ const methods = {
     const a = byId(state.appointments, id);
     if (!a || a.status !== "confirmed") throw new Error("appuntamento non trovato o già concluso");
     if (Number.isNaN(Date.parse(startsAt))) throw new Error("Controlla il giorno e l'ora.");
-    if (!Number.isInteger(durationMin) || durationMin < 10 || durationMin > 600) throw new Error("La durata deve essere tra 10 minuti e 10 ore.");
+    must(durationOk(durationMin), REFUSED.duration);
     a.starts_at = new Date(startsAt).toISOString(); a.duration_min = durationMin; a.notes = notes?.trim() || null;
     save();
   },
@@ -165,6 +172,7 @@ const methods = {
     const row = state.inbox.find((r) => r.id === inboxId && r.kind === "booking" && !r.handled);
     if (!row) throw new Error("richiesta non trovata o già gestita");
     const p = row.payload;
+    if (startsAt) must(durationOk(durationMin), REFUSED.duration); // before anything is written: all or nothing
     let dogId = existingDogId;
     if (!dogId) {
       const owner = { id: randomUUID(), name: p.nome, phone: p.telefono || null, email: p.email || null, notes: null, created_at: iso(Date.now()) };
@@ -186,8 +194,9 @@ const methods = {
     const p = row.payload;
     const owner = { id: randomUUID(), name: p.owner_name, phone: p.owner_phone || null, email: p.owner_email || null, notes: null, created_at: iso(Date.now()) };
     state.owners.push(owner);
-    const year = /^\d{4}$/.test(p.birth_year ?? "") ? Number(p.birth_year) : null;
-    const kg = /^\d{1,3}([.,]\d)?$/.test(p.weight_kg ?? "") ? Number(p.weight_kg.replace(",", ".")) : null;
+    // Like import_intake (migration 4): a value the table would refuse is left empty.
+    const year = /^\d{4}$/.test(p.birth_year ?? "") && yearOk(p.birth_year) ? Number(p.birth_year) : null;
+    const kg = /^\d{1,3}([.,]\d)?$/.test(p.weight_kg ?? "") ? Number(p.weight_kg.replace(",", ".")) || null : null;
     const dog = { id: randomUUID(), owner_id: owner.id, name: p.dog_name, breed: p.breed || null, birth_year: year, weight_kg: kg,
       coat: p.coat || null, health_notes: p.health_notes || null, allergies: p.allergies || null, behaviour: p.behaviour || null,
       products: null, notes: null, frequency: null, created_at: iso(Date.now()) };
@@ -202,11 +211,11 @@ const methods = {
     const name = clean(dog?.name);
     if (!name) throw new Error("Il cane ha bisogno di un nome.");
     const ownerName = clean(owner?.name), phone = clean(owner?.phone), email = clean(owner?.email);
-    if ((phone || email) && !ownerName) throw new Error("Scrivi anche il nome del proprietario.");
+    if ((phone || email) && !ownerName) throw new Error(REFUSED.ownerName);
     const year = clean(dog?.birth_year) === null ? null : Number(dog.birth_year);
-    if (year !== null && !(Number.isInteger(year) && year >= 1990 && year <= 2100)) throw new Error("L'anno di nascita non sembra giusto.");
+    must(yearOk(year), REFUSED.year);
     const kg = clean(dog?.weight_kg) === null ? null : Number(dog.weight_kg);
-    if (kg !== null && !(kg > 0 && kg < 1000)) throw new Error("Il peso non sembra giusto.");
+    must(weightOk(kg), REFUSED.weight);
     let ownerId = null;
     if (ownerName) {
       ownerId = randomUUID();
@@ -245,7 +254,10 @@ const methods = {
   saveDog(id, dogPatch, ownerPatch) {
     const dog = byId(state.dogs, id);
     if (!dog) throw new Error("cane non trovato");
-    const op = prune(ownerPatch);
+    const op = prune(ownerPatch), dp = prune(dogPatch);
+    must(ownerOf(dog) || op.name || !(op.phone || op.email), REFUSED.ownerName);
+    must(yearOk(dp.birth_year), REFUSED.year);
+    must(weightOk(dp.weight_kg), REFUSED.weight);
     if (Object.keys(op).length) {
       const owner = ownerOf(dog);
       if (owner) Object.assign(owner, op);
@@ -254,10 +266,12 @@ const methods = {
         state.owners.push(created); dog.owner_id = created.id;
       }
     }
-    Object.assign(dog, prune(dogPatch)); save();
+    Object.assign(dog, dp); save();
   },
   addVisit(dogId, visit) {
     if (!byId(state.dogs, dogId)) throw new Error("cane non trovato");
+    must(!given(visit.price_eur) || visit.price_eur >= 0, REFUSED.price);
+    must(!given(visit.price_eur) || visit.price_eur < 10_000, REFUSED.number);
     state.visits.push({ id: randomUUID(), dog_id: dogId, ...visit, created_at: iso(Date.now()) }); save();
   },
   /* -- opening hours (mirrors availability_settings / closures) -- */
@@ -322,7 +336,7 @@ const methods = {
   /** Everything she owns, for a backup she can keep. Mirrors a select * on each table. */
   exportAll() {
     const { owners, dogs, consents, visits, appointments, inbox, closures, availability, emails, listino, contatti } = state;
-    return { exported_at: iso(Date.now()), owners, dogs, consents, visits, appointments, inbox, emails, closures, availability, listino, contatti };
+    return { exported_at: iso(Date.now()), owners, dogs, consents, visits, appointments, inbox, emails, closures, availability_settings: availability, listino, contatti };
   },
   addPaperConsent(dogId, signedName) {
     if (!byId(state.dogs, dogId)) throw new Error("cane non trovato");
@@ -373,6 +387,7 @@ export function createBackend(kit) {
       if (req.method === "GET" && path === "/functions/v1/availability") {
         const from = url.searchParams.get("from") ?? "", to = url.searchParams.get("to") ?? "";
         if (!isDate(from) || !isDate(to) || to < from) return kit.sendJson(res, 400, { error: "from/to must be YYYY-MM-DD, to >= from" }), true;
+        if ((Date.parse(to) - Date.parse(from)) / day > 92) return kit.sendJson(res, 400, { error: "at most 92 days" }), true;
         const clean = (v) => (v ?? "").slice(0, 40);
         const { durationMin, days } = availabilityDays(from, to, { breedId: clean(url.searchParams.get("breed")) });
         const breeds = state.availability.breeds.map(({ id, name }) => ({ id, name })); // public: ids and names, not her minutes

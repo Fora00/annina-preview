@@ -17,7 +17,7 @@
     "tagline": "Toelettatura & cura per animali",
     "title": "Il bagno che il tuo cane si merita",
     "lead": "BauBau Barber è uno studio di toelettatura per cani, su appuntamento: bagno, taglio e coccole con calma, e attenzione a pelle sensibile, cuore ed età.",
-    "area": "Toelettatura per cani in Trentino",
+    "area": "Toelettatura per cani a Rovereto",
     "cta": "Prenota un appuntamento",
     "ctaSecondary": "Guarda i servizi"
   },
@@ -41,7 +41,6 @@
     "emailOff": "Email: presto attiva",
     "reply": "Risponde Annina, appena ha le mani libere.",
     "maps": "Apri in Google Maps",
-    "linksPending": "Google Maps e Instagram: link in arrivo",
     "phone": "Chiama",
     "instagram": "Instagram"
   },
@@ -88,16 +87,18 @@
     "firstTime": "È la prima volta?",
     "firstTimeLink": "Compila la scheda del tuo cane",
     "emailHint": "Ti scriviamo qui per confermare l'appuntamento.",
-    "emailHintOff": "Per ora la conferma arriva su WhatsApp o per telefono: controlla che il numero sia giusto.",
+    "emailHintOff": "Facoltativa. Per ora la conferma arriva su WhatsApp o per telefono: controlla che il numero sia giusto.",
     "slotTaken": "L'orario che avevi scelto è appena stato richiesto da qualcun altro. Scegline un altro dal calendario: i tuoi dati sono qui sotto da compilare di nuovo."
   },
   "thanks": {
     "title": "Grazie!",
-    "lead": "Abbiamo ricevuto quello che ci hai inviato e ti risponderemo presto.",
-    "back": "Torna alla home"
+    "lead": "Abbiamo ricevuto quello che ci hai inviato. L'appuntamento è fissato solo dopo la nostra conferma.",
+    "back": "Torna alla home",
+    "record": "Non hai ancora compilato la scheda del tuo cane? Compilala ora"
   },
   "form": {
     "error": "Non siamo riusciti a inviare i dati. Controlla i campi obbligatori e riprova, oppure scrivici su WhatsApp.",
+    "emailPattern": "Scrivi l'indirizzo completo, per esempio nome@esempio.it",
     "errorNoWhatsapp": "Non siamo riusciti a inviare i dati. Controlla i campi obbligatori e riprova."
   },
   "intake": {
@@ -129,7 +130,7 @@
     "signedName": "Per firmare, scrivi il tuo nome e cognome",
     "submit": "Invia la scheda",
     "privacy": "Usiamo questi dati solo per gestire gli appuntamenti e conoscere il tuo cane.",
-    "ownerEmailHintOff": "Per ora ti rispondiamo su WhatsApp o per telefono: controlla che il numero sia giusto.",
+    "ownerEmailHintOff": "Facoltativa. Per ora ti rispondiamo su WhatsApp o per telefono: controlla che il numero sia giusto.",
     "ownerEmailHint": "Ti scriviamo qui per confermare e per mandarti una copia di quello che hai firmato."
   },
   "faq": {

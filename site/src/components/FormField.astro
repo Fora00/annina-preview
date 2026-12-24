@@ -1,4 +1,5 @@
 ---
+import PreviewNote from "@factory/design-system/components/PreviewNote.astro";
 /** Label + control, label always visible and tied to the input by `for`. */
 interface Props {
   id: string;
@@ -19,10 +20,15 @@ interface Props {
   words?: boolean;
   /** id of a <datalist> offering suggestions (native, works without JavaScript). */
   list?: string;
+  /** Extra native check, and what the browser says when it fails. */
+  pattern?: string;
+  title?: string;
+  /** A question for the client, on the hint. Preview only. */
+  note?: string;
 }
 const {
   id, label, type = "text", required = false, multiline = false, autocomplete, maxlength,
-  hint, rows = 2, min, max, step, inputmode, list, words = false,
+  hint, rows = 2, min, max, step, inputmode, list, words = false, pattern, title, note,
 } = Astro.props;
 const control =
   "w-full min-h-11 rounded-lg border border-line-strong bg-surface-raised px-3 py-2.5 text-ink";
@@ -33,14 +39,14 @@ const hintId = hint ? `${id}-hint` : undefined;
   <label for={id} class="text-sm font-semibold text-ink">
     {label}{required && <span aria-hidden="true"> *</span>}
   </label>
-  {hint && <p id={hintId} class="text-sm text-ink-muted">{hint}</p>}
+  {hint && <p id={hintId} class="text-sm text-ink-muted">{note ? <PreviewNote note={note}>{hint}</PreviewNote> : hint}</p>}
   {
     multiline ? (
       <textarea id={id} name={id} rows={rows} required={required} maxlength={maxlength} aria-describedby={hintId} class={`${control} field-sizing-content max-h-[60vh] min-h-20`} />
     ) : (
       <input
         id={id} name={id} type={type} required={required} autocomplete={autocomplete} maxlength={maxlength}
-        min={min} max={max} step={step} inputmode={inputmode} list={list} aria-describedby={hintId} class={control}
+        min={min} max={max} step={step} inputmode={inputmode} list={list} pattern={pattern} title={title} aria-describedby={hintId} class={control}
         autocapitalize={words ? "words" : undefined} enterkeyhint="next"
       />
     )

@@ -24,7 +24,7 @@ export const GET: APIRoute = async () => {
     llmsTxt({
       config: site,
       notes: [
-        "Studio di toelettatura per cani, su appuntamento. Si prenota dal sito scegliendo un giorno e un orario liberi; la richiesta è confermata da chi gestisce lo studio.",
+        "Si prenota dal sito scegliendo un giorno e un orario liberi; l'appuntamento è fissato solo dopo la conferma di chi gestisce lo studio.",
         ...contacts,
       ].join("\n\n"),
       sections: [

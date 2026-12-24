@@ -1,23 +1,17 @@
 // Annina's daily work in the app, on a phone-sized screen: add a dog by hand, book it, get warned about
 // overlaps, move and cancel appointments (with confirmation), and use Impostazioni (calendar feed, its
 // privacy, changing the link, the backup). Everything is checked in the data too, not only on screen.
-import puppeteer from "puppeteer-core";
-import { fileURLToPath } from "node:url";
-import { spawn } from "node:child_process";
 import { mkdtempSync, readdirSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { launch, startDemo } from "./lib/index.mjs";
 
-const root = fileURLToPath(new URL("../../", import.meta.url)).replace(/\/$/, ""), PORT = 4580, B = `http://localhost:${PORT}`;
-const server = spawn("node", [`${root}/scripts/demo.mjs`, "--annina", "--no-build", "--reset", "--port", String(PORT)], { stdio: ["ignore", "pipe", "pipe"] });
-let log = "";
-server.stdout.on("data", (d) => (log += d));
-server.stderr.on("data", (d) => (log += d));
-for (let i = 0; i < 60 && !log.includes(`localhost:${PORT}`); i++) await new Promise((r) => setTimeout(r, 300));
+const PORT = 4580, B = `http://localhost:${PORT}`;
+const server = await startDemo(PORT);
 
 const out = [];
 const check = (n, ok, x = "") => { out.push(ok); console.log(`${ok ? "PASS" : "FAIL"}  ${n}${x ? "  — " + x : ""}`); };
-const browser = await puppeteer.launch({ executablePath: process.env.CHROME_PATH ?? "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome", headless: true, args: ["--no-sandbox"] });
+const browser = await launch();
 const errors = [];
 // 400s the test provokes ON PURPOSE are announced first; any other 4xx/5xx is an error.
 let refusals = 0;

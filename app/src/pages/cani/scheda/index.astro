@@ -9,10 +9,9 @@ import AppLayout from "../../../layouts/AppLayout.astro";
   <script>
     import { requireStaff } from "../../../lib/guard";
     import { data } from "../../../lib/data";
-    import { $, el, fmtFull, num, render, say, text } from "../../../lib/ui";
-    import { appointmentItem, attempt, field } from "../../../lib/views";
-    import { href } from "../../../lib/ui";
-    import { telUrl, whatsappUrl } from "../../../lib/ui";
+    import { $, el, fmtFull, num, say, text } from "../../../lib/ui";
+    import { appointmentItem, attempt, field, knowBox, redraw, saved } from "../../../lib/views";
+    import { href, telUrl, whatsappUrl } from "../../../lib/ui";
     import type { AppointmentRow, DogDetail } from "../../../lib/types";
     import { showFlash } from "../../../lib/mail";
 
@@ -23,15 +22,11 @@ import AppLayout from "../../../layouts/AppLayout.astro";
     const section = (title: string, ...children: (Node | string | null)[]) =>
       el("section", { class: "section" }, el("h2", {}, title), ...children);
 
-    /** Which folds she opened, kept across the redraw that follows a save. */
-    const opened = new Set<string>();
     function fold(key: string, title: string, peek: (string | null | undefined)[], ...fields: Node[]) {
       const inside = peek.filter(Boolean).join(" · ");
-      const box = el("details", { class: "fold", open: opened.has(key), "data-fold": key },
+      return el("details", { class: "fold", "data-fold": key },
         el("summary", {}, el("span", {}, el("strong", {}, title), el("span", { class: "peek" }, inside || "Ancora vuoto: tocca per scrivere"))),
         el("div", { class: "grid-form" }, ...fields));
-      box.addEventListener("toggle", () => { if (box.open) opened.add(key); else opened.delete(key); });
-      return box;
     }
 
     /** The right phone keyboard for each field. */
@@ -106,6 +101,7 @@ import AppLayout from "../../../layouts/AppLayout.astro";
               allergies: text(fd, "allergies"), behaviour: text(fd, "behaviour"), products: text(fd, "products"), notes: text(fd, "notes") },
             { ...(ownerName ? { name: ownerName } : {}), phone: text(fd, "owner_phone"), email: text(fd, "owner_email") },
           );
+          saved(form);
           say("Scheda salvata.");
           await reload();
         });
@@ -118,7 +114,7 @@ import AppLayout from "../../../layouts/AppLayout.astro";
         field("service", "Servizio", null),
         field("products_used", "Prodotti usati", null),
         field("price_eur", "Prezzo (€)", null, { type: "number", step: "0.5" }),
-        field("notes", "Note sulla seduta", null, { multiline: true, span: true }),
+        field("visit_notes", "Note sulla seduta", null, { multiline: true, span: true }),
         el("div", { class: "span-all" }, el("button", { class: "btn", type: "submit" }, "Aggiungi visita")));
       keyboards(visitForm);
       const visitBox = el("div", { class: "card" }, el("details", { class: "fold", "data-fold": "visit" },
@@ -128,7 +124,9 @@ import AppLayout from "../../../layouts/AppLayout.astro";
         const fd = new FormData(visitForm);
         void attempt(async () => {
           await data.addVisit(dog.id, { visited_on: text(fd, "visited_on") ?? today, service: text(fd, "service"),
-            products_used: text(fd, "products_used"), notes: text(fd, "notes"), price_eur: num(fd, "price_eur") });
+            products_used: text(fd, "products_used"), notes: text(fd, "visit_notes"), price_eur: num(fd, "price_eur") });
+          saved(visitForm);
+          visitForm.closest("details")!.open = false;
           say("Visita aggiunta.");
           await reload();
         });
@@ -150,6 +148,8 @@ import AppLayout from "../../../layouts/AppLayout.astro";
           owner?.phone ? el("a", { class: "btn secondary", href: telUrl(owner.phone) }, "Chiama") : null,
           owner?.phone ? el("a", { class: "btn secondary", href: whatsappUrl(owner.phone), target: "_blank", rel: "noopener" }, "WhatsApp") : null),
         owner?.name || owner?.phone ? el("p", { class: "muted", style: "margin-top:.5rem" }, [owner?.name, owner?.phone].filter(Boolean).join(" · ")) : null,
+        // The same "Da sapere" as on Oggi; the missing consent has its own warning just below.
+        knowBox(d, { consent: false }),
         d.consents.length === 0 ? section("Consenso", consentBox, paper) : null,
         section("Scheda", form),
         section("Prossimi appuntamenti", upcoming.length
@@ -168,7 +168,7 @@ import AppLayout from "../../../layouts/AppLayout.astro";
       bufferMin = await data.getAvailabilitySettings().then((x) => x.bufferMin).catch(() => 0);
       const detail = await data.getDog(id);
       if (!detail) throw new Error("Cane non trovato.");
-      render($("#dog"), ...view(detail, load));
+      redraw($("#dog"), ...view(detail, load));
       showFlash(); // e.g. what happened to the confirmation email after accepting a request
     }
 

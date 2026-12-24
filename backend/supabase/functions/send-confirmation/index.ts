@@ -70,12 +70,19 @@ Deno.serve(async (req) => {
 
   const record = { inbox_id: inboxId, kind, to_email: composed.to, subject: composed.subject, body_text: composed.text, has_calendar: composed.ics !== null,
     context: { appointment: kind === "accepted" ? appointment : null, note: kind === "declined" ? note : null } };
+  // Two calls at once both pass the "already sent" check above. The key is the request plus a hash
+  // of the exact message: the mail service sends one; a corrected retry is a different key.
+  const mail = JSON.stringify(resendPayload(composed, { from, replyTo: Deno.env.get("MAIL_REPLY_TO") || undefined }));
+  const digest = new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(mail)));
+  const idempotencyKey = `${inboxId}/${kind}/${Array.from(digest.slice(0, 16), (b) => b.toString(16).padStart(2, "0")).join("")}`;
   try {
     const res = await fetch("https://api.resend.com/emails", {
       method: "POST",
-      headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
-      body: JSON.stringify(resendPayload(composed, { from, replyTo: Deno.env.get("MAIL_REPLY_TO") || undefined })),
+      headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json", "Idempotency-Key": idempotencyKey },
+      body: mail,
     });
+    // The other call is still sending: it records the outcome, this one must not write "failed".
+    if (res.status === 409) return json(409, { error: "Questa email è già in invio: ricarica tra un momento." });
     const out = await res.json().catch(() => ({}));
     if (!res.ok) throw new Error(String(out?.message ?? `il servizio di posta ha risposto ${res.status}`));
     await db.from("emails").insert({ ...record, status: "sent", provider_id: out?.id ?? null });

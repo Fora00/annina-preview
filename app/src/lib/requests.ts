@@ -4,13 +4,14 @@
  */
 import { setAppBadge } from "@factory/common/pwa-client";
 import { contactsOf, correctedContacts } from "../../../backend/supabase/functions/_shared/client-contacts.ts";
+import { findConflicts } from "@factory/common/app";
 import { durationFor } from "./availability";
 import { data } from "./data";
 import { emailActive } from "./env";
 import { mailMessage, setFlash } from "./mail";
 import type { AvailabilitySettings, DogRow, EmailRow, InboxRow } from "./types";
-import { button, el, fmtDuration, fmtFull, fmtLongDay, fmtTime, href, render, say, toLocalInput } from "./ui";
-import { attempt, dogHref, whatsappUrl } from "./views";
+import { button, confirmDialog, el, fmtDuration, fmtFull, fmtLongDay, fmtTime, friendlyError, href, render, say, telUrl, toLocalInput } from "./ui";
+import { attempt, conflictText, dogHref, redraw, sameDay, saved, whatsappUrl } from "./views";
 
 // Payload keys → what Annina reads. Anything not listed is shown as is, so a
 // new form field is visible immediately even before it gets a label.
@@ -32,8 +33,6 @@ const slotInput = (slot: string | undefined) => (slot && !Number.isNaN(new Date(
 /** A folded part: a target big enough for a thumb. */
 const SUMMARY = "cursor:pointer;min-height:2.75rem;display:flex;align-items:center";
 
-const phoneOf = (p: Record<string, string>) => p.telefono ?? p.owner_phone ?? "";
-
 function details(payload: Record<string, string>) {
   const dl = el("dl", { style: "display:grid;grid-template-columns:max-content 1fr;gap:.25rem 1rem;margin:.75rem 0" });
   for (const [key, value] of Object.entries(payload)) {
@@ -47,13 +46,13 @@ function details(payload: Record<string, string>) {
 }
 
 /** Call and WhatsApp. `prefill` is a message already written (used to tell a client their request was declined). */
-function contact(payload: Record<string, string>, prefill?: string) {
-  const phone = phoneOf(payload);
+function contact(row: InboxRow, prefill?: string) {
+  const { phone } = contactsOf(row.kind, row.payload);
   if (!phone) return null;
   return el(
     "span",
     { class: "row", style: "justify-content:flex-start" },
-    el("a", { href: `tel:${phone.replace(/[^\d+]/g, "")}`, class: "btn secondary" }, "Chiama"),
+    el("a", { href: telUrl(phone), class: "btn secondary" }, "Chiama"),
     el("a", { href: whatsappUrl(phone, prefill), class: "btn secondary", target: "_blank", rel: "noopener noreferrer" }, prefill ? "Avvisa su WhatsApp" : "WhatsApp"),
   );
 }
@@ -84,6 +83,7 @@ function contactFix(row: InboxRow, reload: () => Promise<void>) {
           };
           await data.saveDog(accepted.dogId, {}, patch);
         }
+        saved(phone.closest("details")!);
         await reload(); // reloading clears the status line, so say it AFTER
         say(accepted ? "Contatti corretti, anche nella scheda del cane." : "Contatti corretti.");
       }), "secondary"))));
@@ -98,8 +98,6 @@ function declineText(row: InboxRow) {
   return `Ciao${first ? ` ${first}` : ""}, purtroppo non riesco a confermare la richiesta per ${dog}.${note ? ` ${note}` : ""} Grazie per aver pensato a BauBau Barber!`;
 }
 
-const emailOf = (p: Record<string, string>) => (p.email ?? p.owner_email ?? "").trim();
-
 /** In the place of the email while it is off: visible, not usable. EmailOff.astro says why at the top of the page. */
 const emailOffButton = () => el("button", { type: "button", class: "btn secondary", disabled: true }, "Email al cliente (non ancora attiva)");
 
@@ -108,10 +106,10 @@ function emailOption(row: InboxRow, what: string, role: "accept" | "decline") {
   if (!emailActive) {
     return { node: emailOffButton(), wanted: () => false };
   }
-  const address = emailOf(row.payload);
+  const address = contactsOf(row.kind, row.payload).email.trim();
   const box = el("input", { type: "checkbox", id: `mail-${role}-${row.id}`, checked: address !== "" });
   const node = address
-    ? el("label", { class: "row actions", for: box.id, style: "gap:.6rem;min-height:2.75rem;cursor:pointer" }, box, el("span", {}, `${what} a ${address}`))
+    ? el("label", { for: box.id, style: "display:flex;align-items:center;gap:.6rem;min-height:2.75rem;cursor:pointer" }, box, el("span", {}, `${what} a ${address}`))
     : el("p", { class: "muted", style: "margin:0" }, "Il cliente non ha lasciato un'email: avvisalo su WhatsApp.");
   return { node, wanted: () => address !== "" && box.checked };
 }
@@ -202,7 +200,7 @@ function bookingActions(row: InboxRow, dogs: DogRow[], settings: AvailabilitySet
 
   // No time picked by the client: the details start open, because there is something to fill in.
   // Not on Oggi, where they would push today's appointments down: there "Accetta" opens them first.
-  const more = el("details", { open: !when.value && !folded, style: "margin-top:.5rem" },
+  const more = el("details", { "data-fold": `more-${row.id}`, open: !when.value && !folded, style: "margin-top:.5rem" },
     el("summary", { class: "muted", style: SUMMARY }, "Cambia cane, giorno o durata"),
     el("div", { class: "grid-form", style: "margin-top:.5rem" },
       el("div", { class: "field" }, el("label", { for: dogSel.id }, "Cane"), dogSel),
@@ -223,18 +221,33 @@ function bookingActions(row: InboxRow, dogs: DogRow[], settings: AvailabilitySet
         }
         const startsAt = when.value ? new Date(when.value).toISOString() : null;
         const chosen = dogs.find((d) => d.id === dogSel.value);
-        const dogId = await data.importBooking(row.id, dogSel.value || null, startsAt, Number(dur.value));
-        // A returning dog keeps its record: only what she corrected on this request goes into it.
-        const corrected = correctedContacts(row.kind, row.payload);
-        if (dogSel.value && Object.keys(corrected).length > 0) await data.saveDog(dogId, {}, corrected);
+        if (startsAt) {
+          const clashes = findConflicts(await sameDay(startsAt), startsAt, Number(dur.value), { bufferMin: settings.bufferMin });
+          if (clashes.length && !(await confirmDialog(`Questo orario si sovrappone a ${conflictText(clashes)}.`, { confirmLabel: "Accetta comunque", cancelLabel: "Torna indietro" }))) return;
+        }
+        let dogId: string;
+        try {
+          dogId = await data.importBooking(row.id, dogSel.value || null, startsAt, Number(dur.value));
+        } catch (e) {
+          // Refused (answered from another phone?) or the answer got lost: show how things really stand.
+          await reload().catch(() => {});
+          say(friendlyError(e), true);
+          return;
+        }
+        // From here it IS accepted: whatever fails below is only reported.
         justAccepted.set(row.id, { dogId, text: acceptText(row.payload, startsAt, !chosen?.has_consent) });
         justAnswered.add(row.id);
-        // Accepted is accepted: a mail problem is only reported, never undoes it.
+        // A returning dog keeps its record: only what she corrected on this request goes into it.
+        const corrected = correctedContacts(row.kind, row.payload);
+        let lost = "";
+        if (dogSel.value && Object.keys(corrected).length > 0) {
+          await data.saveDog(dogId, {}, corrected).catch((e) => { lost = `I contatti corretti non sono arrivati nella scheda del cane: ${friendlyError(e)}`; });
+        }
         const sent = mail.wanted()
           ? mailMessage(await data.sendConfirmation(row.id, "accepted", startsAt ? { startsAt, durationMin: Number(dur.value) } : null, null))
           : null;
         await reload(); // reloading clears the status line, so say it AFTER
-        say(["Accettata. Ora avvisa il cliente su WhatsApp: il messaggio è già scritto.", sent?.text].filter(Boolean).join(" "), sent?.error ?? false);
+        say(["Accettata. Ora avvisa il cliente su WhatsApp: il messaggio è già scritto.", sent?.text, lost].filter(Boolean).join(" "), lost !== "" || (sent?.error ?? false));
         document.getElementById(`req-${row.id}`)?.scrollIntoView({ block: "center" });
       }), "big"),
       decline.toggle),
@@ -246,7 +259,7 @@ function bookingActions(row: InboxRow, dogs: DogRow[], settings: AvailabilitySet
 function acceptedNext(row: InboxRow) {
   const accepted = justAccepted.get(row.id);
   if (!accepted) return null;
-  const phone = phoneOf(row.payload);
+  const { phone } = contactsOf(row.kind, row.payload);
   return el("div", { class: "card", style: "margin-top:.75rem" },
     el("p", { style: "margin:0 0 .5rem" }, el("strong", {}, "Accettata. "), phone ? "Manca solo l'avviso al cliente:" : "Il cliente non ha lasciato un telefono."),
     el("p", { class: "muted", style: "margin:0 0 .75rem;white-space:pre-wrap" }, accepted.text),
@@ -310,7 +323,7 @@ function card(row: InboxRow, dogs: DogRow[], settings: AvailabilitySettings, rel
     mailLine(row),
     declined ? el("p", { style: "margin:.5rem 0" }, el("strong", {}, "Rifiutata"), row.outcome_note ? el("span", {}, ` — ${row.outcome_note}`) : null) : null,
     // A declined client is told on WhatsApp with the message already written (email comes later).
-    contact(row.payload, declined ? declineText(row) : undefined), contactFix(row, reload), acceptedNext(row), actions);
+    contact(row, declined ? declineText(row) : undefined), contactFix(row, reload), acceptedNext(row), actions);
 }
 
 async function fetchAll() {
@@ -338,7 +351,7 @@ export async function showInbox(box: HTMLElement): Promise<void> {
     return;
   }
   say("");
-  render(box, el("ul", { class: "list" }, ...rows.map((r) => card(r, dogs, settings, reload, false))));
+  redraw(box, el("ul", { class: "list" }, ...rows.map((r) => card(r, dogs, settings, reload, false))));
 }
 
 /** More than this on Oggi would push today's appointments off the screen; the rest is one tap away. */
@@ -357,7 +370,7 @@ export async function showWaiting(box: HTMLElement, onAnswer: () => Promise<void
     return;
   }
   const shown = [...answered, ...open.slice(0, MAX_WAITING)];
-  render(box, el("section", { "aria-labelledby": "waiting-title" },
+  redraw(box, el("section", { "aria-labelledby": "waiting-title" },
     el("h2", { id: "waiting-title", style: "margin-bottom:.75rem" }, open.length > 0 ? `Da rispondere (${open.length})` : "Appena risposte"),
     el("ul", { class: "list" }, ...shown.map((r) => card(r, dogs, settings, reload, true))),
     open.length > MAX_WAITING

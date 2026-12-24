@@ -1,12 +1,8 @@
-import puppeteer from "puppeteer-core";
-import { fileURLToPath } from "node:url";
-import { spawn } from "node:child_process";
-const root = fileURLToPath(new URL("../../", import.meta.url)).replace(/\/$/, ""), PORT = 4520, B = `http://localhost:${PORT}`;
-const server = spawn("node", [`${root}/scripts/demo.mjs`, "--annina", "--no-build", "--reset", "--port", String(PORT)], { stdio: ["ignore", "pipe", "pipe"] });
-let log = ""; server.stdout.on("data", (d) => (log += d)); server.stderr.on("data", (d) => (log += d));
-for (let i = 0; i < 60 && !log.includes(`localhost:${PORT}`); i++) await new Promise((r) => setTimeout(r, 300));
+import { launch, startDemo } from "./lib/index.mjs";
+const PORT = 4520, B = `http://localhost:${PORT}`;
+const server = await startDemo(PORT);
 const out = []; const check = (n, ok, x = "") => { out.push(ok); console.log(`${ok ? "PASS" : "FAIL"}  ${n}${x ? "  — " + x : ""}`); };
-const browser = await puppeteer.launch({ executablePath: process.env.CHROME_PATH ?? "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome", headless: true, args: ["--no-sandbox"] });
+const browser = await launch();
 const errors = [];
 const page = async () => { const p = await browser.newPage(); await p.setViewport({ width: 420, height: 900 });
   p.on("pageerror", (e) => errors.push(String(e))); p.on("response", (r) => r.status() >= 400 && errors.push(r.status() + " " + r.url()));

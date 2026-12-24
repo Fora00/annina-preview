@@ -228,7 +228,8 @@ export function checkSettings(input: unknown): { ok: true; value: Settings } | {
     if (typeof breed.id !== "string" || !/^[a-z0-9][a-z0-9-]{0,39}$/.test(breed.id)) return { ok: false, error: `La razza «${breed.name}» non ha un identificativo valido.` };
     if (seen.has(breed.id)) return { ok: false, error: `Due razze hanno lo stesso identificativo (${breed.id}): cambia uno dei due nomi.` };
     seen.add(breed.id);
-    if (!int(breed.minutes, 5, 600)) return { ok: false, error: `«${breed.name}»: il tempo deve essere tra 5 e 600 minuti.` };
+    // 15 is the shortest appointment the database accepts: a shorter breed could be booked but not accepted.
+    if (!int(breed.minutes, 15, 600)) return { ok: false, error: `«${breed.name}»: il tempo deve essere tra 15 e 600 minuti.` };
   }
   // Settings saved before this existed have no value: take the default instead of refusing them.
   const holdHours = s.holdHours ?? DEFAULT_SETTINGS.holdHours;
@@ -352,6 +353,13 @@ export interface PendingRequest {
 }
 
 /**
+ * At most this many requests hold a time at once, the oldest first. A studio with one person
+ * never has this many unanswered, so a flood of made-up requests cannot empty the calendar.
+ * Nothing is refused: a later request is still stored, it just does not block its time.
+ */
+export const MAX_HOLDS = 20;
+
+/**
  * Turns unanswered requests into busy intervals, so a slot someone has already asked
  * for stops being offered. A hold lasts `holdHours` from the request, never counts
  * once its time has passed, and goes away the moment the request is answered (the
@@ -362,7 +370,8 @@ export function pendingHolds(requests: PendingRequest[], settings: Settings, now
   const maxAge = settings.holdHours * 3_600_000;
   if (!(maxAge > 0)) return [];
   const holds: Busy[] = [];
-  for (const r of requests) {
+  for (const r of [...requests].sort((a, b) => Date.parse(a.created_at) - Date.parse(b.created_at))) {
+    if (holds.length >= MAX_HOLDS) break;
     const start = Date.parse(r.slot);
     const created = Date.parse(r.created_at);
     if (Number.isNaN(start) || Number.isNaN(created)) continue;

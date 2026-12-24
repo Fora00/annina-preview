@@ -1,15 +1,10 @@
-import puppeteer from "puppeteer-core";
-import { fileURLToPath } from "node:url";
-import { spawn } from "node:child_process";
+import { launch, startDemo } from "./lib/index.mjs";
 const shots = process.argv[2];
-const root = fileURLToPath(new URL("../../", import.meta.url)).replace(/\/$/, "");
 const B = "http://localhost:4440";
-const server = spawn("node", [`${root}/scripts/demo.mjs`, "--annina", "--no-build", "--reset", "--port", "4440"], { stdio: ["ignore", "pipe", "pipe"] });
-let log = ""; server.stdout.on("data", (d) => (log += d)); server.stderr.on("data", (d) => (log += d));
-for (let i = 0; i < 60 && !log.includes("localhost:4440"); i++) await new Promise((r) => setTimeout(r, 300));
+const server = await startDemo(4440);
 const results = [];
 const check = (n, ok, x = "") => { results.push(ok); console.log(`${ok ? "PASS" : "FAIL"}  ${n}${x ? "  — " + x : ""}`); };
-const browser = await puppeteer.launch({ executablePath: process.env.CHROME_PATH ?? "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome", headless: true, args: ["--no-sandbox"] });
+const browser = await launch();
 const errors = [];
 let expectRefusal = false; // step 9 deliberately provokes one 400 from the settings save
 const newPage = async (opts = {}) => {
@@ -36,7 +31,8 @@ try {
   check("some days are bookable", dates.length > 0, `${dates.length} in the first month shown`);
   check("only Tuesday–Saturday are offered", dates.every((d) => wd(d) >= 2 && wd(d) <= 6), dates.filter((d) => wd(d) < 2 || wd(d) > 6).join(","));
   check("nothing sooner than the 48h notice", dates.every((d) => d >= plus(todayRome, 2)), `first offered ${dates[0]}, today ${todayRome}`);
-  check("Sunday/Monday cells are disabled buttons", await p.$$eval("#booking-calendar button[disabled]", (bs) => bs.length > 5));
+  // The first month starts at the week of the first free day, so near its end few cells are left.
+  check("closed days in the grid are disabled buttons", await p.$$eval("#booking-calendar [role=group] button[disabled]", (bs) => bs.length >= 1));
   if (shots) await p.screenshot({ path: `${shots}/c1-calendar.png`, fullPage: true });
 
   /* 2. pick with the keyboard, not the mouse */

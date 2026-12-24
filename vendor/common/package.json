@@ -8,6 +8,7 @@
     ".": "./src/index.ts",
     "./site": "./src/site/config.ts",
     "./astro": "./src/site/astro.ts",
+    "./public-data": "./src/site/public-data.ts",
     "./i18n": "./src/i18n/index.ts",
     "./jsonld": "./src/jsonld/index.ts",
     "./content": "./src/content/schemas.ts",

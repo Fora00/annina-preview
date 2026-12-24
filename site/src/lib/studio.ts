@@ -4,6 +4,7 @@
  * invented placeholders with `example: true`, so every page marks them; a production build shows
  * nothing. Invented data never passes for real.
  */
+import type { LocalBusinessInput } from "@factory/common";
 import { examplePrices, type PriceRow } from "../content.ts";
 import { exampleContacts, type SiteContacts } from "../contact.ts";
 import { publicRows } from "./public-data.ts";
@@ -19,6 +20,24 @@ export async function loadPrices(): Promise<{ rows: readonly PriceRow[]; example
   });
   if (rows.length > 0) return { rows, example: false };
   return preview ? { rows: examplePrices, example: true } : { rows: [], example: false };
+}
+
+/**
+ * What JSON-LD may say about the place: only what Annina saved, and only once there is an address
+ * (without one the page stays a plain Organization). Never for the example contacts. No opening
+ * hours and no price range: they are free text, and a guessed one is worse than none.
+ */
+export function businessInput(c: SiteContacts): LocalBusinessInput | null {
+  if (c.example || !c.address) return null;
+  const line = c.address.replace(/\s*\n\s*/g, ", ");
+  // "Via Roma 1, 38100 Trento (TN)"; anything else goes in whole as the street.
+  const [, street, postalCode, town, region] = /^(.+),\s*(?:(\d{5})\s+)?([^,\d()]+?)(?:\s+\(?([A-Z]{2})\)?)?$/.exec(line) ?? [];
+  return {
+    address: { streetAddress: street ?? line, postalCode, addressLocality: town as string, addressRegion: region, addressCountry: "IT" },
+    telephone: c.phone?.text,
+    email: c.email?.text,
+    hasMap: c.maps ?? undefined,
+  };
 }
 
 export async function loadContacts(): Promise<SiteContacts> {

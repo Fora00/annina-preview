@@ -2,20 +2,14 @@
 // accepting a booking or a signed form mails the client what was decided, declining says no politely
 // with her note, nothing is sent twice, a mail problem never undoes her decision and is shown with
 // a way to retry, and the outbox page lets her read exactly what was written.
-import puppeteer from "puppeteer-core";
-import { fileURLToPath } from "node:url";
-import { spawn } from "node:child_process";
+import { launch, startDemo } from "./lib/index.mjs";
 
-const root = fileURLToPath(new URL("../../", import.meta.url)).replace(/\/$/, ""), PORT = 4620, B = `http://localhost:${PORT}`;
-const server = spawn("node", [`${root}/scripts/demo.mjs`, "--annina", "--no-build", "--reset", "--port", String(PORT)], { stdio: ["ignore", "pipe", "pipe"] });
-let log = "";
-server.stdout.on("data", (d) => (log += d));
-server.stderr.on("data", (d) => (log += d));
-for (let i = 0; i < 60 && !log.includes(`localhost:${PORT}`); i++) await new Promise((r) => setTimeout(r, 300));
+const PORT = 4630, B = `http://localhost:${PORT}`;
+const server = await startDemo(PORT);
 
 const out = [];
 const check = (n, ok, x = "") => { out.push(ok); console.log(`${ok ? "PASS" : "FAIL"}  ${n}${x ? "  — " + x : ""}`); };
-const browser = await puppeteer.launch({ executablePath: process.env.CHROME_PATH ?? "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome", headless: true, args: ["--no-sandbox"] });
+const browser = await launch();
 const errors = [];
 let refusals = 0;
 const expectRefusal = () => { refusals++; };
@@ -74,6 +68,9 @@ try {
   await setVal(`#inbox li:nth-child(n) input[type=datetime-local]`, tomorrowAt(11)).catch(() => {});
   await page.evaluate((v) => { const li = [...document.querySelectorAll("#inbox li")].find((x) => x.innerText.includes("Prenotazione · Fido")); const i = li.querySelector("input[type=datetime-local]"); i.value = v; i.dispatchEvent(new Event("change", { bubbles: true })); }, tomorrowAt(11));
   await clickInCard("Prenotazione · Fido", "Accetta");
+  // 11:00 runs into Birillo's seeded 10:00-11:30: Accetta warns first.
+  await page.waitForSelector("dialog[open]", { timeout: 8000 });
+  await page.$eval("dialog[open] button[value=yes]", (b) => b.click());
   await page.waitForFunction(() => document.body.innerText.includes("Manca solo l'avviso al cliente"), { timeout: 8000 });
   await page.waitForFunction(() => document.querySelector("#status")?.innerText.length > 0, { timeout: 5000 });
   check("after Accetta she is told the email is ready (and that demo mail does not leave)", /Email pronta per giulia@example\.com/.test(await status()) && /non parte davvero/.test(await status()), await status());

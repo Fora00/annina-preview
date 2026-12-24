@@ -68,7 +68,7 @@ import { COMMON_BREEDS } from "../../lib/availability";
     import { requireStaff } from "../../lib/guard";
     import { data } from "../../lib/data";
     import { functionsBase } from "../../lib/env";
-    import { $, el, localDay, render, say, text } from "../../lib/ui";
+    import { $, el, fmtDuration, localDay, render, say, text } from "../../lib/ui";
     import { attempt } from "../../lib/views";
     import type { AvailabilitySettings, TimeWindow } from "../../lib/types";
     import { holidaysToAdd, slugify, type Breed } from "../../lib/availability";
@@ -84,9 +84,6 @@ import { COMMON_BREEDS } from "../../lib/availability";
     const dayFmt = new Intl.DateTimeFormat("it-IT", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
     const shortFmt = new Intl.DateTimeFormat("it-IT", { weekday: "short", day: "numeric", month: "short" });
     const parse = (d: string) => new Date(`${d}T00:00:00`);
-    /** 90 → "1 h 30", 30 → "30 min". */
-    const human = (m: number) => (m < 60 ? `${m} min` : m % 60 === 0 ? `${m / 60} h` : `${Math.floor(m / 60)} h ${m % 60}`);
-
     const timeInput = (id: string, label: string, value: string) =>
       el("div", { class: "field" }, el("label", { for: id }, label), el("input", { id, name: id, type: "time", step: "300", class: "input", value }));
     const PARTS = ["Mattina", "Pomeriggio"] as const;
@@ -135,9 +132,9 @@ import { COMMON_BREEDS } from "../../lib/availability";
       const row = el("fieldset", { class: "card", "data-id": breed?.id ?? "", style: "margin:0;padding:.75rem 1rem" });
       const n = String(Math.random()).slice(2, 8); // unique ids for the labels of this row
       const name = el("input", { id: `br-${n}-name`, class: "input", value: breed?.name ?? "", maxlength: 60, required: true, list: "razze-comuni", autocomplete: "off" });
-      const minutes = el("input", { id: `br-${n}-min`, type: "number", inputmode: "numeric", class: "input", min: 5, max: 600, step: 5, value: breed?.minutes ?? 60, required: true });
+      const minutes = el("input", { id: `br-${n}-min`, type: "number", inputmode: "numeric", class: "input", min: 15, max: 600, step: 5, value: breed?.minutes ?? 60, required: true });
       const shown = el("span", { class: "muted", "aria-live": "polite" });
-      const refresh = () => { shown.textContent = Number(minutes.value) > 0 ? `= ${human(Number(minutes.value))}` : ""; };
+      const refresh = () => { shown.textContent = Number(minutes.value) > 0 ? `= ${fmtDuration(Number(minutes.value))}` : ""; };
       minutes.addEventListener("input", refresh);
       refresh();
       const remove = el("button", { type: "button", class: "btn secondary", "aria-label": `Togli ${breed?.name ?? "questa razza"}` }, "Togli");
@@ -152,7 +149,7 @@ import { COMMON_BREEDS } from "../../lib/availability";
 
     function renderBreeds(list: Breed[]) {
       render($("#breeds"), ...list.map((b) => breedRow(b)));
-      $("#breeds-peek").textContent = list.length === 0 ? "Nessuna razza" : list.map((b) => `${b.name} ${human(b.minutes)}`).join(" · ");
+      $("#breeds-peek").textContent = list.length === 0 ? "Nessuna razza" : list.map((b) => `${b.name} ${fmtDuration(b.minutes)}`).join(" · ");
     }
 
     function readBreeds(): Breed[] {
@@ -213,10 +210,9 @@ import { COMMON_BREEDS } from "../../lib/availability";
     async function loadPreview() {
       const box = $<HTMLElement>("#preview");
       const today = new Date();
-      const iso = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
       const to = new Date(today.getTime() + 60 * 86_400_000);
       const breed = $<HTMLSelectElement>("#pv-breed").value;
-      const res = await fetch(`${functionsBase}/availability?from=${iso(today)}&to=${iso(to)}&breed=${encodeURIComponent(breed)}`);
+      const res = await fetch(`${functionsBase}/availability?from=${localDay(today)}&to=${localDay(to)}&breed=${encodeURIComponent(breed)}`);
       if (!res.ok) throw new Error("Non riesco a calcolare l'anteprima del calendario.");
       const { days, durationMin } = (await res.json()) as { days: Record<string, unknown[]>; durationMin: number };
       const dates = Object.keys(days).sort();
@@ -225,7 +221,7 @@ import { COMMON_BREEDS } from "../../lib/availability";
         return;
       }
       render(box,
-        el("p", {}, el("strong", {}, `${dates.length} giorni prenotabili`), el("span", { class: "muted" }, ` nei prossimi 60 giorni, per un appuntamento di ${human(durationMin)}.`)),
+        el("p", {}, el("strong", {}, `${dates.length} giorni prenotabili`), el("span", { class: "muted" }, ` nei prossimi 60 giorni, per un appuntamento di ${fmtDuration(durationMin)}.`)),
         el("ul", { class: "list", style: "margin-top:.75rem;grid-template-columns:repeat(auto-fill,minmax(8.5rem,1fr))" },
           ...dates.slice(0, 12).map((d) => el("li", { class: "card" }, el("strong", {}, shortFmt.format(parse(d))),
             el("span", { class: "muted" }, ` · ${days[d]!.length} orari`)))));
@@ -236,7 +232,7 @@ import { COMMON_BREEDS } from "../../lib/availability";
       const select = $<HTMLSelectElement>("#pv-breed");
       const chosen = select.value;
       render(select, el("option", { value: "" }, "Altra razza (tempo di base)"),
-        ...list.map((b) => el("option", { value: b.id }, `${b.name} · ${human(b.minutes)}`)));
+        ...list.map((b) => el("option", { value: b.id }, `${b.name} · ${fmtDuration(b.minutes)}`)));
       select.value = list.some((b) => b.id === chosen) ? chosen : "";
     }
 

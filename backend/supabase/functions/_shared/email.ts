@@ -156,7 +156,9 @@ export function composeEmail(c: EmailContext): ComposedEmail | null {
         content: buildInvite({
           uid: c.inboxId, title: `${c.studio.name} · ${dog}`, starts_at: c.appointment!.startsAt, duration_min: c.appointment!.durationMin,
           ...(c.studio.address ? { location: c.studio.address } : {}),
-        }, { productName: `${c.studio.name}//Conferma`, host: "baubaubarber" }),
+        // The stamp is the request's time, not the clock: the same confirmation is then the same bytes,
+        // which is what lets the mail service recognise a second send of it (send-confirmation).
+        }, { productName: `${c.studio.name}//Conferma`, host: "baubaubarber", stamp: new Date(c.createdAt) }),
       }
     : null;
 

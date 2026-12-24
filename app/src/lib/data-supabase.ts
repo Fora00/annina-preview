@@ -3,6 +3,7 @@ import { supabase } from "./supabase";
 import { functionsBase, supabaseAnonKey } from "./env";
 import { friendlyError } from "@factory/common/app";
 import type { Data } from "./data";
+import { dbMessage, likeTerm, REFUSED } from "./data-errors";
 import { DEFAULT_SETTINGS, checkSettings } from "../../../backend/supabase/functions/_shared/availability.ts";
 import { correctContacts } from "../../../backend/supabase/functions/_shared/client-contacts.ts";
 import { checkContacts, checkListino, type Checked } from "../../../backend/supabase/functions/_shared/studio-info.ts";
@@ -12,7 +13,7 @@ import type {
 
 /** Supabase returns `{ error }` instead of throwing; pages expect a rejection. */
 function ok<T>(result: { data: T; error: PostgrestError | null }): T {
-  if (result.error) throw new Error(result.error.message);
+  if (result.error) throw new Error(dbMessage(result.error.message));
   return result.data;
 }
 
@@ -128,8 +129,7 @@ export const supabaseData: Data = {
   async listDogs(query) {
     let q = supabase.from("dogs").select("id, name, breed, owners(name), consents(id), visits(visited_on)").order("name");
     const term = query.trim();
-    // `*` and `,` have meaning inside a PostgREST filter; strip rather than escape.
-    if (term) q = q.ilike("name", `%${term.replace(/[%*,()]/g, "")}%`);
+    if (term) q = q.ilike("name", likeTerm(term));
     return (ok(await q) ?? []).map((d): DogRow => {
       const visits = ((d.visits ?? []) as { visited_on: string }[]).map((v) => v.visited_on).sort();
       return {
@@ -161,9 +161,12 @@ export const supabaseData: Data = {
   },
 
   async saveDog(id, dogPatch, ownerPatch) {
-    const { data: dog } = await supabase.from("dogs").select("owner_id").eq("id", id).single();
+    // A failed read must stop here: "no owner" by mistake would create a second one.
+    const dog = ok(await supabase.from("dogs").select("owner_id").eq("id", id).maybeSingle());
+    if (!dog) throw new Error("cane non trovato");
+    if (!dog.owner_id && !ownerPatch.name && (ownerPatch.phone || ownerPatch.email)) throw new Error(REFUSED.ownerName);
     if (Object.keys(ownerPatch).length > 0) {
-      if (dog?.owner_id) {
+      if (dog.owner_id) {
         ok(await supabase.from("owners").update(ownerPatch).eq("id", dog.owner_id));
       } else if (ownerPatch.name) {
         const created = ok(await supabase.from("owners").insert(ownerPatch).select("id").single());
@@ -246,7 +249,7 @@ export const supabaseData: Data = {
   },
 
   async exportAll() {
-    const tables = ["owners", "dogs", "consents", "visits", "appointments", "inbox", "closures", "availability_settings", "listino", "contatti"] as const;
+    const tables = ["owners", "dogs", "consents", "visits", "appointments", "inbox", "emails", "closures", "availability_settings", "listino", "contatti"] as const;
     const parts = await Promise.all(tables.map(async (t) => [t, ok(await supabase.from(t).select("*"))] as const));
     return { exported_at: new Date().toISOString(), ...Object.fromEntries(parts) };
   },

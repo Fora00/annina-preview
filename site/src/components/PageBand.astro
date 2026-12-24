@@ -4,16 +4,22 @@ import Container from "@factory/design-system/components/Container.astro";
 import Section from "@factory/design-system/components/Section.astro";
 import Heading from "@factory/design-system/components/Heading.astro";
 import Bubbles from "./Bubbles.astro";
+import PreviewNote from "@factory/design-system/components/PreviewNote.astro";
 
-interface Props { title: string; lead: string }
-const { title, lead } = Astro.props;
+interface Props {
+  title: string;
+  lead: string;
+  /** A question for the client, on the lead. Preview only. */
+  note?: string;
+}
+const { title, lead, note } = Astro.props;
 ---
 
 <Section space="sm" class="foam overflow-hidden bg-bubble!" style="--next:var(--surface);--foam-pad:2.5rem">
   <Bubbles set="band" />
   <Container width="reading" class="relative">
     <Heading level={1} size="title">{title}</Heading>
-    <p class="mt-4 text-lg text-pretty">{lead}</p>
+    <p class="mt-4 text-lg text-pretty">{note ? <PreviewNote note={note}>{lead}</PreviewNote> : lead}</p>
     <slot />
   </Container>
 </Section>

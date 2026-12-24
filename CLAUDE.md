@@ -12,7 +12,7 @@ project (SITE_URL, auth redirects, CORS) is moved to a new URL.
 | `site/` | Public Astro site (package `annina`). |
 | `app/` | Private app (package `annina-app`). |
 | `backend/` | Supabase migrations/functions + the local mock (package `annina-backend`). |
-| `e2e/` | Browser tests (real Chrome). Still wired to the factory's demo scripts — see plan/ROADMAP.md. |
+| `e2e/` | Browser tests (real Chrome) on a mock build: `pnpm test:e2e`. `pnpm demo` serves the same build to look at. |
 | `vendor/` | **Copied from the factory by `pnpm sync annina` — never edit here.** `@factory/common`, `@factory/design-system`, `tsconfig.base.json`, the factory's CONVENTIONS and DECISIONS. |
 | `plan/` | This project's memory between sessions: ROADMAP, RESUME, BRIEF, DECISIONS. State, not docs. **Git-ignored** (notes about the client stay local). |
 

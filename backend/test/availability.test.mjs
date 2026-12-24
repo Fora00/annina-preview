@@ -128,7 +128,7 @@ test("the request form accepts an ISO slot, an empty one, and nothing else", asy
 });
 
 /* -- a pending request holds its slot ---------------------------------------------- */
-import { pendingHolds, slotIsOffered, dateOfInstant } from "../supabase/functions/_shared/availability.ts";
+import { MAX_HOLDS, pendingHolds, slotIsOffered, dateOfInstant } from "../supabase/functions/_shared/availability.ts";
 
 const REQ_AT = "2026-11-02T08:00:00Z"; // Mon 09:00 Rome, an hour before MON
 const open = (slot, created_at = REQ_AT) => ({ slot, created_at });
@@ -143,6 +143,15 @@ test("holds: an open request blocks its slot for everyone else", () => {
   // The hold lasts a whole appointment (90 min) plus the buffer: every overlapping start goes, not only 10:00.
   assert.deepEqual(withHold.filter((t) => t < "13:00"), [], "the whole morning overlaps the held 90 minutes");
   assert.ok(withHold.includes("14:30"), "the rest of the day is untouched");
+});
+
+test("holds: a flood cannot empty the calendar, and the earliest requests keep their time", () => {
+  const at = (i) => new Date(Date.parse("2026-11-10T09:00:00Z") + i * 86_400_000).toISOString();
+  // Newest first, as a database might return them: the age decides, not the order given.
+  const flood = Array.from({ length: 50 }, (_, i) => open(at(i), new Date(MON.getTime() - i * 60_000).toISOString()));
+  const holds = pendingHolds(flood, DEFAULT_SETTINGS, MON);
+  assert.equal(holds.length, MAX_HOLDS);
+  assert.deepEqual(holds.map((h) => h.starts_at), Array.from({ length: MAX_HOLDS }, (_, i) => at(49 - i)));
 });
 
 test("holds: they lapse after holdHours, can be turned off, and ignore junk", () => {
@@ -210,7 +219,7 @@ test("breeds: validated, and settings saved before they existed still load", () 
   assert.match(bad([{ ...ok, id: "Shiba Inu" }]).error, /identificativo/);
   assert.match(bad([{ ...ok, id: "" }]).error, /identificativo/);
   assert.match(bad([ok, { ...ok, name: "Altro Shiba" }]).error, /stesso identificativo/);
-  assert.match(bad([{ ...ok, minutes: 4 }]).error, /tempo/);
+  assert.match(bad([{ ...ok, minutes: 14 }]).error, /tempo/, "shorter than an appointment may be");
   assert.match(bad([{ ...ok, minutes: 601 }]).error, /tempo/);
   assert.match(bad([{ ...ok, minutes: 90.5 }]).error, /tempo/);
   assert.match(bad([{ ...ok, minutes: "90" }]).error, /tempo/);

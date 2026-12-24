@@ -3,7 +3,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { validate } from "../supabase/functions/_shared/validate.ts";
-import { intakeCheck, intakeFields, requestCheck, requestFields } from "../supabase/functions/_shared/specs.ts";
+import { intakeCheck, intakeFields, requestCheck, requestFields, sameRequest } from "../supabase/functions/_shared/specs.ts";
 
 const form = (obj) => (name) => obj[name];
 const intake = (over = {}) => ({
@@ -27,7 +27,7 @@ test("intake: consent must be exactly the ticked checkbox's value", () => {
 });
 
 test("intake: every required field is required", () => {
-  for (const field of ["owner_name", "owner_phone", "owner_email", "dog_name", "signed_name", "consent", "consent_version"]) {
+  for (const field of ["owner_name", "owner_phone", "dog_name", "signed_name", "consent", "consent_version"]) {
     assert.equal(verdict(intake({ [field]: "" })), "invalid", field);
   }
   assert.equal(verdict(intake({ breed: "", coat: "", allergies: "" })), "ok", "optional fields may be empty");
@@ -59,12 +59,13 @@ test("booking request: needs name, phone and dog; the slot is optional but must 
   assert.equal(ok({}), "ok");
   assert.equal(ok({ slot: "2026-11-10T09:00:00.000Z" }), "ok");
   assert.equal(ok({ slot: "nonsense" }), "invalid");
-  for (const missing of ["nome", "telefono", "cane", "email"]) assert.equal(ok({ [missing]: "" }), "invalid", missing);
+  assert.equal(ok({ slot: "2026-99-99T99:99:99Z" }), "invalid", "right shape, no such instant");
+  for (const missing of ["nome", "telefono", "cane"]) assert.equal(ok({ [missing]: "" }), "invalid", missing);
 });
 
-test("email: the confirmation goes there, so it must look like an address (both forms)", () => {
+test("email: when there is one it must look like an address (both forms)", () => {
   const good = ["a@b.it", "giulia.verdi+cani@example.com", "x@sub.domain.co.uk"];
-  const bad = ["", "giulia", "giulia@", "@example.com", "giulia@example", "giulia@@example.com", "gi ulia@example.com", "a@b.c", "a@b.it, c@d.it", "a@b.it\nBcc: x@y.it"];
+  const bad = ["giulia", "giulia@", "@example.com", "giulia@example", "giulia@@example.com", "gi ulia@example.com", "a@b.c", "a@b.it, c@d.it", "a@b.it\nBcc: x@y.it"];
   const booking = (email) => validate(form({ nome: "A", telefono: "1", cane: "C", email }), requestFields, requestCheck).result;
   const scheda = (owner_email) => verdict(intake({ owner_email }));
   for (const e of good) { assert.equal(booking(e), "ok", `booking ${e}`); assert.equal(scheda(e), "ok", `intake ${e}`); }
@@ -82,4 +83,17 @@ test("booking request: the breed id is optional, and only a well-formed id passe
   assert.equal(long.values.razza_id.length, 40, "like every field, an over-long id is cut to its maximum, not stored whole");
   const out = validate(form({ ...base, durata: "5", taglia: "small", servizio_id: "bagno" }), requestFields, requestCheck);
   for (const dropped of ["durata", "taglia", "servizio_id"]) assert.equal(dropped in out.values, false, `${dropped} is not a field any more: dropped`);
+});
+
+test("the email may be left empty on both forms", () => {
+  assert.equal(validate(form({ nome: "A", telefono: "1", cane: "C", email: "" }), requestFields, requestCheck).result, "ok");
+  assert.equal(verdict(intake({ owner_email: "" })), "ok");
+});
+
+test("sameRequest: a repeat is the same dog and person; without an email the phone decides", () => {
+  const a = { email: "G@x.it", telefono: "333 123", cane: "Pepe" };
+  assert.ok(sameRequest(a, { ...a, email: "g@x.it", cane: "pepe" }));
+  assert.ok(sameRequest({ ...a, email: "" }, { ...a, telefono: "333123" }));
+  for (const other of [{ ...a, cane: "Luna" }, { ...a, email: "b@x.it" }, { ...a, email: "", telefono: "444" }, { cane: "Pepe" }]) assert.ok(!sameRequest(a, other));
+  assert.ok(!sameRequest({ cane: "Pepe" }, { cane: "Pepe" }), "no contact at all is never the same person");
 });

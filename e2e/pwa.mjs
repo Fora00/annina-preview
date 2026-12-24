@@ -1,20 +1,14 @@
 // The app as an installable, offline-tolerant PWA: a valid manifest with real icons, a service worker
 // that controls ONLY /app/, a last-seen copy of pages when the phone has no signal, and — the point of
 // the "never cache" list — none of her data ever stored by the worker. Also the unread badge.
-import puppeteer from "puppeteer-core";
-import { fileURLToPath } from "node:url";
-import { spawn } from "node:child_process";
+import { launch, startDemo } from "./lib/index.mjs";
 
-const root = fileURLToPath(new URL("../../", import.meta.url)).replace(/\/$/, ""), PORT = 4590, B = `http://localhost:${PORT}`;
-const server = spawn("node", [`${root}/scripts/demo.mjs`, "--annina", "--no-build", "--reset", "--port", String(PORT)], { stdio: ["ignore", "pipe", "pipe"] });
-let log = "";
-server.stdout.on("data", (d) => (log += d));
-server.stderr.on("data", (d) => (log += d));
-for (let i = 0; i < 60 && !log.includes(`localhost:${PORT}`); i++) await new Promise((r) => setTimeout(r, 300));
+const PORT = 4590, B = `http://localhost:${PORT}`;
+const server = await startDemo(PORT);
 
 const out = [];
 const check = (n, ok, x = "") => { out.push(ok); console.log(`${ok ? "PASS" : "FAIL"}  ${n}${x ? "  — " + x : ""}`); };
-const browser = await puppeteer.launch({ executablePath: process.env.CHROME_PATH ?? "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome", headless: true, args: ["--no-sandbox"] });
+const browser = await launch();
 const errors = [];
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const page = await browser.newPage();

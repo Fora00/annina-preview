@@ -365,7 +365,8 @@ test("import_intake reads year and weight strictly: junk becomes NULL, a comma d
     [{ birth_year: "abcd", weight_kg: "12.55" }, null, null],
     [{ birth_year: "20190", weight_kg: "1234" }, null, null],
     [{ birth_year: "", weight_kg: "" }, null, null],
-    [{ birth_year: "1850", weight_kg: "0" }, "refused", null],
+    [{ birth_year: "1850", weight_kg: "0" }, null, null], // outside the table's limits: left empty, not an error
+    [{ birth_year: "2101", weight_kg: "0,0" }, null, null],
   ];
   for (const [over, year, kg] of cases) {
     const db = await fresh();
@@ -373,10 +374,6 @@ test("import_intake reads year and weight strictly: junk becomes NULL, a comma d
     await db.exec(`insert into staff (email) values ('annina@example.com');`);
     const id = await intake(db, over);
     await asStaff(db);
-    if (year === "refused") {
-      await rejects(db.query(`select import_intake($1)`, [id]), /check|violates/i); // 1850 is outside the table's range: the whole call fails cleanly
-      continue;
-    }
     const dogId = (await one(db, `select import_intake($1) as d`, [id])).d;
     const dog = await one(db, `select birth_year, weight_kg::float as kg from dogs where id = $1`, [dogId]);
     assert.deepEqual([dog.birth_year, dog.kg], [year, kg], JSON.stringify(over));
@@ -394,6 +391,15 @@ test("import_intake refuses a booking, an answered request, and an unknown id", 
   await db.query(`select import_intake($1)`, [i]);
   await rejects(db.query(`select import_intake($1)`, [i]), /già gestita/);
   await rejects(db.query(`select import_intake(gen_random_uuid())`), /non trovata/);
+});
+
+// PGlite has one connection, so two calls at once cannot be run here: check that the lock is there.
+test("import_booking and import_intake lock the request they are turning into records", async () => {
+  const db = await fresh();
+  for (const name of ["import_booking", "import_intake"]) {
+    const { def } = await one(db, `select pg_get_functiondef(oid) as def from pg_proc where proname = $1`, [name]);
+    assert.match(def, /not handled\s+for update/i, name);
+  }
 });
 
 /* ---- decline_inbox: Annina says no ---------------------------------------------------------------- */

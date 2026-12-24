@@ -47,7 +47,6 @@
 .btn.big { min-height: 3.25rem; padding: .75rem 1.75rem; font-size: 1.1rem; }
 
 /* The phone is where this is used most (2026-12-24): every target is thumb-sized, text boxes start short and grow. */
-.btn.small { min-height: 2.75rem; padding-inline: .9rem; }
 textarea.input { min-height: 4.5rem; field-sizing: content; max-height: 60vh; }
 
 /* A folded part of a long form; the summary says what is inside, so she can read without opening. */

@@ -15,12 +15,13 @@ import { emailActive, url } from "../../lib/path.ts";
 import { COMMON_BREEDS } from "../../lib/breeds.ts";
 
 const t = i18n.useTranslations("it");
+const EMAIL_PATTERN = "[^\\s@]+@[^\\s@]+\\.[^\\s@]{2,}"; // as strict as the server, which otherwise wipes the form
 const { whatsapp } = await loadContacts();
 ---
 
-<BaseLayout title={t("book.title")} description={t("book.lead")}>
+<BaseLayout title={t("book.title")} description="Prenota la toelettatura del tuo cane da BauBau Barber, a Rovereto: scegli giorno e orario liberi. L'appuntamento è fissato dopo la conferma.">
   <main id="main">
-    <PageBand title={t("book.title")} lead={t("book.lead")} />
+    <PageBand title={t("book.title")} lead={t("book.lead")} note="La sede apre il 9 gennaio, ma il calendario propone già giorni prima. Da che giorno si può prenotare?" />
     <Section space="sm">
       <Container width="reading">
         <Stack gap="md">
@@ -39,9 +40,6 @@ const { whatsapp } = await loadContacts();
           <!-- Plain POST, zero JS: the edge function stores the request and
                answers with a redirect to /grazie/. -->
           <form method="post" action={forms.request} class="grid gap-5">
-            <FormField id="nome" label={t("book.name")} required words autocomplete="name" maxlength={120} />
-            <FormField id="telefono" label={t("book.phone")} type="tel" required autocomplete="tel" maxlength={40} />
-            <FormField id="email" label={t("book.email")} hint={t(emailActive ? "book.emailHint" : "book.emailHintOff")} type="email" required autocomplete="email" maxlength={160} />
             <FormField id="cane" label={t("book.dog")} required words maxlength={120} />
             <!-- With JavaScript this becomes Annina's own list of breeds (each with the time she
                  decided) and this box is only for "other breed". Without it, a visitor just types. -->
@@ -77,13 +75,17 @@ const { whatsapp } = await loadContacts();
                 breedLabel: t("book.calendar.breedLabel"), breedPlaceholder: t("book.calendar.breedPlaceholder"), breedOther: t("book.calendar.breedOther"),
                 hourShort: t("book.calendar.hourShort"), minuteShort: t("book.calendar.minuteShort"),
               })}
-              class="grid gap-3 rounded-lg border border-line bg-surface-muted p-4"
+              class="grid gap-3 rounded-lg border border-line bg-surface-muted p-2 sm:p-4"
             >
             </div>
             <input type="hidden" name="slot" value="" />
             <div id="giorni-field">
               <FormField id="giorni" label={t("book.days")} multiline maxlength={600} />
             </div>
+            <!-- The dog and the day first, who you are after: the part a phone fills in by itself. -->
+            <FormField id="nome" label={t("book.name")} required words autocomplete="name" maxlength={120} />
+            <FormField id="telefono" label={t("book.phone")} type="tel" required autocomplete="tel" maxlength={40} />
+            <FormField id="email" label={t("book.email")} hint={t(emailActive ? "book.emailHint" : "book.emailHintOff")} type="email" required={emailActive} autocomplete="email" maxlength={160} pattern={EMAIL_PATTERN} title={t("form.emailPattern")} />
             <FormField id="messaggio" label={t("book.message")} multiline maxlength={1500} />
 
             <!-- "Remember my details on this device": opt-in, filled in by the script, absent without it. -->

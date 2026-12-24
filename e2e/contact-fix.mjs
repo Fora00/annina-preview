@@ -1,17 +1,13 @@
 // Annina corrects the phone or email a client typed wrong: before answering, right after accepting,
 // and for a dog already on file. Oggi and Richieste share the same card.
-import puppeteer from "puppeteer-core";
-import { fileURLToPath } from "node:url";
-import { spawn } from "node:child_process";
+import { launch, startDemo } from "./lib/index.mjs";
 
-const root = fileURLToPath(new URL("../../", import.meta.url)).replace(/\/$/, "");
 const PORT = 4650;
 const B = `http://localhost:${PORT}`;
-const server = spawn("node", [`${root}/scripts/demo.mjs`, "annina", "--no-build", "--reset", "--port", String(PORT)], { stdio: "ignore" });
-await new Promise((r) => setTimeout(r, 1500));
+const server = await startDemo(PORT);
 const results = [];
 const check = (name, ok, extra = "") => { results.push(!!ok); console.log(`${ok ? "PASS" : "FAIL"}  ${name}${extra ? "  — " + extra : ""}`); };
-const browser = await puppeteer.launch({ executablePath: process.env.CHROME_PATH ?? "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome", headless: true, args: ["--no-sandbox"] });
+const browser = await launch();
 const page = await browser.newPage();
 await page.setViewport({ width: 390, height: 844 });
 const errors = [];

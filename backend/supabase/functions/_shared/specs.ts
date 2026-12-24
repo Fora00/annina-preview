@@ -5,7 +5,8 @@ import type { FieldSpec } from "./validate.ts";
 export const requestFields: FieldSpec = {
   nome: { required: true, max: 120 },
   telefono: { required: true, max: 40 },
-  email: { required: true, max: 160 },
+  /** Optional (2026-12-24): the forms ask for it only once emails are sent (PUBLIC_EMAIL_ACTIVE). */
+  email: { max: 160 },
   cane: { required: true, max: 120 },
   razza: { max: 120 },
   servizio: { max: 120 },
@@ -18,24 +19,26 @@ export const requestFields: FieldSpec = {
 };
 
 /**
- * The confirmation goes to this address, so it must at least look like one. (Not a
+ * When there is one, the confirmation goes to this address, so it must at least look like one. (Not a
  * deliverability check: a typo that still looks valid cannot be caught here.)
  */
 export const looksLikeEmail = (value: string) => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(value);
 
+const emptyOrEmail = (value: string | undefined) => !value || looksLikeEmail(value);
+
 /**
  * A slot, when present, must look like an ISO instant — it is shown to her and
- * prefilled into the agenda — and the email must look like one.
+ * prefilled into the agenda — and an email, when present, must look like one.
  */
 export const requestCheck = (v: Record<string, string>) =>
-  looksLikeEmail(v.email ?? "") &&
+  emptyOrEmail(v.email) &&
   /^[a-z0-9-]{0,40}$/.test(v.razza_id ?? "") &&
-  (v.slot === "" || /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d{1,3})?Z$/.test(v.slot));
+  (v.slot === "" || (/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d{1,3})?Z$/.test(v.slot) && !Number.isNaN(Date.parse(v.slot))));
 
 export const intakeFields: FieldSpec = {
   owner_name: { required: true, max: 120 },
   owner_phone: { required: true, max: 40 },
-  owner_email: { required: true, max: 160 },
+  owner_email: { max: 160 },
   dog_name: { required: true, max: 120 },
   breed: { max: 120 },
   birth_year: { max: 4 },
@@ -49,5 +52,18 @@ export const intakeFields: FieldSpec = {
   consent_version: { required: true, max: 40 },
 };
 
-/** The consent box must be ticked (a form without it is not a consent) and the email must look like one. */
-export const intakeCheck = (v: Record<string, string>) => v.consent === "on" && looksLikeEmail(v.owner_email ?? "");
+/** The consent box must be ticked (a form without it is not a consent) and an email, when present, must look like one. */
+export const intakeCheck = (v: Record<string, string>) => v.consent === "on" && emptyOrEmail(v.owner_email);
+
+type Asked = { email?: unknown; telefono?: unknown; cane?: unknown };
+/**
+ * The same visitor sending the same request again (Back button, double click), for one slot: same dog
+ * and same email, or same phone when one of the two has no email. Letter case does not make another
+ * person (phones capitalise the first letter), and a second dog is a new request.
+ */
+export function sameRequest(a: Asked, b: Asked): boolean {
+  const low = (x: unknown) => String(x ?? "").trim().toLowerCase();
+  const digits = (x: unknown) => String(x ?? "").replace(/\D/g, "");
+  if (low(a.cane) !== low(b.cane)) return false;
+  return low(a.email) && low(b.email) ? low(a.email) === low(b.email) : digits(a.telefono) !== "" && digits(a.telefono) === digits(b.telefono);
+}

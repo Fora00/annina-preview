@@ -2,24 +2,23 @@
 // Contatti), the site is rebuilt reading this demo server as if it were Supabase, and the new
 // values are on the pages and in llms.txt. Then everything is emptied: a production build shows
 // no price, no contact and no invented data.
-// SITE_DIR: the site to build (default annina/site). It is built into a temporary folder.
-import puppeteer from "puppeteer-core";
+// SITE_DIR: the site to build (default site/). It is built into a temporary folder.
 import { fileURLToPath } from "node:url";
-import { execFileSync, spawn } from "node:child_process";
+import { execFileSync } from "node:child_process";
 import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { launch, startDemo } from "./lib/index.mjs";
 
-const root = fileURLToPath(new URL("../../", import.meta.url)).replace(/\/$/, "");
-const siteDir = process.env.SITE_DIR ?? `${root}/annina/site`;
+const root = fileURLToPath(new URL("../", import.meta.url)).replace(/\/$/, "");
+const siteDir = process.env.SITE_DIR ?? `${root}/site`;
 const PORT = 4620;
 const B = `http://localhost:${PORT}`;
-const server = spawn("node", [`${root}/scripts/demo.mjs`, "annina", "--no-build", "--reset", "--port", String(PORT)], { stdio: "ignore" });
-await new Promise((r) => setTimeout(r, 1500));
+const server = await startDemo(PORT);
 
 const results = [];
 const check = (name, ok, extra = "") => { results.push(!!ok); console.log(`${ok ? "PASS" : "FAIL"}  ${name}${extra ? "  — " + extra : ""}`); };
-const browser = await puppeteer.launch({ executablePath: process.env.CHROME_PATH ?? "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome", headless: true, args: ["--no-sandbox"] });
+const browser = await launch();
 const page = await browser.newPage();
 await page.setViewport({ width: 390, height: 844 });
 const errors = [];
@@ -99,12 +98,20 @@ try {
   check("/prenota/ and /scheda/ use her WhatsApp", ["prenota/index.html", "scheda/index.html"].every((f) => site(f).includes("https://wa.me/393331234567")));
   check("llms.txt: price and contacts, not marked as examples", llms.includes("da 37,50 €") && llms.includes("Via di Prova 1, Trento") && llms.includes("https://wa.me/393331234567") && !llms.includes("esempio, da confermare"));
 
+  // Structured data only from real facts: her address in production, nothing on the preview (examples).
+  const real = build({ PUBLIC_DEMO: "" });
+  check("production with her address: LocalBusiness in the structured data", /"@type":\s*"LocalBusiness"/.test(real("index.html")) && /"addressLocality":\s*"Trento"/.test(real("index.html")));
+  check("the preview has no LocalBusiness", !home.includes("LocalBusiness"));
+  check("production 404 page exists and is not indexed", /<meta[^>]+noindex/.test(real("404.html")));
+  check("the home does not say 'ricorrente'", !/ricorrente/i.test(real("index.html")));
+
   /* nothing saved: production shows nothing, a preview shows marked examples */
   for (const r of await rpc("listListino")) await rpc("deleteListino", r.id);
   await rpc("saveContatti", {});
   const prod = build({ PUBLIC_DEMO: "" });
   const all = ["index.html", "prenota/index.html", "scheda/index.html", "llms.txt"].map(prod).join("\n");
   check("empty tables, production: no price, contact or placeholder anywhere", !/da \d+ €|wa\.me|mailto:|baubaubarber\.example\/baubau|id="prezzi"|#prezzi|Via dell.Esempio|\(esempio\)|scrivici su WhatsApp/i.test(all), (all.match(/da \d+ €|wa\.me|mailto:|#prezzi|scrivici su WhatsApp/gi) ?? []).join());
+  check("empty tables, production: no LocalBusiness", !all.includes("LocalBusiness"));
   const preview = build({ PUBLIC_DEMO: "1" })("index.html");
   check("empty tables, preview: examples, marked as such", preview.includes("da 30 €") && preview.includes("Prezzi di esempio, da confermare"));
   check("no page errors", errors.length === 0, errors.join(" | "));

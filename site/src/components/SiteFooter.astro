@@ -31,7 +31,7 @@ const links = [
       </nav>
       {(contact.address || contact.hours || contact.maps) && <div>
         <p class="font-semibold">{t("contact.title")}</p>
-        {contact.address && <p class="mt-2 whitespace-pre-line text-ink-muted">{contact.address}{contact.example && " (esempio)"}</p>}
+        {contact.address && <p class="mt-2 whitespace-pre-line text-ink-muted">{contact.address}</p>}
         {contact.hours && <p class="mt-2 whitespace-pre-line text-ink-muted">{contact.hours}{contact.example && " (esempio)"}</p>}
         {contact.maps && <a href={contact.maps} class="inline-block py-1.5 text-accent">{t("contact.maps")}</a>}
       </div>}

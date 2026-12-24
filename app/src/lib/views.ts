@@ -1,4 +1,4 @@
-import { attempt, button, confirmDialog, el, field, fmtDuration, fmtFull, fmtTime, localDay, num, say, telUrl, text, toLocalInput, whatsappUrl } from "./ui";
+import { attempt, button, confirmDialog, el, field, fmtDuration, fmtFull, fmtTime, friendlyError, localDay, num, render, say, telUrl, text, toLocalInput, whatsappUrl } from "./ui";
 import { findConflicts } from "@factory/common/app";
 import { data } from "./data";
 import { href } from "./ui";
@@ -7,6 +7,44 @@ import type { AppointmentRow, DogDetail } from "./types";
 export { attempt, field, whatsappUrl };
 
 export const dogHref = (id: string) => href(`/cani/scheda/?id=${encodeURIComponent(id)}`);
+
+type Typed = HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement;
+const isBox = (f: Typed): f is HTMLInputElement => f instanceof HTMLInputElement && f.type === "checkbox";
+const changed = (f: Typed) =>
+  f instanceof HTMLSelectElement ? f.selectedIndex !== Math.max(0, [...f.options].findIndex((o) => o.defaultSelected))
+    : isBox(f) ? f.checked !== f.defaultChecked
+    : f.value !== f.defaultValue;
+
+/**
+ * `render` for a part of the page that holds forms: what she typed and has not saved yet, and the
+ * folds she opened, survive the redraw that follows saving something else. Call `saved()` on what
+ * was just saved, so it shows what the database says.
+ */
+export function redraw(box: HTMLElement, ...children: (Node | string | null)[]) {
+  const kept = [...box.querySelectorAll<Typed>("input[id], textarea[id], select[id]")].filter(changed)
+    .map((f) => ({ id: f.id, value: f.value, checked: isBox(f) && f.checked }));
+  const open = [...box.querySelectorAll<HTMLElement>("details[data-fold][open]")].map((d) => d.dataset.fold);
+  render(box, ...children);
+  for (const d of box.querySelectorAll<HTMLDetailsElement>("details[data-fold]")) if (open.includes(d.dataset.fold)) d.open = true;
+  for (const k of kept) {
+    const f = box.querySelector<Typed>(`#${CSS.escape(k.id)}`);
+    if (!f || (f instanceof HTMLSelectElement && ![...f.options].some((o) => o.value === k.value))) continue;
+    if (isBox(f)) f.checked = k.checked;
+    else f.value = k.value;
+    // whatever follows the field (summary line, save button) follows it again
+    f.dispatchEvent(new Event("input", { bubbles: true }));
+    f.dispatchEvent(new Event("change", { bubbles: true }));
+  }
+}
+
+/** What is in these fields is now what is stored: `redraw` has nothing to keep. */
+export function saved(box: Element) {
+  for (const f of box.querySelectorAll<Typed>("input, textarea, select")) {
+    if (f instanceof HTMLSelectElement) for (const o of f.options) o.defaultSelected = o.selected;
+    else if (isBox(f)) f.defaultChecked = f.checked;
+    else f.defaultValue = f.value;
+  }
+}
 
 const labels = { confirmed: "Confermato", done: "Fatto", cancelled: "Annullato" } as const;
 
@@ -17,7 +55,7 @@ function durationSelect(current: number) {
   const select = el("select", { id: "r-dur", name: "dur", class: "input" });
   for (const v of [...values].sort((a, b) => a - b)) {
     const o = el("option", { value: String(v) }, fmtDuration(v));
-    if (v === current) o.selected = true;
+    if (v === current) o.defaultSelected = o.selected = true;
     select.append(o);
   }
   return select;
@@ -50,7 +88,8 @@ export interface ItemOptions {
  * "Da sapere": what she needs before the dog is on the table, without opening the record.
  * Allergies, health, character and the note from the last visit; null when there is nothing.
  */
-export function knowBox(d: DogDetail): HTMLElement | null {
+export function knowBox(d: DogDetail, { consent = true } = {}): HTMLElement | null {
+  const missing = consent && d.consents.length === 0;
   const last = [...d.visits].sort((a, b) => b.visited_on.localeCompare(a.visited_on)).find((v) => v.notes || v.products_used);
   const lines: [string, string | null | undefined][] = [
     ["Allergie", d.dog.allergies],
@@ -59,11 +98,11 @@ export function knowBox(d: DogDetail): HTMLElement | null {
     [last ? `Ultima volta (${new Date(`${last.visited_on}T12:00:00`).toLocaleDateString("it-IT", { day: "numeric", month: "short" })})` : "", last ? [last.notes, last.products_used].filter(Boolean).join(" · ") : null],
   ];
   const shown = lines.filter(([, v]) => v && v.trim());
-  if (shown.length === 0 && d.consents.length > 0) return null;
+  if (shown.length === 0 && !missing) return null;
   return el("div", { class: "know" },
     el("p", { class: "font-semibold" }, "Da sapere"),
     ...shown.map(([k, v]) => el("p", {}, el("span", { class: "muted" }, `${k}: `), v!.trim())),
-    d.consents.length === 0 ? el("p", {}, el("strong", {}, "Manca il consenso firmato.")) : null);
+    missing ? el("p", {}, el("strong", {}, "Manca il consenso firmato.")) : null);
 }
 
 /**
@@ -132,7 +171,7 @@ export function appointmentItem(a: AppointmentRow, opts: ItemOptions) {
             await data.addVisit(a.dog_id, { visited_on: localDay(new Date(a.starts_at)), service: null, products_used: null, notes: note, price_eur: null });
           } catch (e) {
             // The appointment IS done; only the note is missing. Say so, and keep what she wrote on screen.
-            say(`Segnato come fatto, ma la nota non è stata salvata: ${e instanceof Error ? e.message : "errore"}. Aggiungila dalla scheda del cane.`, true);
+            say(`Segnato come fatto, ma la nota non è stata salvata: ${friendlyError(e)} Aggiungila dalla scheda del cane.`, true);
             return;
           }
         }
@@ -171,6 +210,7 @@ export function appointmentItem(a: AppointmentRow, opts: ItemOptions) {
           if (!yes) return;
         }
         await data.rescheduleAppointment(a.id, startsAt, minutes, text(fd, "r-notes"));
+        saved(editor);
         await opts.reload();
         say(`Appuntamento di ${who} spostato a ${fmtFull(startsAt)}. Ricordati di avvisare il cliente.`);
       });

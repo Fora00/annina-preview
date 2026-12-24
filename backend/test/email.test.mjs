@@ -129,3 +129,12 @@ test("buildInvite: one event, CRLF, folded, stable uid", () => {
   assert.match(ics, /UID:u1@h\r\n/);
   assert.ok(!/[^\r]\n/.test(ics));
 });
+
+test("the same confirmation composed twice is the same message (a double send can be recognised)", async () => {
+  const c = { kind: "accepted", inboxId: "00000000-0000-4000-8000-000000000001", inboxKind: "booking", createdAt: "2026-11-02T08:00:00Z",
+    payload: { nome: "Giulia", cane: "Fido", email: "giulia@example.com" }, appointment: { startsAt: "2026-11-10T09:00:00Z", durationMin: 90 },
+    studio: { name: "BauBau Barber", timezone: "Europe/Rome" } };
+  const first = composeEmail(c);
+  await new Promise((r) => setTimeout(r, 1100)); // the calendar stamp has a one-second grain
+  assert.deepEqual(composeEmail(c), first);
+});

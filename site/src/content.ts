@@ -14,7 +14,7 @@ export const services = [
   {
     "icon": "scissors",
     "title": "Taglio e rifinitura",
-    "text": "Tolettatura su misura per razza e stagione, dal taglio igienico alla rifinitura completa."
+    "text": "Toelettatura su misura per razza e stagione, dal taglio igienico alla rifinitura completa."
   },
   {
     "icon": "drop",
@@ -28,6 +28,13 @@ export const services = [
   }
 ] as const;
 
+/** Real: from the studio's own flyer (2026-12-24). The home shows it up to and including `day`. */
+export const opening = {
+  day: "2027-01-09",
+  title: "Nuova sede a Rovereto, in via Piomarta 16",
+  text: "Inaugurazione sabato 9 gennaio 2027, dalle 16 in poi.",
+} as const;
+
 export interface PriceRow { size: string; example: string | null; price: string }
 
 /** INVENTED. Real prices come from the app (src/lib/studio.ts); these fill a preview until then, marked as examples. */
@@ -40,7 +47,8 @@ export const examplePrices: readonly PriceRow[] = [
 export const steps = [
   {
     "title": "Scrivici",
-    "text": "Prenota con qualche settimana di anticipo, o scegli un appuntamento ricorrente."
+    "href": "/prenota/",
+    "text": "Scegli un giorno e un orario liberi, meglio con qualche settimana di anticipo."
   },
   {
     "title": "Compila la scheda",
@@ -102,7 +110,7 @@ export const faq = [
   {
     question: "Quali informazioni servono per prenotare?",
     answer:
-      "Nome, telefono ed email, il nome del cane e, se vuoi, razza e tipo di servizio.",
+      "Il tuo nome e un telefono, il nome del cane e, se vuoi, email, razza e tipo di servizio.",
   },
   {
     question: "Il mio cane è agitato o ha paura: posso portarlo?",

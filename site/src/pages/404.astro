@@ -1,0 +1,18 @@
+---
+/** GitHub Pages serves this for any address that does not exist; without it, its own English page. */
+import Button from "@factory/design-system/components/Button.astro";
+import PageBand from "../components/PageBand.astro";
+import BaseLayout from "../layouts/BaseLayout.astro";
+import { url } from "../lib/path.ts";
+---
+
+<BaseLayout title="Pagina non trovata" noindex>
+  <main id="main">
+    <PageBand title="Pagina non trovata" lead="Questo indirizzo non esiste più, o è stato scritto male.">
+      <div class="mt-6 flex flex-wrap gap-3">
+        <Button href={url("/prenota/")} size="lg">Prenota un appuntamento</Button>
+        <Button href={url("/")} variant="secondary" size="lg">Torna alla home</Button>
+      </div>
+    </PageBand>
+  </main>
+</BaseLayout>

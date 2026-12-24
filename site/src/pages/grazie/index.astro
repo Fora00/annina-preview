@@ -6,9 +6,11 @@ import dog from "../../assets/baubau-dog-cut.png";
 import PageBand from "../../components/PageBand.astro";
 import BaseLayout from "../../layouts/BaseLayout.astro";
 import { i18n } from "../../i18n/dictionaries.ts";
+import { loadContacts } from "../../lib/studio.ts";
 import { url } from "../../lib/path.ts";
 
 const t = i18n.useTranslations("it");
+const { whatsapp } = await loadContacts();
 ---
 
 <!-- A thank-you page has nothing to rank for. -->
@@ -16,7 +18,10 @@ const t = i18n.useTranslations("it");
   <main id="main">
     <PageBand title={t("thanks.title")} lead={t("thanks.lead")}>
       <div class="mt-6 flex flex-wrap items-center gap-8">
-        <Button href={url("/")} size="lg">{t("thanks.back")}</Button>
+        {whatsapp && <Button href={whatsapp} external size="lg">{t("contact.whatsapp")}</Button>}
+        <Button href={url("/")} variant="secondary" size="lg">{t("thanks.back")}</Button>
+        <!-- One page for both forms, hence the "if you have not yet". -->
+        <a href={url("/scheda/")} class="inline-flex min-h-11 w-full items-center font-semibold text-accent underline underline-offset-4">{t("thanks.record")}</a>
         <Image src={dog} alt="" width={240} height={220} widths={[200, 240, 480]} sizes="200px" class="h-auto w-50" />
       </div>
     </PageBand>

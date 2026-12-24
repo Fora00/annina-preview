@@ -13,9 +13,9 @@ export const site = defineSiteConfig({
   siteUrl: "https://baubaubarber.example",
   // PLACEHOLDER (2026-11-05), 110–160 characters on purpose: it is the meta description of
   // every page without its own, and the summary line of llms.txt. "Cani" is an assumption
-  // until Annina says whether she takes cats too (plan/SEO-GEO.md). No town yet.
+  // until Annina says whether she takes cats too (plan/SEO-GEO.md). Rovereto: her flyer, 2026-12-24. Home meta, llms.txt and JSON-LD all use it.
   description:
-    "BauBau Barber: toelettatura e cura per animali, su appuntamento. Bagno, taglio e trattamenti per la pelle, con attenzione a ogni esigenza del tuo cane.",
+    "BauBau Barber è uno studio di toelettatura per cani a Rovereto (Trento), su appuntamento: bagno, taglio e trattamenti per la pelle, con attenzione a ogni cane.",
 
   locales: {
     default: "it",

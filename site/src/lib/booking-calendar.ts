@@ -221,11 +221,15 @@ export async function initBookingCalendar(root: HTMLElement): Promise<void> {
     monthName.textContent = monthFmt.format(new Date(Date.UTC(year, month, 1)));
 
     const cells: Node[] = weekdays.map((w) => h("span", { class: "py-1 text-center text-xs uppercase text-ink-muted", "aria-hidden": "true" }, w));
-    const offset = (new Date(Date.UTC(year, month, 1)).getUTCDay() + 6) % 7; // Monday first
+    const weekdayOf = (day: number) => (new Date(Date.UTC(year, month, day)).getUTCDay() + 6) % 7; // Monday first
+    // In the first month start at the week of the first free day: no rows of greyed, past days to scroll over.
+    const firstFree = index === firstMonth ? Number(dates()[0]?.slice(8) ?? 1) : 1;
+    const start = Math.max(1, firstFree - weekdayOf(firstFree));
+    const offset = weekdayOf(start);
     for (let i = 0; i < offset; i++) cells.push(h("span", { "aria-hidden": "true" }));
 
     const daysInMonth = new Date(Date.UTC(year, month + 1, 0)).getUTCDate();
-    for (let day = 1; day <= daysInMonth; day++) {
+    for (let day = start; day <= daysInMonth; day++) {
       const date = key(year, month, day);
       const free = availability!.days[date]?.length ?? 0;
       const label = dayFmt.format(utc(date));
@@ -268,7 +272,7 @@ export async function initBookingCalendar(root: HTMLElement): Promise<void> {
     const group = h("fieldset", { class: "mt-4 grid gap-2" },
       h("legend", { class: "mb-2 text-sm font-semibold text-ink" }, `${strings.pickTime} · ${dayFmt.format(utc(date))}`),
     );
-    const options = h("div", { class: "flex flex-wrap gap-2" });
+    const options = h("div", { class: "grid grid-cols-4 gap-2" });
     for (const slot of availability!.days[date] ?? []) {
       const id = `slot-${slot.s}`;
       const radio = h("input", { type: "radio", name: "slot-choice", id, value: slot.s, class: "peer sr-only", ...(slot.s === chosenSlot() ? { checked: true } : {}) });
@@ -281,7 +285,7 @@ export async function initBookingCalendar(root: HTMLElement): Promise<void> {
       options.append(h("label", { for: id },
         radio,
         h("span", {
-          class: "inline-flex min-h-11 min-w-16 cursor-pointer items-center justify-center rounded-lg border border-line-strong bg-surface-raised px-3 text-sm font-semibold text-ink hover:border-accent peer-checked:border-accent peer-checked:bg-accent peer-checked:text-accent-contrast peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-accent",
+          class: "inline-flex min-h-11 w-full cursor-pointer items-center justify-center rounded-lg border border-line-strong bg-surface-raised px-1 text-sm font-semibold text-ink hover:border-accent peer-checked:border-accent peer-checked:bg-accent peer-checked:text-accent-contrast peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-accent",
         }, slot.t)));
     }
     group.append(options);
@@ -320,7 +324,11 @@ export async function initBookingCalendar(root: HTMLElement): Promise<void> {
     if (slotInput.value) return;
     event.preventDefault();
     status.textContent = strings.pickError;
-    (grid.querySelector<HTMLElement>("button[data-date]") ?? grid).focus();
+    // Go to what is missing: a time if the day is already chosen, else a day. Then bring the
+    // message into view too: on a phone it sits below the grid and would be off screen.
+    const missing = times.querySelector<HTMLElement>('input[type="radio"]') ?? grid.querySelector<HTMLElement>("button[data-date]") ?? grid;
+    missing.focus({ preventScroll: true });
+    status.scrollIntoView({ block: "end" });
   });
 
   renderDuration();

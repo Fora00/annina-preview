@@ -3,20 +3,16 @@
 //   after Accetta she stays on the list and gets the WhatsApp confirmation already written;
 //   Oggi shows "Da sapere" on today's dogs; "Fatto" asks one line, which becomes the "Ultima volta" note;
 //   four tabs, Orari reached from Altro.
-import puppeteer from "puppeteer-core";
-import { fileURLToPath } from "node:url";
-import { spawn } from "node:child_process";
+import { launch, startDemo } from "./lib/index.mjs";
 
-const root = fileURLToPath(new URL("../../", import.meta.url)).replace(/\/$/, "");
 const PORT = 4600; // its own: 4520 is breeds.mjs
 const B = `http://localhost:${PORT}`;
-const server = spawn("node", [`${root}/scripts/demo.mjs`, "annina", "--no-build", "--reset", "--port", String(PORT)], { stdio: "ignore" });
-await new Promise((r) => setTimeout(r, 1500));
+const server = await startDemo(PORT);
 
 const results = [];
 const check = (name, ok, extra = "") => { results.push(ok); console.log(`${ok ? "PASS" : "FAIL"}  ${name}${extra ? "  — " + extra : ""}`); };
 
-const browser = await puppeteer.launch({ executablePath: process.env.CHROME_PATH ?? "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome", headless: true, args: ["--no-sandbox"] });
+const browser = await launch();
 const page = await browser.newPage();
 await page.bringToFront();
 await page.setViewport({ width: 420, height: 900 });

@@ -15,6 +15,7 @@ import type { ClientContacts } from "../../../backend/supabase/functions/_shared
 import { mode } from "./env";
 import { mockData } from "./data-mock";
 import { supabaseData } from "./data-supabase";
+import { onceInFlight } from "./data-once";
 
 export interface Data {
   /** Appointments (not cancelled) starting in [fromIso, toIso). */
@@ -77,4 +78,4 @@ export interface Data {
   addPaperConsent(dogId: string, signedName: string): Promise<void>;
 }
 
-export const data: Data = mode === "supabase" ? supabaseData : mockData;
+export const data: Data = onceInFlight<Data>(mode === "supabase" ? supabaseData : mockData);

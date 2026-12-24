@@ -15,6 +15,7 @@ import { i18n } from "../../i18n/dictionaries.ts";
 import { emailActive, url } from "../../lib/path.ts";
 
 const t = i18n.useTranslations("it");
+const EMAIL_PATTERN = "[^\\s@]+@[^\\s@]+\\.[^\\s@]{2,}"; // as strict as the server, which otherwise wipes the form
 const { whatsapp } = await loadContacts();
 const group = "grid gap-5 rounded-card border border-line bg-surface-raised p-5 shadow-lift sm:p-7";
 const legend = "bg-bubble rounded-pill px-4 py-1 font-hand text-2xl/tight text-ink";
@@ -23,7 +24,7 @@ const legend = "bg-bubble rounded-pill px-4 py-1 font-hand text-2xl/tight text-i
 <!-- An intake form with consent and health questions: for people who already booked, not a landing page. -->
 <BaseLayout title={t("intake.title")} description={t("intake.lead")} noindex>
   <main id="main">
-    <PageBand title={t("intake.title")} lead={t("intake.lead")} />
+    <PageBand title={t("intake.title")} lead={t("intake.lead")} note="Dal telefono la scheda è lunga. Quali domande servono davvero ad Annina e quali possiamo togliere?" />
     <Section space="sm">
       <Container width="reading">
         <Stack gap="md">
@@ -41,7 +42,7 @@ const legend = "bg-bubble rounded-pill px-4 py-1 font-hand text-2xl/tight text-i
               <legend class={legend}>{t("intake.you")}</legend>
               <FormField id="owner_name" label={t("intake.ownerName")} required words autocomplete="name" maxlength={120} />
               <FormField id="owner_phone" label={t("intake.ownerPhone")} type="tel" required autocomplete="tel" maxlength={40} />
-              <FormField id="owner_email" label={t("intake.ownerEmail")} hint={t(emailActive ? "intake.ownerEmailHint" : "intake.ownerEmailHintOff")} type="email" required autocomplete="email" maxlength={160} />
+              <FormField id="owner_email" label={t("intake.ownerEmail")} hint={t(emailActive ? "intake.ownerEmailHint" : "intake.ownerEmailHintOff")} type="email" required={emailActive} autocomplete="email" maxlength={160} pattern={EMAIL_PATTERN} title={t("form.emailPattern")} />
             </fieldset>
 
             <fieldset class={group}>
@@ -49,8 +50,10 @@ const legend = "bg-bubble rounded-pill px-4 py-1 font-hand text-2xl/tight text-i
               <FormField id="dog_name" label={t("intake.dogName")} required words maxlength={120} />
               <FormField id="breed" label={t("intake.breed")} maxlength={120} list="razze-comuni" />
               <datalist id="razze-comuni">{COMMON_BREEDS.map((name) => <option value={name} />)}</datalist>
-              <FormField id="birth_year" label={t("intake.birthYear")} hint={t("intake.birthYearHint")} type="number" inputmode="numeric" min={1990} max={2100} step={1} />
-              <FormField id="weight_kg" label={t("intake.weight")} hint={t("intake.weightHint")} type="number" inputmode="decimal" min={0.5} max={200} step={0.1} />
+              <div class="grid grid-cols-2 items-end gap-3">
+                <FormField id="birth_year" label={t("intake.birthYear")} hint={t("intake.birthYearHint")} type="number" inputmode="numeric" min={1990} max={2100} step={1} />
+                <FormField id="weight_kg" label={t("intake.weight")} hint={t("intake.weightHint")} type="number" inputmode="decimal" min={0.5} max={200} step={0.1} />
+              </div>
               <FormField id="coat" label={t("intake.coat")} hint={t("intake.coatHint")} maxlength={300} />
             </fieldset>
 

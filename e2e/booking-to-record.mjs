@@ -1,19 +1,15 @@
-import puppeteer from "puppeteer-core";
-import { fileURLToPath } from "node:url";
-import { spawn } from "node:child_process";
 import { rmSync } from "node:fs";
+import { launch, startDemo } from "./lib/index.mjs";
 
-const root = fileURLToPath(new URL("../../", import.meta.url)).replace(/\/$/, "");
 const shots = process.argv[2];
 const B = "http://localhost:4410";
-const server = spawn("node", [`${root}/scripts/demo.mjs`, "annina", "--no-build", "--reset", "--port", "4410"], { stdio: "ignore" });
-await new Promise((r) => setTimeout(r, 1500));
+const server = await startDemo(4410);
 
 const results = [];
 const favicon404 = (t) => t.includes("404") ;
 const check = (name, ok, extra = "") => { results.push(ok); console.log(`${ok ? "PASS" : "FAIL"}  ${name}${extra ? "  — " + extra : ""}`); };
 
-const browser = await puppeteer.launch({ executablePath: process.env.CHROME_PATH ?? "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome", headless: true, args: ["--no-sandbox"] });
+const browser = await launch();
 const page = await browser.newPage();
 await page.setViewport({ width: 420, height: 900 });
 const errors = [];

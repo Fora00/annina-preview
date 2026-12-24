@@ -1,17 +1,13 @@
 // Every page where somebody types, on a small phone (360 px): nothing wider than the screen, no field that makes
 // an iPhone zoom in (< 16 px), nothing to tap smaller than 44 px, the right keyboard for numbers and addresses.
-import puppeteer from "puppeteer-core";
-import { fileURLToPath } from "node:url";
-import { spawn } from "node:child_process";
+import { launch, startDemo } from "./lib/index.mjs";
 
-const root = fileURLToPath(new URL("../../", import.meta.url)).replace(/\/$/, "");
 const PORT = 4655;
 const B = `http://localhost:${PORT}`;
-const server = spawn("node", [`${root}/scripts/demo.mjs`, "annina", "--no-build", "--reset", "--port", String(PORT)], { stdio: "ignore" });
-await new Promise((r) => setTimeout(r, 1500));
+const server = await startDemo(PORT);
 const results = [];
 const check = (name, ok, extra = "") => { results.push(!!ok); console.log(`${ok ? "PASS" : "FAIL"}  ${name}${!ok && extra ? "  — " + extra : ""}`); };
-const browser = await puppeteer.launch({ executablePath: process.env.CHROME_PATH ?? "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome", headless: true, args: ["--no-sandbox"] });
+const browser = await launch();
 const rpc = async (method, ...args) => (await (await fetch(`${B}/__mock/rpc/${method}`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ args }) })).json()).result;
 
 const measure = () => {
@@ -24,7 +20,8 @@ const measure = () => {
   return {
     over: document.documentElement.scrollWidth - innerWidth,
     zoom: typed.filter((e) => parseFloat(getComputedStyle(e).fontSize) < 16).map(name),
-    small: taps.filter((e) => e.getBoundingClientRect().height < 43.5).map((e) => `${name(e)} ${Math.round(e.getBoundingClientRect().height)}px`),
+    // The red eye of a preview note is for the client reviewing, never on the real site.
+    small: taps.filter((e) => !e.matches(".pn-eye") && e.getBoundingClientRect().height < 43.5).map((e) => `${name(e)} ${Math.round(e.getBoundingClientRect().height)}px`),
     keyboard: typed.filter((e) => e.type === "number" && !e.inputMode).map(name),
   };
 };

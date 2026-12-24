@@ -102,6 +102,30 @@ jobs:
         with:
           path: site/dist
 
+  # Browser tests (real Chrome, mock backend) and the edge functions' types. Beside the deploy, not
+  # in front of it: until it has proved steady on GitHub's runners, a red run here is read, and the
+  # site is published anyway. To make it a gate: `deploy: needs: [build, tests]`.
+  tests:
+    if: github.event_name != 'schedule'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - run: pnpm --filter annina-backend check:functions
+      - run: pnpm test:e2e
+        env:
+          CHROME_PATH: /usr/bin/google-chrome
+          E2E_JOBS: "2"
+
   deploy:
     needs: build
     runs-on: ubuntu-latest
