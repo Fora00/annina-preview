@@ -3,6 +3,9 @@ import puppeteer from "puppeteer-core";
 import { spawn } from "node:child_process";
 import { fileURLToPath } from "node:url";
 
+// The studio and Annina's phone are on Italian time; a CI machine is on UTC. Chrome inherits it.
+process.env.TZ = "Europe/Rome";
+
 /** The project folder. */
 export const root = fileURLToPath(new URL("../../", import.meta.url)).replace(/\/$/, "");
 
