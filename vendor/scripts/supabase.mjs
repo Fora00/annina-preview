@@ -21,6 +21,9 @@
  *             Without project.json only token, whoami, orgs and projects run.
  *
  * Never falls back to the CLI's own login: no token in the keychain = refused.
+ * Also refused, on any command: --project-ref/--project-id naming another project,
+ * --db-url to anything but this machine, --workdir (another folder, another link).
+ * SUPABASE_PROJECT_ID and SUPABASE_WORKDIR from the shell are not passed on.
  * The token never touches a file in the repo, argv or the screen.
  */
 import { execFileSync, spawnSync } from "node:child_process";
@@ -124,6 +127,21 @@ if (cmd === "whoami") {
 }
 
 const args = [...rest];
+// Flags that would take the CLI somewhere else than the project this folder names.
+for (let i = 0; i < args.length; i++) {
+  const m = args[i].match(/^--(project-ref|project-id|db-url|workdir)(?:=(.*))?$/s);
+  if (!m) continue;
+  const [, flag, inline] = m;
+  const value = inline ?? args[i + 1] ?? "";
+  if (flag === "workdir") fail("--workdir is refused: use --dir before the command.");
+  if (flag === "db-url") {
+    let host = "";
+    try { host = new URL(value).hostname; } catch {}
+    if (!["localhost", "127.0.0.1"].includes(host)) fail("--db-url to a remote database is refused: link the project and use --linked.");
+  } else if (expected !== null && value !== expected) {
+    fail(`refusing --${flag} ${value}: project.json says ${expected}.`);
+  }
+}
 if (expected === null) {
   if (!["orgs", "projects", "--help", "-h"].includes(cmd)) {
     fail(`${projectFile} does not exist yet. Create the project, then write { "ref": "<ref>" } there.`);
@@ -131,19 +149,21 @@ if (expected === null) {
 } else {
   const linkedFile = join(supabaseDir, ".temp", "project-ref");
   const linked = existsSync(linkedFile) ? readFileSync(linkedFile, "utf8").trim() : null;
-  if (cmd === "link") {
-    const i = args.indexOf("--project-ref");
-    if (i >= 0 && args[i + 1] !== expected) fail(`refusing to link ${args[i + 1]}: project.json says ${expected}.`);
-    if (i < 0) args.push("--project-ref", expected);
+  // `link` may follow a global flag (`--debug link`). A wrong ref was refused above.
+  if (args.includes("link")) {
+    if (!args.some((a) => /^--project-ref(=|$)/.test(a))) args.push("--project-ref", expected);
   } else if (linked && linked !== expected) {
     fail(`this folder is linked to ${linked}, project.json says ${expected}. Run: pnpm sb link`);
   }
 }
 
+const env = { ...process.env, SUPABASE_ACCESS_TOKEN: token };
+delete env.SUPABASE_PROJECT_ID;
+delete env.SUPABASE_WORKDIR;
 const r = spawnSync("supabase", args, {
   cwd: backend,
   stdio: "inherit",
-  env: { ...process.env, SUPABASE_ACCESS_TOKEN: token },
+  env,
 });
 if (r.error) fail(`could not run supabase: ${r.error.message} (brew install supabase/tap/supabase)`);
 process.exit(r.status ?? 1);

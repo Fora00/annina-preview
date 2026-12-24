@@ -111,8 +111,3 @@ export function icsCalendar(events: readonly IcsEvent[], options: IcsOptions): s
   lines.push("END:VCALENDAR");
   return lines.map(fold).join(CRLF) + CRLF;
 }
-
-/** Filename-safe slug for a `Content-Disposition` or a route like `/eventi/<slug>.ics`. */
-export function icsFilename(slug: string): string {
-  return `${slug.replace(/[^a-z0-9-_]/gi, "-")}.ics`;
-}

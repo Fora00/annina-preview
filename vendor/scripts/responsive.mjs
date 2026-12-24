@@ -24,7 +24,8 @@
  *   --shots    a folder: saves a full-page PNG per page and width, to look at.
  *
  * Chrome: PUPPETEER_EXECUTABLE_PATH, else the usual install paths; none found →
- * says so and exits 0 (CI has one). Exits 1 if any page fails at any width.
+ * says so and exits 0 locally, 1 when `CI` is set (a gate that did not run must
+ * not turn a publish green). Exits 1 if any page fails at any width.
  */
 import { createServer } from "node:http";
 import { createRequire } from "node:module";
@@ -56,6 +57,7 @@ const chrome = [
   "/usr/bin/chromium",
 ].find((c) => c && existsSync(c));
 if (!chrome) {
+  if (process.env.CI) fail("Chrome not found: nothing was checked (set PUPPETEER_EXECUTABLE_PATH).");
   console.log("responsive: Chrome not found, skipping (set PUPPETEER_EXECUTABLE_PATH).");
   process.exit(0);
 }
@@ -74,6 +76,11 @@ const isRedirectStub = (file) => /<meta http-equiv="refresh"/i.test(readFileSync
 const htmlFiles = walk(dist).filter((f) => f.endsWith("index.html")).sort();
 const stubs = htmlFiles.filter(isRedirectStub);
 const pages = htmlFiles.filter((f) => !stubs.includes(f)).map((f) => f.slice(0, -"index.html".length));
+
+if (!pages.length) fail(`no pages to check in ${dist}.`);
+// A build checked under the wrong base is served without CSS: nothing measured is real.
+const unstyled = missingStylesheets(pages);
+if (unstyled.length) fail(`stylesheet(s) not found under base ${base} — wrong --base?\n  ${unstyled.join("\n  ")}`);
 
 const types = { ".html": "text/html; charset=utf-8", ".css": "text/css", ".js": "text/javascript", ".svg": "image/svg+xml",
   ".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".webp": "image/webp", ".avif": "image/avif",
@@ -174,13 +181,23 @@ const browser = await puppeteer.launch({ executablePath: chrome, args: ["--no-sa
 try {
   console.log(`responsive: ${pages.length} pages × ${widths.length} widths (${widths.join(", ")} px)${stubs.length ? `, ${stubs.length} i18n redirect stub(s) skipped` : ""}`);
   const page = await browser.newPage();
+  // setViewport reloads when isMobile flips (390 → 768), with this default, not goto's timeout.
+  page.setDefaultNavigationTimeout(60000);
   for (const p of pages) {
     const found = [];
     for (const width of widths) {
-      await page.setViewport({ width, height: width < 768 ? 844 : 900, isMobile: width < 768, hasTouch: width < 768 });
-      await page.goto(`${origin}${base}${p}`, { waitUntil: "networkidle0", timeout: 60000 });
-      for (const problem of await page.evaluate(inspect)) found.push(`  @${width}px ${problem}`);
-      if (shots) await page.screenshot({ path: join(shots, `${(p || "home").replace(/\/$/, "").replace(/\W+/g, "_")}@${width}.png`), fullPage: true });
+      try {
+        // Blank first: that reload would otherwise be of the previous page, and fail this one.
+        await page.goto("about:blank");
+        await page.setViewport({ width, height: width < 768 ? 844 : 900, isMobile: width < 768, hasTouch: width < 768 });
+        await page.goto(`${origin}${base}${p}`, { waitUntil: "networkidle0" });
+        for (const problem of await page.evaluate(inspect)) found.push(`  @${width}px ${problem}`);
+        if (shots) await page.screenshot({ path: join(shots, `${(p || "home").replace(/\/$/, "").replace(/\W+/g, "_")}@${width}.png`), fullPage: true });
+      } catch (error) {
+        // One slow page fails on its own; the others are still checked.
+        if (error.name !== "TimeoutError") throw error;
+        found.push(`  @${width}px not checked: ${error.message}`);
+      }
     }
     if (found.length) {
       failed++;
@@ -193,6 +210,18 @@ try {
 }
 console.log(failed ? `✘ ${failed}/${pages.length} pages have responsive problems` : `✔ ${pages.length}/${pages.length} pages pass at every width`);
 process.exit(failed ? 1 : 0);
+
+/** Local stylesheet hrefs of those pages that the server would answer 404 to. */
+function missingStylesheets(list) {
+  const missing = new Set();
+  for (const p of list) {
+    for (const [tag] of readFileSync(join(dist, p, "index.html"), "utf8").matchAll(/<link\b[^>]*>/g)) {
+      const href = /\srel="stylesheet"/.test(tag) && /\shref="(\/(?!\/)[^"?#]*)/.exec(tag)?.[1];
+      if (href && !(href.startsWith(base) && existsSync(join(dist, decodeURIComponent(href.slice(base.length)))))) missing.add(href);
+    }
+  }
+  return [...missing];
+}
 
 function walk(dir, prefix = "") {
   return readdirSync(dir, { withFileTypes: true }).flatMap((e) =>

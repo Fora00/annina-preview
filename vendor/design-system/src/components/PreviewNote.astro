@@ -88,8 +88,9 @@ const Tag = block ? "div" : "span";
     text-decoration-thickness: 1.5px;
     text-underline-offset: 4px;
   }
+  /* No `display` here: a scoped rule beats Tailwind's layered utilities, so it
+     would undo the documented `class="hidden md:block"`. The tag is a div. */
   .pn-block {
-    display: block;
     outline: 2px dashed var(--pn-red);
     outline-offset: 4px;
     border-radius: 2px;

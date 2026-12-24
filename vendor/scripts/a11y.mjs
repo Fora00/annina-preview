@@ -16,7 +16,8 @@
  *
  * Pages come from the `index.html` files in dist, not from the sitemap: a demo
  * build has none. Chrome: PUPPETEER_EXECUTABLE_PATH, else the usual install paths;
- * none found → says so and exits 0 (CI has one). Exits 1 if any page fails.
+ * none found → says so and exits 0 locally, 1 when
+ * `CI` is set (a gate that did not run must not turn a publish green). Exits 1 if any page fails.
  */
 import { spawn } from "node:child_process";
 import { createServer } from "node:http";
@@ -47,6 +48,7 @@ const chrome = [
   "/usr/bin/chromium",
 ].find((c) => c && existsSync(c));
 if (!chrome) {
+  if (process.env.CI) fail("Chrome not found: nothing was checked (set PUPPETEER_EXECUTABLE_PATH).");
   console.log("a11y: Chrome not found, skipping (set PUPPETEER_EXECUTABLE_PATH).");
   process.exit(0);
 }
@@ -59,6 +61,11 @@ const htmlFiles = walk(dist).filter((f) => f.endsWith("index.html")).sort();
 const stubs = htmlFiles.filter(isRedirectStub);
 const pages = htmlFiles.filter((f) => !stubs.includes(f)).map((f) => f.slice(0, -"index.html".length));
 if (stubs.length) console.log(`a11y: skipping ${stubs.length} i18n redirect stub(s): ${stubs.map((f) => "/" + f.slice(0, -"index.html".length)).join(" ")}`);
+
+if (!pages.length) fail(`no pages to check in ${dist}.`);
+// A build checked under the wrong base is served without CSS, and then passes.
+const unstyled = missingStylesheets(pages);
+if (unstyled.length) fail(`stylesheet(s) not found under base ${base} — wrong --base?\n  ${unstyled.join("\n  ")}`);
 
 const types = { ".html": "text/html; charset=utf-8", ".css": "text/css", ".js": "text/javascript", ".svg": "image/svg+xml",
   ".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".webp": "image/webp", ".avif": "image/avif",
@@ -107,6 +114,18 @@ try {
   rmSync(tmp, { recursive: true, force: true });
 }
 process.exit(failed ? 1 : 0);
+
+/** Local stylesheet hrefs of those pages that the server would answer 404 to. */
+function missingStylesheets(list) {
+  const missing = new Set();
+  for (const p of list) {
+    for (const [tag] of readFileSync(join(dist, p, "index.html"), "utf8").matchAll(/<link\b[^>]*>/g)) {
+      const href = /\srel="stylesheet"/.test(tag) && /\shref="(\/(?!\/)[^"?#]*)/.exec(tag)?.[1];
+      if (href && !(href.startsWith(base) && existsSync(join(dist, decodeURIComponent(href.slice(base.length)))))) missing.add(href);
+    }
+  }
+  return [...missing];
+}
 
 function walk(dir, prefix = "") {
   return readdirSync(dir, { withFileTypes: true }).flatMap((e) =>

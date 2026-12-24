@@ -55,7 +55,7 @@ const sync = join(factory, "scripts", "sync.mjs");
 const check = spawnSync(process.execPath, [sync, name, "--check"], { encoding: "utf8" });
 if (check.status !== 0) {
   process.stderr.write(check.stdout + check.stderr);
-  say("vendor/ was edited by hand: commit blocked. Move the change into the factory, then commit again.");
+  say("`sync --check` refused (see above): commit blocked. A hand edit in vendor/ goes into the factory; then commit again.");
   process.exit(1);
 }
 if (/is up to date/.test(check.stdout)) {

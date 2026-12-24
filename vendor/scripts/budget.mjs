@@ -58,6 +58,8 @@ if (routes.length) {
   if (stubs.length) console.log(`budget: skipping ${stubs.length} i18n redirect stub(s): ${stubs.map((f) => "/" + f.slice(0, -"index.html".length)).join(" ")}`);
   pages = htmlFiles.filter((f) => !stubs.includes(f)).map((f) => "/" + f.slice(0, -"index.html".length));
 }
+// "0 pages, all within budget" is not a pass.
+if (!pages.length) fail(`no pages to measure in ${dist}.`);
 
 const results = pages.map(measure);
 const width = Math.max(...results.map((r) => r.route.length), 10);

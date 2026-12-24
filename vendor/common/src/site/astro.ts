@@ -113,6 +113,10 @@ export function sitemapI18nConfig(config: SiteConfig, options: SitemapOptions = 
  * the sitemap lists those stubs as canonical URLs and advertises hreflang for
  * them, which directly contradicts what `<Seo>` renders on the real page.
  * Two contradictory hreflang signals are worse than none.
+ *
+ * It also drops every page whose built HTML says `noindex`. The filter only
+ * receives URLs, but `@astrojs/sitemap` calls it after the pages are written,
+ * so the file is there to read. A page that cannot be found is kept.
  */
 export function sitemapFilter(
   config: SiteConfig,
@@ -123,6 +127,7 @@ export function sitemapFilter(
   );
 
   return (page: string) => {
+    if (builtAsNoindex(page)) return false;
     let pathname: string;
     try {
       pathname = new URL(page).pathname;
@@ -132,4 +137,31 @@ export function sitemapFilter(
     const [, first = ""] = pathname.split("/");
     return !unbuilt.includes(first);
   };
+}
+
+/**
+ * Whether `dist/<page>/index.html` carries the `noindex` meta `<Seo>` writes.
+ * `dist` is Astro's default `outDir` under the site folder, the cwd of every
+ * build here. `getBuiltinModule` rather than an import: this module is re-exported
+ * by the package index, which must stay loadable in a browser bundle.
+ */
+function builtAsNoindex(page: string): boolean {
+  const node = (globalThis as {
+    process?: {
+      cwd(): string;
+      env: Record<string, string | undefined>;
+      getBuiltinModule?(id: "node:fs"): { readFileSync(path: string, encoding: "utf8"): string };
+    };
+  }).process;
+  const fs = node?.getBuiltinModule?.("node:fs");
+  if (!node || !fs) return false;
+  try {
+    const base = (node.env.SITE_BASE ?? "/").replace(/\/+$/, "");
+    let path = decodeURIComponent(new URL(page).pathname);
+    if (base && path.startsWith(`${base}/`)) path = path.slice(base.length);
+    const html = fs.readFileSync(`${node.cwd()}/dist${path.replace(/\/?$/, "/")}index.html`, "utf8");
+    return /<meta name="robots" content="noindex/.test(html);
+  } catch {
+    return false;
+  }
 }

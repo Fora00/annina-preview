@@ -7,6 +7,8 @@ import { cx } from "../cx.ts";
  * is in the HTML for crawlers and AI extractors. The heading stays with the
  * page (its level and face are the page's business).
  *
+ * The padding is on the summary, not the box: the whole row opens on a thumb.
+ *
  * Promoted from annina + amarti (2026-11-26), whose markup was identical.
  * Feed it the same array the page's llms.txt lists. Deliberately no
  * `FAQPage` JSON-LD here: Google no longer shows FAQ rich results
@@ -22,9 +24,9 @@ const { items, class: className, ...rest } = Astro.props;
 <div class={cx("grid gap-3", className)} {...rest}>
   {
     items.map((item) => (
-      <details class="rounded-lg border border-line bg-surface-raised p-4">
-        <summary class="cursor-pointer font-semibold text-ink">{item.question}</summary>
-        <p class="mt-2 text-ink-muted text-pretty">{item.answer}</p>
+      <details class="rounded-lg border border-line bg-surface-raised">
+        <summary class="cursor-pointer p-4 font-semibold text-ink">{item.question}</summary>
+        <p class="-mt-2 px-4 pb-4 text-ink-muted text-pretty">{item.answer}</p>
       </details>
     ))
   }

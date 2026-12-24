@@ -1,5 +1,5 @@
 ---
-import type { SiteConfig, SocialImage } from "../site/config.ts";
+import { siteDescription, type SiteConfig, type SocialImage } from "../site/config.ts";
 import { absoluteUrl, canonicalUrl } from "../site/url.ts";
 import type { Alternate } from "../i18n/index.ts";
 
@@ -17,7 +17,7 @@ interface Props {
   site: SiteConfig;
   /** Page title, without the site name — the suffix is added here. */
   title: string;
-  /** Falls back to the site description. Write it as a standalone answer. */
+  /** Falls back to the site description (in `locale`). Write it as a standalone answer. */
   description?: string;
   /** Falls back to `site.defaultImage`. */
   image?: SocialImage;
@@ -42,7 +42,7 @@ interface Props {
 const {
   site,
   title,
-  description = site.description,
+  description = siteDescription(site, Astro.props.locale),
   image = site.defaultImage,
   canonical,
   alternates = [],
@@ -58,10 +58,11 @@ const url = canonical ? absoluteUrl(site, canonical) : canonicalUrl(site, Astro.
 const imageUrl = image ? absoluteUrl(site, image.src) : undefined;
 
 // og:locale wants `it_IT`, not `it`. With a bare language tag the region is
-// unknown, so repeat the language rather than inventing a country.
+// unknown, so repeat the language — except English, where `en_EN` is no locale
+// at all and scrapers drop it.
 const ogLocale = locale.includes("-")
   ? locale.replace("-", "_")
-  : `${locale}_${locale.toUpperCase()}`;
+  : locale === "en" ? "en_GB" : `${locale}_${locale.toUpperCase()}`;
 ---
 
 <title>{fullTitle}</title>

@@ -10,15 +10,17 @@
  * overwrite drift unless forced, so a local fix is never lost silently.
  */
 import { createHash } from "node:crypto";
-import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
+import { existsSync, lstatSync, readdirSync, readFileSync } from "node:fs";
 import { join, relative, sep } from "node:path";
 
 export const MANIFEST = ".factory-sync.json";
+/** Suffix of a file `sync` is still writing; one left behind means a sync was interrupted. */
+export const TMP = ".sync-tmp";
 
 /** Never copied, never counted: build output, installs, OS litter. */
 const SKIP = new Set(["node_modules", "dist", ".astro", ".DS_Store"]);
 
-/** Every file under `dir`, as forward-slash paths relative to `base`. */
+/** Every file and symlink under `dir` (links are never followed), as forward-slash paths relative to `base`. */
 export function walk(dir, base = dir) {
   if (!existsSync(dir)) return [];
   const out = [];
@@ -26,7 +28,7 @@ export function walk(dir, base = dir) {
     if (SKIP.has(entry.name)) continue;
     const full = join(dir, entry.name);
     if (entry.isDirectory()) out.push(...walk(full, base));
-    else if (entry.isFile()) out.push(relative(base, full).split(sep).join("/"));
+    else if (entry.isFile() || entry.isSymbolicLink()) out.push(relative(base, full).split(sep).join("/"));
   }
   return out.sort();
 }
@@ -57,7 +59,8 @@ export function drift(vendorDir) {
   const modified = [], added = [], deleted = [];
   for (const p of present) {
     if (!(p in recorded)) added.push(p);
-    else if (statSync(join(vendorDir, p)).isFile() && hashFile(join(vendorDir, p)) !== recorded[p]) modified.push(p);
+    // Sync only ever writes regular files: a link in its place is a change.
+    else if (lstatSync(join(vendorDir, p)).isSymbolicLink() || hashFile(join(vendorDir, p)) !== recorded[p]) modified.push(p);
   }
   for (const p of Object.keys(recorded)) if (!present.includes(p) && !LOCAL_ONLY(p)) deleted.push(p);
   return { modified, added, deleted };

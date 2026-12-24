@@ -9,7 +9,7 @@
  */
 export { buildSite, localFolder, normalizeBase } from "./build.ts";
 export type { BuildOptions } from "./build.ts";
-export { loadManifest } from "./manifest.ts";
+export { buildContext, loadManifest } from "./manifest.ts";
 export type { BuildSpec, DemoManifest } from "./manifest.ts";
 export { demoKit, serveDemo } from "./server.ts";
 export type { DemoBackend, DemoKit, ServeOptions } from "./server.ts";

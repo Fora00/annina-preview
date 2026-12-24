@@ -38,7 +38,7 @@ export function buildSite(root: string, manifest: DemoManifest, opts: BuildOptio
   for (const b of manifest.builds) {
     const env = { ...process.env, ...extra, [b.baseEnv]: mountUnder(b.mount) };
     console.log(`\n▸ building ${b.package} (base ${env[b.baseEnv]})`);
-    execFileSync("pnpm", ["--filter", b.package, "build"], { cwd: root, env, stdio: "inherit" });
+    execFileSync("pnpm", ["--filter", b.package, "--fail-if-no-match", "build"], { cwd: root, env, stdio: "inherit" });
   }
 
   // Its own folder: `deploy/<name>/` is what gets pushed; `deploy/<name>-local/` never is.

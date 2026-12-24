@@ -1,5 +1,5 @@
 import { existsSync } from "node:fs";
-import { join } from "node:path";
+import { join, relative } from "node:path";
 import { pathToFileURL } from "node:url";
 
 /** One package of a site that is built and mounted somewhere in the demo. */
@@ -38,4 +38,16 @@ export async function loadManifest(root: string, site: string): Promise<DemoMani
   if (!existsSync(file)) throw new Error(`${site}/demo.config.mjs not found — this site has no local demo.`);
   const mod = (await import(pathToFileURL(file).href)) as { default: DemoManifest };
   return mod.default;
+}
+
+/**
+ * Where a site is built from. A standalone project (its own `pnpm-workspace.yaml`) is not a
+ * member of the factory workspace: it builds from inside its folder, into its own `deploy/`,
+ * so the `<site>/` prefix of a manifest `dir` is dropped. Anything else builds from `root`.
+ */
+export function buildContext(root: string, site: string, manifest: DemoManifest): { root: string; manifest: DemoManifest } {
+  const project = join(root, site);
+  if (!existsSync(join(project, "pnpm-workspace.yaml"))) return { root, manifest };
+  const builds = manifest.builds.map((b) => (b.dir?.startsWith(`${site}/`) ? { ...b, dir: relative(site, b.dir) } : b));
+  return { root: project, manifest: { ...manifest, builds } };
 }

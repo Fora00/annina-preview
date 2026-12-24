@@ -101,8 +101,9 @@ export interface ServiceWorkerOptions {
   assetPaths?: string[];
   /**
    * At install, also read each precached page and store the assets it links
-   * (src, href, srcset) under `scope` or `assetPaths`, so the app opens offline
-   * with its CSS, script, fonts and images even if it was never revisited.
+   * (src, href, srcset), what those scripts import and those stylesheets load
+   * (url()), under `scope` or `assetPaths`, so the app opens offline with its
+   * CSS, script, fonts and images even if it was never revisited.
    */
   precacheAssets?: boolean;
 }
@@ -122,22 +123,34 @@ self.addEventListener("install", (event) => {
     // One missing page must not stop the worker from installing.
     await Promise.all(CFG.precache.map((u) => cache.add(u).catch(() => {})));
     if (CFG.deep) {
-      const found = new Set();
-      for (const page of CFG.precache) {
+      // Pages, then what they link, then what those files load: a script's imports
+      // and a stylesheet's fonts are in no HTML attribute.
+      const queue = [...CFG.precache];
+      const seen = new Set(queue);
+      for (let i = 0; i < queue.length; i++) {
+        const path = queue[i];
+        const isPage = i < CFG.precache.length;
+        const isScript = /\\.m?js($|\\?)/.test(path), isStyle = /\\.css($|\\?)/.test(path);
         try {
-          const res = await cache.match(page);
-          const html = res ? await res.clone().text() : "";
-          for (const m of html.matchAll(/(?:src|href|srcset)="([^"]+)"/g)) {
-            for (const part of m[1].split(",")) {
-              const raw = part.trim().split(" ")[0];
-              if (!raw) continue;
-              const url = new URL(raw.replace(/&amp;/g, "&"), self.location.origin + page);
-              if (url.origin === self.location.origin && (inScope(url) || isAsset(url)) && !bypassed(url) && !CFG.precache.includes(url.pathname)) found.add(url.pathname + url.search);
+          if (!isPage) await cache.add(path);
+          if (!isPage && !isScript && !isStyle) continue;
+          const res = await cache.match(path);
+          const body = res ? await res.clone().text() : "";
+          const refs = [];
+          if (isPage) for (const m of body.matchAll(/(?:src|href|srcset)="([^"]+)"/g)) for (const part of m[1].split(",")) refs.push(part.trim().split(" ")[0]);
+          if (isPage || isScript) for (const m of body.matchAll(/(?:from|import)\\s*\\(?\\s*["'](\\.{0,2}\\/[^"'\\s]+\\.m?js)["']/g)) refs.push(m[1]);
+          if (isPage || isStyle) for (const m of body.matchAll(/url\\(\\s*["']?([^"')]+)["']?\\s*\\)/g)) refs.push(m[1]);
+          for (const raw of refs) {
+            if (!raw || raw.startsWith("data:") || raw.startsWith("#")) continue;
+            const url = new URL(raw.replace(/&amp;/g, "&"), self.location.origin + path);
+            const next = url.pathname + url.search;
+            if ((inScope(url) || isAsset(url)) && !bypassed(url) && !seen.has(next) && !CFG.precache.includes(url.pathname)) {
+              seen.add(next);
+              queue.push(next);
             }
           }
         } catch {}
       }
-      await Promise.all([...found].map((u) => cache.add(u).catch(() => {})));
     }
     await self.skipWaiting();
   })());
@@ -178,15 +191,19 @@ self.addEventListener("fetch", (event) => {
   }
   if (!inScope(url) || bypassed(url)) return; // the browser handles it, untouched
 
-  // Pages: the network first (she must see the current app after a deploy), the last copy when offline.
+  // Pages: the network first (she must see the current app after a deploy), the last copy when
+  // offline, or when a weak signal has given nothing for 4 seconds.
   if (request.mode === "navigate") {
+    const network = fetch(request).then((fresh) => ({ fresh, stored: put(request, fresh.clone()).catch(() => {}) }));
+    event.waitUntil(network.then((n) => n.stored, () => {}));
     event.respondWith((async () => {
+      const copy = () => caches.match(request, { ignoreSearch: true });
       try {
-        const fresh = await fetch(request);
-        event.waitUntil(put(request, fresh.clone()));
-        return fresh;
+        const first = await Promise.race([network, new Promise((r) => setTimeout(r, 4000))]);
+        if (first) return first.fresh;
+        return (await copy()) || (await network).fresh;
       } catch {
-        return (await caches.match(request, { ignoreSearch: true })) || (await caches.match(CFG.precache[0])) || Response.error();
+        return (await copy()) || (await caches.match(CFG.precache[0])) || Response.error();
       }
     })());
     return;

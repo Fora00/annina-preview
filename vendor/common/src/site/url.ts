@@ -15,6 +15,14 @@ function hasExtension(path: string): boolean {
   return last.includes(".");
 }
 
+/** Astro's `base` without its trailing slash: `/x/` → `/x`, `/` → "". */
+function buildBase(): string {
+  const meta = (import.meta as ImportMeta & { env?: { BASE_URL?: string } }).env;
+  const node = (globalThis as { process?: { env: Record<string, string | undefined> } }).process;
+  const base = meta?.BASE_URL ?? node?.env.SITE_BASE ?? "/";
+  return `/${base.replace(/^\/+|\/+$/g, "")}`.replace(/^\/$/, "");
+}
+
 /**
  * Normalise a root-relative path to the exact form the site serves.
  *
@@ -42,11 +50,20 @@ export function normalizePath(path: string): string {
 /**
  * Absolute URL for a root-relative path. Values that are already absolute are
  * returned untouched, so callers can pass either without branching.
+ *
+ * Under a base path (`/<repo>/` on a GitHub project page) the base is added
+ * unless the path already starts with it, so JSON-LD, `llms.txt` and `.ics`
+ * links point at pages that exist, whether or not the caller prefixed them.
+ * So no route may start with the base's own name (a repo name such as
+ * `/letizia-website/`; only preview builds have a base).
  */
 export function absoluteUrl(config: SiteConfig, path: string | URL): string {
   const value = String(path);
   if (/^https?:\/\//i.test(value)) return value;
-  return `${config.siteUrl}${normalizePath(value)}`;
+  const base = buildBase();
+  let route = normalizePath(value);
+  if (base && !route.startsWith(`${base}/`) && !config.siteUrl.endsWith(base)) route = `${base}${route}`;
+  return `${config.siteUrl}${route}`;
 }
 
 /**

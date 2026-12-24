@@ -92,7 +92,7 @@ export interface LlmsTxtOptions {
  * Format per llmstxt.org: the file is Markdown and the structure is the API.
  */
 export function llmsTxt({ config, summary, notes, sections }: LlmsTxtOptions): string {
-  const lines: string[] = [`# ${config.name}`, "", `> ${summary ?? config.description}`];
+  const lines: string[] = [`# ${config.name}`, "", `> ${oneLine(summary ?? config.description)}`];
 
   if (notes) lines.push("", notes.trim());
 
@@ -101,11 +101,17 @@ export function llmsTxt({ config, summary, notes, sections }: LlmsTxtOptions): s
     lines.push("", `## ${section.title}`, "");
     for (const link of section.links) {
       const url = absoluteUrl(config, link.path);
-      lines.push(`- [${link.title}](${url})${link.summary ? `: ${link.summary}` : ""}`);
+      const title = oneLine(link.title).replace(/[[\]]/g, "\\$&");
+      lines.push(`- [${title}](${url})${link.summary ? `: ${oneLine(link.summary)}` : ""}`);
     }
   }
 
   return `${lines.join("\n")}\n`;
+}
+
+/** A link is one Markdown line; YAML block scalars bring newlines that break the list. */
+function oneLine(text: string): string {
+  return text.replace(/\s+/g, " ").trim();
 }
 
 export interface LlmsDocument {

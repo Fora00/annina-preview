@@ -103,6 +103,13 @@ export const siteConfigSchema = z
     /** Fallback meta description for pages that supply none. Aim for 110–160 chars. */
     description: z.string().min(1).max(320),
 
+    /**
+     * `description` in the other languages, keyed by locale: `{ en: "…" }`.
+     * Without it an `/en/` page carries the default language's text in its
+     * JSON-LD, and in the meta description of any page that supplies none.
+     */
+    descriptions: z.record(localeSchema, z.string().min(1).max(320)).optional(),
+
     locales: z.object({
       /** Rendered unprefixed at the site root. */
       default: localeSchema,
@@ -182,6 +189,11 @@ export function defineSiteConfig(input: SiteConfigInput): SiteConfig {
   }
 
   return result.data;
+}
+
+/** The site description in `locale`, falling back to `description`. */
+export function siteDescription(config: SiteConfig, locale?: string): string {
+  return (locale ? config.descriptions?.[locale] : undefined) ?? config.description;
 }
 
 /** `shortName` if set, else `name`. */

@@ -49,6 +49,11 @@ interface Parts {
 function parse(local: string): Parts {
   const m = LOCAL.exec(local);
   if (!m) throw new Error(`Invalid event date "${local}": expected YYYY-MM-DD or YYYY-MM-DDTHH:mm.`);
+  // `Date.UTC` rolls 31 November over to 1 December: only a date that reads back unchanged exists.
+  const utc = Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3]), Number(m[4] ?? 0), Number(m[5] ?? 0));
+  if (new Date(utc).toISOString().slice(0, local.length) !== local) {
+    throw new Error(`Invalid event date "${local}": no such day or time.`);
+  }
   return {
     y: Number(m[1]),
     mo: Number(m[2]),
@@ -159,12 +164,6 @@ export function parseMonthKey(key: string): { year: number; month: number } {
   return { year: Number(m[1]), month: Number(m[2]) };
 }
 
-export function shiftMonth(key: string, delta: number): string {
-  const { year, month } = parseMonthKey(key);
-  const index = year * 12 + (month - 1) + delta;
-  return `${Math.floor(index / 12)}-${pad((index % 12) + 1)}`;
-}
-
 /**
  * Group items by the month of their local start date, each month sorted
  * chronologically. Months come back in order, so a build can iterate them as
@@ -197,14 +196,13 @@ export interface GridDay {
 }
 
 /**
- * A month as rows of seven days, for a server-rendered `<table>` calendar.
- * Weeks start on Monday by default; pass `0` for Sunday.
+ * A month as rows of seven days, Monday first, for a server-rendered `<table>` calendar.
  */
-export function monthGrid(key: string, weekStartsOn: 0 | 1 = 1): GridDay[][] {
+export function monthGrid(key: string): GridDay[][] {
   const { year, month } = parseMonthKey(key);
   const first = `${year}-${pad(month)}-01`;
   const weekday = dateOnlyToDate(first).getUTCDay(); // 0 = Sunday
-  const lead = (weekday - weekStartsOn + 7) % 7;
+  const lead = (weekday + 6) % 7;
   const daysInMonth = new Date(Date.UTC(year, month, 0)).getUTCDate();
   const total = Math.ceil((lead + daysInMonth) / 7) * 7;
 

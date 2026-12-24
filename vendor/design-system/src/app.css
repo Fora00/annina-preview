@@ -75,6 +75,8 @@ textarea.input { min-height: 5.5rem; }
 .span-all { grid-column: 1 / -1; }
 
 /* -- content -------------------------------------------------------------- */
+/* What strangers typed (a long email, a pasted link) breaks instead of widening the page. */
+.card, .banner, #status, dialog.sheet { overflow-wrap: anywhere; }
 .card { background: var(--surface-raised); border: 1px solid var(--line); border-radius: .85rem; padding: 1rem 1.1rem; }
 .card.warn { border-color: var(--accent); border-width: 2px; }
 .card.quiet { background: transparent; border-style: dashed; text-align: center; color: var(--ink-muted); }

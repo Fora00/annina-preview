@@ -1,5 +1,5 @@
 import type { SiteConfig } from "../site/config.ts";
-import { siteShortName } from "../site/config.ts";
+import { siteDescription, siteShortName } from "../site/config.ts";
 import { absoluteUrl } from "../site/url.ts";
 import { resolveTiming, type EventTiming } from "../calendar/time.ts";
 
@@ -29,8 +29,8 @@ function pruned<T extends JsonLdNode>(node: T): T {
 /* -- stable identifiers ---------------------------------------------------- */
 
 export const ids = {
-  organization: (config: SiteConfig) => `${config.siteUrl}/#organization`,
-  website: (config: SiteConfig) => `${config.siteUrl}/#website`,
+  organization: (config: SiteConfig) => `${absoluteUrl(config, "/")}#organization`,
+  website: (config: SiteConfig) => `${absoluteUrl(config, "/")}#website`,
 } as const;
 
 /** `{ "@id": … }` — a reference to a node defined elsewhere in the graph. */
@@ -55,7 +55,7 @@ export function organizationLd(config: SiteConfig): JsonLdNode {
     "@type": "Organization",
     "@id": ids.organization(config),
     name: organization.name,
-    url: organization.url ?? `${config.siteUrl}/`,
+    url: organization.url ?? absoluteUrl(config, "/"),
     logo: organization.logo ? absoluteUrl(config, organization.logo) : undefined,
     sameAs: [...new Set(sameAs)],
   });
@@ -67,8 +67,8 @@ export function websiteLd(config: SiteConfig, locale?: string): JsonLdNode {
     "@id": ids.website(config),
     name: config.name,
     alternateName: config.shortName ? siteShortName(config) : undefined,
-    url: `${config.siteUrl}/`,
-    description: config.description,
+    url: absoluteUrl(config, "/"),
+    description: siteDescription(config, locale),
     inLanguage: locale ?? config.locales.default,
     publisher: ref(ids.organization(config)),
   });
@@ -87,8 +87,10 @@ export interface PostalAddressInput {
 export interface LocalBusinessInput {
   /** A schema.org subtype when one fits exactly (`HairSalon`); plain `LocalBusiness` otherwise. */
   type?: string;
-  /** Defaults to the site description. */
+  /** Defaults to the site description in `locale`. */
   description?: string;
+  /** The page's language, for the default `description`. */
+  locale?: string;
   /** One address per place the business receives people. Several are allowed. */
   address: PostalAddressInput | PostalAddressInput[];
   /** A maps link for the business (one, even with several addresses). */
@@ -119,7 +121,7 @@ export function localBusinessLd(config: SiteConfig, input: LocalBusinessInput): 
   return pruned({
     ...organizationLd(config),
     "@type": input.type ?? "LocalBusiness",
-    description: input.description ?? config.description,
+    description: input.description ?? siteDescription(config, input.locale),
     address: addresses.length === 1 ? addresses[0] : addresses,
     hasMap: input.hasMap,
     areaServed: input.areaServed?.map((name) => ({ "@type": "Place", name })),

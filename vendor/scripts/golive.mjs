@@ -9,6 +9,8 @@
  *   preview → every unmet condition is a WARNING (exit 0): the list of what is
  *             left before going live.
  *   live    → every unmet condition is an ERROR (exit 1).
+ * A stage that is declared but is neither of the two (a typo) is an error too:
+ * "Live" must not be read as "still a preview".
  *
  * Conditions (plan/CONVENTIONS.md → "Going live: `pnpm golive`"):
  *   - the stage is declared
@@ -36,6 +38,7 @@ const pkg = JSON.parse(readFileSync(join(root, "package.json"), "utf8"));
 const project = String(pkg.name ?? "").replace(/-project$/, "");
 const stage = pkg.factory?.stage;
 const live = stage === "live";
+const badStage = stage !== undefined && stage !== "preview" && stage !== "live";
 
 const results = [];
 /** ok: condition met; what: the condition; fix: how to meet it. */
@@ -127,12 +130,13 @@ for (const r of results) {
   if (r.ok === null) { console.log(`  · ${r.what}`); continue; }
   if (r.ok) { console.log(`  ✓ ${r.what}`); continue; }
   bad++;
-  console.log(`  ${live ? "✗" : "!"} ${r.what}\n      → ${r.fix}`);
+  console.log(`  ${live || badStage ? "✗" : "!"} ${r.what}\n      → ${r.fix}`);
 }
-if (bad === 0) console.log(live ? "Live: every condition met." : "Every live condition is already met.");
+if (badStage) console.log(`Unknown stage "${stage}": write "preview" or "live".`);
+else if (bad === 0) console.log(live ? "Live: every condition met." : "Every live condition is already met.");
 else if (live) console.log(`${bad} condition(s) not met for a LIVE project.`);
 else console.log(`${bad} thing(s) left before this can go live (warnings only while in preview).`);
-process.exit(live && bad ? 1 : 0);
+process.exit(badStage || (live && bad) ? 1 : 0);
 
 // --- helpers --------------------------------------------------------------------
 /** YAML without comments, so a comment that mentions PUBLIC_DEMO=1 or a schedule does not count. */

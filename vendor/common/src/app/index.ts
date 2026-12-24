@@ -82,6 +82,13 @@ export function say(message: string, isError = false) {
   if (!box) return;
   box.textContent = message;
   box.dataset.error = isError ? "true" : "false";
+  // The line sits at the top of the page: a failed save pressed far down a list would
+  // look like nothing happened. Asked to the browser, not computed: this is also
+  // right under a sticky header, and leaves alone a status an app keeps sticky.
+  if (isError && message) {
+    const at = box.getBoundingClientRect();
+    if (!box.contains(document.elementFromPoint(at.left + at.width / 2, at.top + at.height / 2))) box.scrollIntoView({ block: "center" });
+  }
 }
 
 export function button(label: string, onClick: () => void, variant = "") {
@@ -93,10 +100,21 @@ export function button(label: string, onClick: () => void, variant = "") {
 /** The browsers' own words for "no network" (Chrome, Safari, Firefox) — never meant for a person to read. */
 const NETWORK_ERROR = /failed to fetch|load failed|networkerror|network request failed|internet connection appears to be offline/i;
 
-/** What to show for a failed action: our Italian messages as they are, a lost connection explained. */
+const SESSION_ERROR = /\bjwt\b|refresh token/i;
+/** Postgres / PostgREST speaking to a developer, in English, about tables and policies. */
+const DATABASE_ERROR = /violates [a-z -]*constraint|duplicate key value|row-level security|permission denied for|invalid input (syntax|value)|value too long for|out of range|does not exist|schema cache|statement timeout|JSON object requested|PGRST\d+/i;
+
+/** What to show for a failed action: our Italian messages as they are, a lost connection
+ *  or a database refusal explained (the original goes to the console). */
 export function friendlyError(e: unknown): string {
   const message = e instanceof Error ? e.message : "";
   if (NETWORK_ERROR.test(message)) return "Non c'è connessione: riprova quando torna il segnale.";
+  if (SESSION_ERROR.test(message) || DATABASE_ERROR.test(message)) {
+    console.warn(e);
+    return SESSION_ERROR.test(message)
+      ? "La sessione è scaduta: esci e rientra."
+      : "Non è stato possibile completare l'operazione: riprova. Se succede ancora, avvisa chi gestisce il sito.";
+  }
   return message || "Qualcosa è andato storto.";
 }
 

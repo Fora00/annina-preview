@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { friendlyError, fmtDuration, localDay, toLocalInput, text, num, whatsappUrl, telUrl } from "../src/app/index.ts";
+import { readFileSync } from "node:fs";
+import { friendlyError, say, fmtDuration, localDay, toLocalInput, text, num, whatsappUrl, telUrl } from "../src/app/index.ts";
 
 test("fmtDuration", () => {
   assert.equal(fmtDuration(30), "30 min");
@@ -66,4 +67,45 @@ test("friendlyError: Italian messages pass through, browser network errors are e
   assert.equal(friendlyError("boom"), "Qualcosa è andato storto.");
   assert.equal(friendlyError(new Error("")), "Qualcosa è andato storto.");
   assert.equal(friendlyError(new Error("Il cane non è stato trovato nel failed-to-fetch archivio")), "Il cane non è stato trovato nel failed-to-fetch archivio", "only the real browser phrases match");
+});
+
+test("friendlyError: an English database refusal is explained, the original goes to the console", (t) => {
+  const warn = t.mock.method(console, "warn", () => {});
+  for (const raw of [
+    'new row violates row-level security policy for table "dogs"',
+    'duplicate key value violates unique constraint "owners_pkey"',
+    'null value in column "name" of relation "dogs" violates not-null constraint',
+    "Could not find the 'x' column of 'dogs' in the schema cache",
+    "canceling statement due to statement timeout",
+  ]) assert.match(friendlyError(new Error(raw)), /^Non è stato possibile/, raw);
+  assert.match(friendlyError(new Error("JWT expired")), /sessione è scaduta/);
+  assert.equal(warn.mock.callCount(), 6);
+  for (const ours of ["Orari non trovati nel database: applica le migrazioni (supabase db push).", "Questo orario non è più libero: c'è una richiesta. Annulla prima la richiesta."]) {
+    assert.equal(friendlyError(new Error(ours)), ours);
+  }
+});
+
+test("say: an error off-screen is scrolled into view, a success or a visible error is not", () => {
+  const before = { document: globalThis.document };
+  let onScreen = false, scrolled = 0;
+  const box = { textContent: "", dataset: {}, getBoundingClientRect: () => ({ left: 0, top: 0, width: 300, height: 40 }), contains: (n) => n === box, scrollIntoView: () => scrolled++ };
+  globalThis.document = { querySelector: () => box, elementFromPoint: () => (onScreen ? box : null) };
+  try {
+    say("Salvato.");
+    say("", true);
+    assert.equal(scrolled, 0);
+    say("Non salvato.", true);
+    assert.equal(scrolled, 1);
+    onScreen = true;
+    say("Non salvato.", true);
+    assert.equal(scrolled, 1);
+  } finally {
+    Object.assign(globalThis, before);
+  }
+});
+
+// Astro's scoped styles beat Tailwind's layered utilities, whatever the specificity says.
+test("design-system: a scoped rule does not undo a class the caller passes", () => {
+  const css = (file) => readFileSync(new URL(`../../design-system/src/components/${file}`, import.meta.url), "utf8").split("<style>")[1].replace(/\/\*[\s\S]*?\*\//g, "");
+  assert.doesNotMatch(css("PreviewNote.astro").match(/\.pn-block \{[^}]*\}/)[0], /display\s*:/, 'class="hidden md:block" must hide the wrapper');
 });

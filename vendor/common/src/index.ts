@@ -14,6 +14,7 @@ export {
   defineSiteConfig,
   siteConfigSchema,
   siteShortName,
+  siteDescription,
   localeSchema,
   socialImageSchema,
   organizationSchema,

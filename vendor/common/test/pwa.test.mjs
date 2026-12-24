@@ -28,7 +28,7 @@ test("manifest refuses what would make the app silently uninstallable", () => {
 });
 
 /** Runs the generated worker against a fake browser and reports what it did for each request. */
-function harness({ network = () => ({ status: 200, type: "basic", clone() { return this; }, body: "net" }), online = true } = {}) {
+function harness({ network = () => ({ status: 200, type: "basic", clone() { return this; }, body: "net" }), online = true, timer = () => {} } = {}) {
   const stored = new Map();
   const handlers = {};
   const fetched = [];
@@ -57,6 +57,7 @@ function harness({ network = () => ({ status: 200, type: "basic", clone() { retu
     self, caches, URL, Response: { error: () => ({ error: true }) },
     fetch: async (r) => { fetched.push(r.url); if (!online) throw new Error("offline"); return network(r); },
     Promise, JSON,
+    setTimeout: timer, // never fires unless a test says so
   });
   return { ctx, stored, handlers, fetched, responses, self };
 }
@@ -166,4 +167,43 @@ test("worker: precacheAssets stores what the precached pages link, in scope or i
     assert.ok(keys.includes(`https://x.test${want}`), `${want} precached`);
   }
   assert.ok(!keys.some((k) => k.includes("elsewhere") || k.includes("cdn.test")), "nothing outside scope/assets, nothing cross-origin");
+});
+
+test("worker: on a signal too weak to answer, a stored page is shown after the timeout", async () => {
+  let release;
+  const slow = new Promise((r) => (release = r));
+  const h = harness({ network: () => slow, timer: (done) => done() });
+  vm.runInContext(SW(), h.ctx);
+  h.stored.set("https://x.test/app/", { body: "old" });
+  let answered; const pending = [];
+  h.handlers.fetch({ request: { url: "https://x.test/app/", method: "GET", mode: "navigate" }, respondWith: (p) => (answered = p), waitUntil: (p) => pending.push(p) });
+  assert.equal((await answered).body, "old", "no waiting for the network");
+  release({ status: 200, type: "basic", body: "new", clone() { return this; } });
+  await Promise.all(pending);
+  assert.equal(h.stored.get("https://x.test/app/").body, "new", "the late page is still stored for next time");
+});
+
+test("worker: a slow page with no stored copy waits for the network", async () => {
+  const h = harness({ timer: (done) => done(), network: () => new Promise((r) => setImmediate(() => r({ status: 200, type: "basic", body: "late", clone() { return this; } }))) });
+  vm.runInContext(SW(), h.ctx);
+  assert.equal((await fire(h, "/app/", { mode: "navigate" })).res.body, "late");
+});
+
+test("worker: precacheAssets also stores what scripts import and stylesheets load", async () => {
+  const h = harness();
+  const files = {
+    "/app/": '<script type="module" src="/_astro/page.1.js"></script><link href="/_astro/s.1.css" rel="stylesheet">',
+    "/_astro/page.1.js": 'import{a as t}from"./shared.2.js";import("./lazy.3.js");const s="/elsewhere.js";',
+    "/_astro/shared.2.js": 'import"./deep.4.js";',
+    "/_astro/s.1.css": '@font-face{src:url(/_astro/font.5.woff2)}.a{background:url("./bg.6.svg")}.b{background:url(data:image/png;base64,AA)}',
+  };
+  h.ctx.caches.open = (open => async () => {
+    const c = await open();
+    return { ...c, match: async (u) => (files[u] ? { clone: () => ({ text: async () => files[u] }) } : undefined) };
+  })(h.ctx.caches.open);
+  vm.runInContext(SW({ assetPaths: ["/_astro/"], precacheAssets: true }), h.ctx);
+  let done; await h.handlers.install({ waitUntil: (p) => (done = p) });
+  await done;
+  const keys = [...h.stored.keys()].map((k) => k.replace("https://x.test", "")).sort();
+  assert.deepEqual(keys, ["/_astro/bg.6.svg", "/_astro/deep.4.js", "/_astro/font.5.woff2", "/_astro/lazy.3.js", "/_astro/page.1.js", "/_astro/s.1.css", "/_astro/shared.2.js", "/app/"]);
 });

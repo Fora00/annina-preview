@@ -5,6 +5,12 @@ import assert from "node:assert/strict";
 import { defineSiteConfig } from "../src/site/config.ts";
 import { defineI18n } from "../src/i18n/index.ts";
 import { AI_USER_AGENTS, robotsTxt, llmsTxt } from "../src/ai/index.ts";
+import { absoluteUrl } from "../src/site/url.ts";
+import { organizationLd, websiteLd } from "../src/jsonld/index.ts";
+import { sitemapFilter } from "../src/site/astro.ts";
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 
 const config = (over = {}) =>
   defineSiteConfig({
@@ -139,4 +145,70 @@ test("localBusiness: one address is an object, several are a list; unknown field
   assert.equal(two.address.length, 2);
   assert.equal("postalCode" in two.address[1], false, "an undefined field is dropped, not emitted as null");
   assert.deepEqual(two.areaServed, [{ "@type": "Place", name: "Trento" }, { "@type": "Place", name: "Online" }]);
+});
+
+/* -- base path ---------------------------------------------------------------------- */
+
+const withBase = (base, fn) => {
+  const before = process.env.SITE_BASE;
+  process.env.SITE_BASE = base;
+  try { return fn(); } finally {
+    if (before === undefined) delete process.env.SITE_BASE; else process.env.SITE_BASE = before;
+  }
+};
+
+test("base path: added once to JSON-LD and llms.txt links, whether or not the caller prefixed them", () => withBase("/repo/", () => {
+  const site = config({ organization: { name: "Test", logo: "/logo.png" } });
+  assert.equal(absoluteUrl(site, "/privacy/"), "https://test.example/repo/privacy/");
+  assert.equal(absoluteUrl(site, "/repo/privacy/"), "https://test.example/repo/privacy/");
+  assert.equal(absoluteUrl(site, "/"), "https://test.example/repo/");
+  const org = organizationLd(site);
+  assert.equal(org["@id"], "https://test.example/repo/#organization");
+  assert.equal(org.url, "https://test.example/repo/");
+  assert.equal(org.logo, "https://test.example/repo/logo.png");
+  assert.match(llmsTxt({ config: site, sections: [{ title: "P", links: [{ title: "A", path: "/a/" }] }] }), /\(https:\/\/test\.example\/repo\/a\/\)/);
+}));
+
+test("base path: at the root nothing changes", () => withBase("/", () => {
+  assert.equal(absoluteUrl(config(), "/privacy"), "https://test.example/privacy/");
+  assert.equal(organizationLd(config())["@id"], "https://test.example/#organization");
+}));
+
+/* -- per-locale description ---------------------------------------------------------- */
+
+test("description: JSON-LD uses the page's language when the config has it, else the default", () => {
+  const site = config({ descriptions: { en: "An English description." } });
+  assert.equal(websiteLd(site, "en").description, "An English description.");
+  assert.equal(websiteLd(site, "it").description, site.description);
+  assert.equal(localBusinessLd(site, { address: { streetAddress: "x", addressLocality: "y", addressCountry: "IT" }, locale: "en" }).description, "An English description.");
+  assert.equal(websiteLd(config(), "en").description, config().description);
+});
+
+/* -- sitemap ------------------------------------------------------------------------ */
+
+test("sitemap: a page built as noindex is left out, under a base path too", () => {
+  const dir = mkdtempSync(join(tmpdir(), "seo-"));
+  const cwd = process.cwd();
+  const write = (path, html) => { mkdirSync(join(dir, "dist", path), { recursive: true }); writeFileSync(join(dir, "dist", path, "index.html"), html); };
+  write("open", '<meta charset="utf-8">');
+  write("hidden", '<meta name="robots" content="noindex, follow">');
+  process.chdir(dir);
+  try {
+    withBase("/repo/", () => {
+      const keep = sitemapFilter(config(), ["it", "en"]);
+      assert.equal(keep("https://test.example/repo/open/"), true);
+      assert.equal(keep("https://test.example/repo/hidden/"), false);
+      assert.equal(keep("https://test.example/repo/not-on-disk/"), true);
+    });
+  } finally {
+    process.chdir(cwd);
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+/* -- llms.txt ------------------------------------------------------------------------ */
+
+test("llms.txt: one link is one line, whatever the summary holds", () => {
+  const text = llmsTxt({ config: config(), sections: [{ title: "Q", links: [{ title: "A [b]?", path: "/", summary: "uno\ndue\n\n## tre" }] }] });
+  assert.match(text, /^- \[A \\\[b\\\]\?\]\(https:\/\/test\.example\/\): uno due ## tre$/m);
 });

@@ -86,6 +86,10 @@ const { label, storageKey = "theme", class: className, iconSize = 18 } = Astro.p
     cursor: pointer;
   }
   .factory-theme-toggle[hidden] { display: none; }
+  /* Sites draw it 32-36px: the thumb still gets 44px, with no change to the look. */
+  /* Layered, so a site's `absolute` or `fixed` class still wins. */
+  @layer base { .factory-theme-toggle { position: relative; } }
+  .factory-theme-toggle::after { content: ""; position: absolute; inset: min(0px, (100% - 2.75rem) / 2); }
   .factory-theme-toggle > span { display: inline-flex; }
   .factory-theme-when-dark { display: none !important; }
   :global(:root[data-theme="dark"]) .factory-theme-when-dark { display: inline-flex !important; }
