@@ -35,21 +35,18 @@ const legend = "bg-bubble rounded-pill px-4 py-1 font-hand text-2xl/tight text-i
 
           <p class="text-sm text-ink-muted">{t("intake.required")}</p>
 
-          <!-- "Remember my details on this device": opt-in, filled in by the script, absent without it. -->
-          <div id="remember-scheda" data-i18n={JSON.stringify({ label: t("remember.label"), note: t("remember.note"), forget: t("remember.forget"), forgotten: t("remember.forgotten") })}></div>
-
           <!-- Plain POST, zero JS: the `intake` edge function stores it and redirects to /grazie/. -->
           <form method="post" action={forms.intake} class="grid gap-6">
             <fieldset class={group}>
               <legend class={legend}>{t("intake.you")}</legend>
-              <FormField id="owner_name" label={t("intake.ownerName")} required autocomplete="name" maxlength={120} />
+              <FormField id="owner_name" label={t("intake.ownerName")} required words autocomplete="name" maxlength={120} />
               <FormField id="owner_phone" label={t("intake.ownerPhone")} type="tel" required autocomplete="tel" maxlength={40} />
               <FormField id="owner_email" label={t("intake.ownerEmail")} hint={t(emailActive ? "intake.ownerEmailHint" : "intake.ownerEmailHintOff")} type="email" required autocomplete="email" maxlength={160} />
             </fieldset>
 
             <fieldset class={group}>
               <legend class={legend}>{t("intake.dog")}</legend>
-              <FormField id="dog_name" label={t("intake.dogName")} required maxlength={120} />
+              <FormField id="dog_name" label={t("intake.dogName")} required words maxlength={120} />
               <FormField id="breed" label={t("intake.breed")} maxlength={120} list="razze-comuni" />
               <datalist id="razze-comuni">{COMMON_BREEDS.map((name) => <option value={name} />)}</datalist>
               <FormField id="birth_year" label={t("intake.birthYear")} hint={t("intake.birthYearHint")} type="number" inputmode="numeric" min={1990} max={2100} step={1} />
@@ -59,7 +56,7 @@ const legend = "bg-bubble rounded-pill px-4 py-1 font-hand text-2xl/tight text-i
 
             <fieldset class={group}>
               <legend class={legend}>{t("intake.health")}</legend>
-              <FormField id="health_notes" label={t("intake.healthNotes")} hint={t("intake.healthHint")} multiline rows={4} maxlength={1500} />
+              <FormField id="health_notes" label={t("intake.healthNotes")} hint={t("intake.healthHint")} multiline rows={3} maxlength={1500} />
               <FormField id="allergies" label={t("intake.allergies")} multiline maxlength={600} />
               <FormField id="behaviour" label={t("intake.behaviour")} hint={t("intake.behaviourHint")} multiline maxlength={600} />
             </fieldset>
@@ -75,9 +72,12 @@ const legend = "bg-bubble rounded-pill px-4 py-1 font-hand text-2xl/tight text-i
                 <input type="checkbox" name="consent" required class="mt-1 size-5 accent-accent" />
                 <span class="font-semibold">{t("intake.consentCheck")} *</span>
               </label>
-              <FormField id="signed_name" label={t("intake.signedName")} required autocomplete="name" maxlength={120} />
+              <FormField id="signed_name" label={t("intake.signedName")} required words autocomplete="name" maxlength={120} />
               <input type="hidden" name="consent_version" value={CONSENT_VERSION} />
             </fieldset>
+
+            <!-- "Remember my details on this device": opt-in, filled in by the script, absent without it. -->
+            <div id="remember-scheda" data-i18n={JSON.stringify({ label: t("remember.label"), note: t("remember.note"), forget: t("remember.forget"), forgotten: t("remember.forgotten") })}></div>
 
             <!-- Honeypot: humans never see it; a bot that fills it is dropped. -->
             <div class="sr-only" aria-hidden="true">
@@ -85,7 +85,7 @@ const legend = "bg-bubble rounded-pill px-4 py-1 font-hand text-2xl/tight text-i
             </div>
 
             <Stack direction="row" gap="sm" align="center" wrap>
-              <Button type="submit" size="lg">{t("intake.submit")}</Button>
+              <Button type="submit" size="lg" class="w-full sm:w-auto">{t("intake.submit")}</Button>
               {whatsapp && <Button href={whatsapp} external variant="secondary" size="lg">{t("contact.whatsapp")}</Button>}
             </Stack>
             <p class="text-sm text-ink-muted">{t("intake.privacy")} <a href={url("/privacy/")} class="text-accent underline underline-offset-4">{t("footer.privacy")}</a>.</p>

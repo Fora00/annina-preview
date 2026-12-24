@@ -40,6 +40,7 @@ export const mockData: Data = {
   listInbox: () => rpc("listInbox"),
   countOpenInbox: () => rpc("countOpenInbox"),
   markInboxHandled: (id) => rpc("markInboxHandled", id),
+  correctInboxContacts: (row, contacts) => rpc("correctInboxContacts", row.id, contacts),
   declineRequest: (id, note) => rpc("declineRequest", id, note),
   async sendConfirmation(inboxId, kind, appointment, note) {
     try { return await rpc("sendConfirmation", inboxId, kind, appointment, note); }

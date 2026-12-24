@@ -38,7 +38,7 @@ try {
   await page.type("#telefono", "333 123 4567");
   await page.type("#email", "giulia@example.com");
   await page.type("#cane", "Fido");
-  await page.type("#servizio", "Bagno");
+  await page.click('input[name="servizio"][value^="Bagno"]');
   // With JS the calendar is the way to say when. Wait for it BEFORE touching the breed: once it is
   // ready it replaces the breed text box with Annina's list, and typing into a hidden box would land
   // in whatever field was focused last (this test once made a dog called "FidoMeticcio").
@@ -81,13 +81,17 @@ try {
   await clickText("button", "Registra consenso");
   await page.waitForFunction(() => !document.body.innerText.includes("Nessun consenso firmato"), { timeout: 5000 });
   check("consent registered, warning gone", true);
+  check("the record is folded and nothing asks to be saved", await page.evaluate(() => [...document.querySelectorAll("[data-fold]")].every((d) => !d.open) && document.querySelector(".save-bar").hidden));
+  await page.evaluate(() => document.querySelectorAll("[data-fold]").forEach((d) => { d.open = true; }));
   await page.type("#f-health_notes", "Pelle sensibile, shampoo dermatologico");
   await page.type("#f-products", "Shampoo dermatologico X");
-  await page.evaluate(() => { window.__beforeSave = document.querySelector("form:last-of-type #f-service"); });
+  await page.evaluate(() => { window.__beforeSave = document.querySelector("#f-service"); });
   await clickText("button", "Salva scheda");
   await page.waitForFunction(() => document.body.innerText.includes("Scheda salvata"), { timeout: 5000 });
   await page.waitForFunction(() => !window.__beforeSave.isConnected, { timeout: 5000 }); // the page redraws after saving: typing before that is lost
-  await page.type('form:last-of-type #f-service', "Bagno completo");
+  check("after saving, the folds she opened are still open and the summary shows the notes", await page.evaluate(() => document.querySelector('[data-fold=health]').open && document.querySelector('[data-fold=health] .peek').textContent.includes('Pelle sensibile')));
+  await page.evaluate(() => { document.querySelector('[data-fold=visit]').open = true; });
+  await page.type('#f-service', "Bagno completo");
   await clickText("button", "Aggiungi visita");
   await page.waitForFunction(() => document.body.innerText.includes("Bagno completo"), { timeout: 5000 });
   check("visit added to history", true);

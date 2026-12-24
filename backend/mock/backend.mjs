@@ -21,6 +21,7 @@ import { MAX_BODY_BYTES, validate } from "../supabase/functions/_shared/validate
 import { intakeCheck, intakeFields, requestCheck, requestFields } from "../supabase/functions/_shared/specs.ts";
 import { buildFeed } from "../supabase/functions/_shared/ics-feed.ts";
 import { holidaysToAdd } from "../supabase/functions/_shared/holidays.ts";
+import { correctContacts } from "../supabase/functions/_shared/client-contacts.ts";
 import { NO_CONTACTS, checkContacts, checkListino } from "../supabase/functions/_shared/studio-info.ts";
 import { composeEmail } from "../supabase/functions/_shared/email.ts";
 import {
@@ -154,6 +155,11 @@ const methods = {
     const r = byId(state.inbox, id);
     if (!r) throw new Error("richiesta non trovata");
     r.handled = true; save();
+  },
+  correctInboxContacts(id, contacts) {
+    const row = byId(state.inbox, id);
+    if (!row) throw new Error("Richiesta non trovata: ricarica la pagina.");
+    row.payload = correctContacts(row.kind, row.payload, contacts); save();
   },
   importBooking(inboxId, existingDogId, startsAt, durationMin) {
     const row = state.inbox.find((r) => r.id === inboxId && r.kind === "booking" && !r.handled);

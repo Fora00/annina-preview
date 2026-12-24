@@ -22,7 +22,7 @@ const fillBasics = async (p, who) => { await p.bringToFront(); await p.type("#no
 const send = async (p) => { await Promise.all([p.waitForNavigation(), p.click("button[type=submit]")]); };
 try {
   /* ---- 1. Annina's list: the three examples she gave, editable ---- */
-  const app = await page(); await app.bringToFront(); await app.goto(`${B}/app/orari/`); await app.waitForSelector("#breeds > fieldset");
+  const app = await page(); await app.bringToFront(); await app.goto(`${B}/app/orari/`); await app.waitForSelector("#breeds > fieldset"); await app.evaluate(() => { document.querySelector("#breeds-fold").open = true; });
   const rows = await app.$$eval("#breeds > fieldset", (fs) => fs.map((f) => [f.querySelector('[id$="-name"]').value, Number(f.querySelector('[id$="-min"]').value)]));
   const find = (n) => rows.find((r) => r[0] === n)?.[1];
   check("her examples are there: labrador 1h30, shiba 2h, chihuahua 30m", find("Labrador Retriever") === 90 && find("Shiba Inu") === 120 && find("Chihuahua") === 30, JSON.stringify(rows.slice(0, 3)));
@@ -39,7 +39,7 @@ try {
   await app.evaluate(() => [...document.querySelectorAll("button")].find((b) => b.textContent.startsWith("Salva gli orari")).click());
   await app.waitForFunction(() => document.querySelector("#status")?.innerText.length > 0, { timeout: 5000 }).catch(() => {});
   check("a time under 5 minutes is refused (by the browser or the server), nothing saved", (await rpc(app, "getAvailabilitySettings")).breeds.find((b) => b.id === "jack-russell-terrier").minutes === 45);
-  await app.reload(); await app.waitForSelector("#breeds > fieldset");
+  await app.reload(); await app.waitForSelector("#breeds > fieldset"); await app.evaluate(() => { document.querySelector("#breeds-fold").open = true; });
 
   /* ---- 2. the client chooses one of those ---- */
   const a = await page(); await a.goto(`${B}/prenota/`); await ready(a);

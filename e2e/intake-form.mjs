@@ -11,7 +11,7 @@ const results = [];
 const check = (n, ok, x = "") => { results.push(ok); console.log(`${ok ? "PASS" : "FAIL"}  ${n}${x ? "  — " + x : ""}`); };
 const browser = await puppeteer.launch({ executablePath: process.env.CHROME_PATH ?? "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome", headless: true, args: ["--no-sandbox"] });
 const errors = [];
-const newPage = async () => { const p = await browser.newPage(); await p.setViewport({ width: 420, height: 900 });
+const newPage = async () => { const p = await browser.newPage(); await p.setViewport({ width: 420, height: 900 }); await p.emulateMediaFeatures([{ name: "prefers-reduced-motion", value: "reduce" }]); /* a click during smooth scrolling misses its field */
   p.on("pageerror", (e) => errors.push(String(e)));
   p.on("response", (r) => r.status() >= 400 && errors.push(r.status() + " " + r.url()));
   p.on("console", (m) => m.type() === "error" && !m.text().includes("Failed to load resource") && errors.push(m.text())); return p; };

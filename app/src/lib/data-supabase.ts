@@ -4,6 +4,7 @@ import { functionsBase, supabaseAnonKey } from "./env";
 import { friendlyError } from "@factory/common/app";
 import type { Data } from "./data";
 import { DEFAULT_SETTINGS, checkSettings } from "../../../backend/supabase/functions/_shared/availability.ts";
+import { correctContacts } from "../../../backend/supabase/functions/_shared/client-contacts.ts";
 import { checkContacts, checkListino, type Checked } from "../../../backend/supabase/functions/_shared/studio-info.ts";
 import type {
   Appointment, AppointmentRow, AvailabilitySettings, ClosureRow, Consent, Contatti, Dog, DogDetail, DogRow, EmailRow, InboxRow, ListinoRow, MailResult, Owner, Visit,
@@ -77,6 +78,13 @@ export const supabaseData: Data = {
 
   async markInboxHandled(id) {
     ok(await supabase.from("inbox").update({ handled: true }).eq("id", id));
+  },
+
+  async correctInboxContacts(row, contacts) {
+    const payload = correctContacts(row.kind, row.payload, contacts);
+    // select(): a row hidden by RLS or gone is not an error for PostgREST, it is just zero rows.
+    const saved = ok(await supabase.from("inbox").update({ payload }).eq("id", row.id).select("id"));
+    if (!saved || saved.length === 0) throw new Error("Richiesta non trovata: ricarica la pagina.");
   },
 
   async declineRequest(inboxId, note) {

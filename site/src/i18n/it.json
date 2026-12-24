@@ -59,6 +59,7 @@
     "dog": "Nome del cane",
     "breed": "Razza (facoltativa)",
     "service": "Di cosa ha bisogno?",
+    "serviceUnsure": "Non so, consigliami tu",
     "days": "Giorni e orari che ti vanno bene",
     "message": "Altro che dobbiamo sapere",
     "submit": "Invia la richiesta",

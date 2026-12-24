@@ -23,6 +23,25 @@ import AppLayout from "../../../layouts/AppLayout.astro";
     const section = (title: string, ...children: (Node | string | null)[]) =>
       el("section", { class: "section" }, el("h2", {}, title), ...children);
 
+    /** Which folds she opened, kept across the redraw that follows a save. */
+    const opened = new Set<string>();
+    function fold(key: string, title: string, peek: (string | null | undefined)[], ...fields: Node[]) {
+      const inside = peek.filter(Boolean).join(" · ");
+      const box = el("details", { class: "fold", open: opened.has(key), "data-fold": key },
+        el("summary", {}, el("span", {}, el("strong", {}, title), el("span", { class: "peek" }, inside || "Ancora vuoto: tocca per scrivere"))),
+        el("div", { class: "grid-form" }, ...fields));
+      box.addEventListener("toggle", () => { if (box.open) opened.add(key); else opened.delete(key); });
+      return box;
+    }
+
+    /** The right phone keyboard for each field. */
+    function keyboards(form: HTMLElement) {
+      const modes: Record<string, string> = { birth_year: "numeric", weight_kg: "decimal", price_eur: "decimal", owner_phone: "tel", owner_email: "email" };
+      for (const [name, value] of Object.entries(modes)) form.querySelector(`[name="${name}"]`)?.setAttribute("inputmode", value);
+      for (const name of ["name", "owner_name"]) form.querySelector(`[name="${name}"]`)?.setAttribute("autocapitalize", "words");
+      form.querySelectorAll("input").forEach((i) => i.setAttribute("autocomplete", "off")); // a client's data, not hers
+    }
+
     function view(d: DogDetail, reload: () => Promise<void>) {
       const { dog, owner } = d;
       document.title = `${dog.name} · Area Annina`;
@@ -46,25 +65,35 @@ import AppLayout from "../../../layouts/AppLayout.astro";
       });
 
       /* the health file */
-      const form = el("form", { class: "card grid-form" },
-        field("name", "Nome del cane", dog.name, { required: true }),
-        field("breed", "Razza", dog.breed),
-        field("birth_year", "Anno di nascita", dog.birth_year, { type: "number" }),
-        field("weight_kg", "Peso (kg)", dog.weight_kg, { type: "number", step: "0.1" }),
-        field("coat", "Tipo di pelo", dog.coat),
-        field("frequency", "Ogni quanto deve tornare", dog.frequency),
-        field("health_notes", "Salute (pelle, cuore, età…)", dog.health_notes, { multiline: true, span: true }),
-        field("allergies", "Allergie", dog.allergies, { multiline: true, span: true }),
-        field("behaviour", "Carattere (paure, phon, morsi…)", dog.behaviour, { multiline: true, span: true }),
-        field("products", "Prodotti che funzionano (es. shampoo)", dog.products, { multiline: true, span: true }),
-        field("notes", "Altre note", dog.notes, { multiline: true, span: true }),
-        el("h3", { class: "span-all", style: "font-weight:700" }, "Proprietario"),
-        field("owner_name", "Nome", owner?.name),
-        field("owner_phone", "Telefono", owner?.phone, { type: "tel" }),
-        field("owner_email", "Email", owner?.email, { type: "email" }),
-        el("div", { class: "span-all" }, el("button", { class: "btn", type: "submit" }, "Salva scheda")));
+      // Folded, because on a phone it was three screens long; each summary shows what is written inside.
+      const form = el("form", { class: "card", novalidate: true },
+        fold("dog", "Il cane", [dog.breed, dog.birth_year ? `nato nel ${dog.birth_year}` : null, dog.weight_kg ? `${dog.weight_kg} kg` : null, dog.coat],
+          field("name", "Nome del cane", dog.name, { required: true }),
+          field("breed", "Razza", dog.breed),
+          field("birth_year", "Anno di nascita", dog.birth_year, { type: "number" }),
+          field("weight_kg", "Peso (kg)", dog.weight_kg, { type: "number", step: "0.1" }),
+          field("coat", "Tipo di pelo", dog.coat),
+          field("frequency", "Ogni quanto deve tornare", dog.frequency)),
+        fold("health", "Salute e carattere", [dog.health_notes, dog.allergies ? `Allergie: ${dog.allergies}` : null, dog.behaviour],
+          field("health_notes", "Salute (pelle, cuore, età…)", dog.health_notes, { multiline: true, span: true }),
+          field("allergies", "Allergie", dog.allergies, { multiline: true, span: true }),
+          field("behaviour", "Carattere (paure, phon, morsi…)", dog.behaviour, { multiline: true, span: true })),
+        fold("notes", "Prodotti e note", [dog.products, dog.notes],
+          field("products", "Prodotti che funzionano (es. shampoo)", dog.products, { multiline: true, span: true }),
+          field("notes", "Altre note", dog.notes, { multiline: true, span: true })),
+        fold("owner", "Proprietario e contatti", [owner?.name, owner?.phone, owner?.email],
+          field("owner_name", "Nome", owner?.name),
+          field("owner_phone", "Telefono", owner?.phone, { type: "tel" }),
+          field("owner_email", "Email", owner?.email, { type: "email" })),
+        el("div", { class: "save-bar", hidden: true }, el("button", { class: "btn big", type: "submit" }, "Salva scheda")));
+      keyboards(form);
+      // Nothing to save until she changes something.
+      form.addEventListener("input", () => { form.querySelector<HTMLElement>(".save-bar")!.hidden = false; });
       form.addEventListener("submit", (ev) => {
         ev.preventDefault();
+        // The browser cannot point at a field inside a closed fold: open it first.
+        const wrong = form.querySelector<HTMLInputElement>("input:invalid, textarea:invalid");
+        if (wrong) { wrong.closest("details")!.open = true; wrong.reportValidity(); return; }
         const fd = new FormData(form);
         void attempt(async () => {
           const name = text(fd, "name");
@@ -84,13 +113,16 @@ import AppLayout from "../../../layouts/AppLayout.astro";
 
       /* visits */
       const today = new Date().toISOString().slice(0, 10);
-      const visitForm = el("form", { class: "card grid-form" },
+      const visitForm = el("form", { class: "grid-form" },
         field("visited_on", "Giorno", today, { type: "date", required: true }),
         field("service", "Servizio", null),
         field("products_used", "Prodotti usati", null),
         field("price_eur", "Prezzo (€)", null, { type: "number", step: "0.5" }),
         field("notes", "Note sulla seduta", null, { multiline: true, span: true }),
         el("div", { class: "span-all" }, el("button", { class: "btn", type: "submit" }, "Aggiungi visita")));
+      keyboards(visitForm);
+      const visitBox = el("div", { class: "card" }, el("details", { class: "fold", "data-fold": "visit" },
+        el("summary", {}, el("span", {}, el("strong", {}, "Scrivi una visita"))), visitForm));
       visitForm.addEventListener("submit", (ev) => {
         ev.preventDefault();
         const fd = new FormData(visitForm);
@@ -118,14 +150,15 @@ import AppLayout from "../../../layouts/AppLayout.astro";
           owner?.phone ? el("a", { class: "btn secondary", href: telUrl(owner.phone) }, "Chiama") : null,
           owner?.phone ? el("a", { class: "btn secondary", href: whatsappUrl(owner.phone), target: "_blank", rel: "noopener" }, "WhatsApp") : null),
         owner?.name || owner?.phone ? el("p", { class: "muted", style: "margin-top:.5rem" }, [owner?.name, owner?.phone].filter(Boolean).join(" · ")) : null,
-        section("Consenso", consentBox, d.consents.length === 0 ? paper : null),
-        section("Cartella clinica", form),
+        d.consents.length === 0 ? section("Consenso", consentBox, paper) : null,
+        section("Scheda", form),
         section("Prossimi appuntamenti", upcoming.length
           ? el("ul", { class: "list" }, ...upcoming.reverse().map((a) => appointmentItem(
               { ...a, dog_name: dog.name, owner_name: owner?.name ?? null, owner_phone: owner?.phone ?? null } satisfies AppointmentRow,
               { reload, bufferMin, withDay: true })))
           : el("p", { class: "muted" }, "Nessun appuntamento in programma.")),
-        section("Storico visite", visitForm, visits),
+        section("Storico visite", visitBox, visits),
+        d.consents.length > 0 ? section("Consenso", consentBox) : null,
       ];
     }
 

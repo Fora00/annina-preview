@@ -8,6 +8,7 @@ import BaseLayout from "../../layouts/BaseLayout.astro";
 import PageBand from "../../components/PageBand.astro";
 import FormField from "../../components/FormField.astro";
 import { forms } from "../../contact.ts";
+import { services } from "../../content.ts";
 import { loadContacts } from "../../lib/studio.ts";
 import { i18n } from "../../i18n/dictionaries.ts";
 import { emailActive, url } from "../../lib/path.ts";
@@ -38,10 +39,10 @@ const { whatsapp } = await loadContacts();
           <!-- Plain POST, zero JS: the edge function stores the request and
                answers with a redirect to /grazie/. -->
           <form method="post" action={forms.request} class="grid gap-5">
-            <FormField id="nome" label={t("book.name")} required autocomplete="name" maxlength={120} />
+            <FormField id="nome" label={t("book.name")} required words autocomplete="name" maxlength={120} />
             <FormField id="telefono" label={t("book.phone")} type="tel" required autocomplete="tel" maxlength={40} />
             <FormField id="email" label={t("book.email")} hint={t(emailActive ? "book.emailHint" : "book.emailHintOff")} type="email" required autocomplete="email" maxlength={160} />
-            <FormField id="cane" label={t("book.dog")} required maxlength={120} />
+            <FormField id="cane" label={t("book.dog")} required words maxlength={120} />
             <!-- With JavaScript this becomes Annina's own list of breeds (each with the time she
                  decided) and this box is only for "other breed". Without it, a visitor just types. -->
             <div id="razza-field">
@@ -50,9 +51,16 @@ const { whatsapp } = await loadContacts();
             <datalist id="razze-comuni">{COMMON_BREEDS.map((name) => <option value={name} />)}</datalist>
             <input type="hidden" name="razza_id" value="" />
 
-            <!-- "Remember my details on this device": opt-in, filled in by the script, absent without it. -->
-            <div id="remember-prenota" data-i18n={JSON.stringify({ label: t("remember.label"), note: t("remember.note"), forget: t("remember.forget"), forgotten: t("remember.forgotten") })}></div>
-            <FormField id="servizio" label={t("book.service")} maxlength={120} />
+            <!-- One tap instead of typing. Plain radios: no JavaScript, and nothing is sent if none is picked. -->
+            <fieldset class="grid gap-2">
+              <legend class="mb-1 text-sm font-semibold text-ink">{t("book.service")}</legend>
+              {[...services.map((s) => s.title), t("book.serviceUnsure")].map((title) => (
+                <label class="flex min-h-12 cursor-pointer items-center gap-3 rounded-lg border border-line-strong bg-surface-raised px-3 py-2 text-ink has-checked:border-accent has-checked:bg-accent-muted">
+                  <input type="radio" name="servizio" value={title} class="size-5 shrink-0 accent-accent" />
+                  <span>{title}</span>
+                </label>
+              ))}
+            </fieldset>
             <!-- The calendar needs JS and the endpoint; until it has loaded (or if it never
                  does) it stays hidden and the text box below is the way to say when. -->
             <div
@@ -78,13 +86,15 @@ const { whatsapp } = await loadContacts();
             </div>
             <FormField id="messaggio" label={t("book.message")} multiline maxlength={1500} />
 
+            <!-- "Remember my details on this device": opt-in, filled in by the script, absent without it. -->
+            <div id="remember-prenota" data-i18n={JSON.stringify({ label: t("remember.label"), note: t("remember.note"), forget: t("remember.forget"), forgotten: t("remember.forgotten") })}></div>
             <!-- Honeypot: humans never see it; a bot that fills it is dropped. -->
             <div class="sr-only" aria-hidden="true">
               <label>Non compilare <input type="text" name="website" tabindex="-1" autocomplete="off" /></label>
             </div>
 
             <Stack direction="row" gap="sm" align="center" wrap>
-              <Button type="submit" size="lg">{t("book.submit")}</Button>
+              <Button type="submit" size="lg" class="w-full sm:w-auto">{t("book.submit")}</Button>
               {whatsapp && <Button href={whatsapp} external variant="secondary" size="lg">{t("contact.whatsapp")}</Button>}
             </Stack>
             <p class="text-sm text-ink-muted">{t("book.privacy")} <a href={url("/privacy/")} class="text-accent underline underline-offset-4">{t("footer.privacy")}</a>. {whatsapp && t("book.fallback")}</p>

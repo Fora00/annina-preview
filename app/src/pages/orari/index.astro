@@ -11,27 +11,30 @@ import { COMMON_BREEDS } from "../../lib/availability";
 
   <section aria-labelledby="week-title" style="margin-top:2rem">
     <h2 id="week-title" style="font-size:1.25rem;font-weight:700;margin-bottom:.25rem">Settimana tipo</h2>
-    <p class="muted" style="margin-bottom:.75rem">Lascia vuote le fasce dei giorni di chiusura. Si possono usare due fasce al giorno, per esempio mattina e pomeriggio.</p>
+    <p class="muted" style="margin-bottom:.75rem">Tocca un giorno per cambiarlo. Per un giorno di chiusura lascia vuote le fasce.</p>
     <form id="settings" class="card">
-      <div id="week" style="display:grid;gap:.75rem;grid-template-columns:repeat(auto-fit,minmax(15rem,1fr))"></div>
+      <div id="week"></div>
 
-      <h3 style="font-weight:700;margin:1.5rem 0 .25rem">Razze e tempo di lavoro</h3>
+      <details id="breeds-fold" class="fold">
+      <summary><span><strong>Razze e tempo di lavoro</strong><span class="peek" id="breeds-peek"></span></span></summary>
       <p class="muted" style="margin-bottom:.75rem">
         Le razze che il cliente può scegliere, ognuna con il tempo che ti serve. Per esempio labrador 90 minuti, shiba 120,
         chihuahua 30. Il cliente ne sceglie una e il calendario gli offre solo gli orari in cui ci stai. Se la sua razza non
         c'è, sceglie «Altra razza» e vale il tempo di base, che trovi in «Avanzate».
       </p>
       <div id="breeds" style="display:grid;gap:.75rem"></div>
-      <button id="add-breed" type="button" class="btn secondary" style="margin-top:.75rem">Aggiungi una razza</button>
+      <button id="add-breed" type="button" class="btn secondary" style="margin:.75rem 0 1rem">Aggiungi una razza</button>
       <datalist id="razze-comuni">{COMMON_BREEDS.map((name) => <option value={name} />)}</datalist>
 
-      <details id="advanced" style="margin-top:1.5rem">
-        <summary style="cursor:pointer;min-height:2.75rem;display:flex;align-items:center;font-weight:700">Avanzate: pause, preavviso e altre regole</summary>
+      </details>
+
+      <details id="advanced" class="fold">
+        <summary><span><strong>Avanzate: pause, preavviso e altre regole</strong></span></summary>
         <p class="muted" style="margin-bottom:.75rem">Di solito si impostano una volta sola.</p>
         <div class="grid-form" id="rules"></div>
       </details>
 
-      <div style="margin-top:1.25rem"><button class="btn" type="submit">Salva gli orari</button></div>
+      <div class="save-bar"><button class="btn big" type="submit">Salva gli orari</button></div>
     </form>
   </section>
 
@@ -76,6 +79,7 @@ import { COMMON_BREEDS } from "../../lib/availability";
     ] as const;
     const SLOTS_PER_DAY = 2;
     const MAX_BREEDS = 100;
+    const NEXT_CLOSURES = 3;
 
     const dayFmt = new Intl.DateTimeFormat("it-IT", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
     const shortFmt = new Intl.DateTimeFormat("it-IT", { weekday: "short", day: "numeric", month: "short" });
@@ -91,20 +95,30 @@ import { COMMON_BREEDS } from "../../lib/availability";
       renderBreeds(s.breeds);
       render($("#week"), ...DAYS.map(([key, name]) => {
         const windows = s.weekly[key] ?? [];
-        const row = el("fieldset", { class: "card", style: "margin:0;padding:.75rem 1rem" }, el("legend", { style: "font-weight:700;padding:0 .25rem" }, name));
+        const peek = el("span", { class: "peek" });
+        const body = el("div", { role: "group", "aria-label": name, style: "padding-bottom:1rem" });
         for (let i = 0; i < SLOTS_PER_DAY; i++) {
           const w = windows[i];
           // Start and end side by side: two inputs per line keeps a phone screen short.
-          row.append(el("div", { style: "display:grid;grid-template-columns:1fr 1fr;gap:.5rem;margin-top:.5rem" },
+          body.append(el("div", { style: "display:grid;grid-template-columns:1fr 1fr;gap:.5rem;margin-top:.5rem" },
             timeInput(`d${key}-${i}-a`, `${PARTS[i]}: dalle`, w?.[0] ?? ""),
             timeInput(`d${key}-${i}-b`, "alle", w?.[1] ?? "")));
         }
+        // One line per day, readable without opening it.
+        const describe = () => {
+          const v = [...body.querySelectorAll("input")].map((x) => x.value);
+          const spans = [[v[0], v[1]], [v[2], v[3]]].filter(([a, b]) => a || b).map(([a, b]) => `${a || "?"}–${b || "?"}`);
+          peek.textContent = spans.length ? spans.join(" · ") : "Chiuso";
+        };
+        describe();
+        body.addEventListener("input", describe);
+        const row = el("details", { class: "fold", "data-day": key }, el("summary", {}, el("span", {}, el("strong", {}, name), peek)), body);
         return row;
       }));
 
       const num = (id: string, label: string, value: number, min: number, max: number, hint?: string) =>
         el("div", { class: "field" }, el("label", { for: id }, label),
-          el("input", { id, name: id, type: "number", min, max, step: 1, class: "input", value, required: true }),
+          el("input", { id, name: id, type: "number", inputmode: "numeric", min, max, step: 1, class: "input", value, required: true }),
           hint ? el("span", { class: "muted", style: "font-size:.8rem" }, hint) : null);
       render($("#rules"),
         num("defaultDurationMin", "Tempo per un'altra razza o un meticcio (minuti)", s.defaultDurationMin, 15, 600, "Vale anche se il cliente non sceglie nessuna razza."),
@@ -121,7 +135,7 @@ import { COMMON_BREEDS } from "../../lib/availability";
       const row = el("fieldset", { class: "card", "data-id": breed?.id ?? "", style: "margin:0;padding:.75rem 1rem" });
       const n = String(Math.random()).slice(2, 8); // unique ids for the labels of this row
       const name = el("input", { id: `br-${n}-name`, class: "input", value: breed?.name ?? "", maxlength: 60, required: true, list: "razze-comuni", autocomplete: "off" });
-      const minutes = el("input", { id: `br-${n}-min`, type: "number", class: "input", min: 5, max: 600, step: 5, value: breed?.minutes ?? 60, required: true });
+      const minutes = el("input", { id: `br-${n}-min`, type: "number", inputmode: "numeric", class: "input", min: 5, max: 600, step: 5, value: breed?.minutes ?? 60, required: true });
       const shown = el("span", { class: "muted", "aria-live": "polite" });
       const refresh = () => { shown.textContent = Number(minutes.value) > 0 ? `= ${human(Number(minutes.value))}` : ""; };
       minutes.addEventListener("input", refresh);
@@ -129,15 +143,16 @@ import { COMMON_BREEDS } from "../../lib/availability";
       const remove = el("button", { type: "button", class: "btn secondary", "aria-label": `Togli ${breed?.name ?? "questa razza"}` }, "Togli");
       remove.addEventListener("click", () => row.remove());
       row.append(
-        el("div", { style: "display:grid;grid-template-columns:1fr 9rem;gap:.5rem;align-items:end" },
+        el("div", { style: "display:grid;grid-template-columns:1fr 6.5rem;gap:.5rem;align-items:end" },
           el("div", { class: "field" }, el("label", { for: name.id }, "Razza"), name),
-          el("div", { class: "field" }, el("label", { for: minutes.id }, "Tempo (minuti)"), minutes)),
+          el("div", { class: "field" }, el("label", { for: minutes.id }, "Minuti"), minutes)),
         el("div", { class: "row", style: "margin-top:.5rem" }, shown, remove));
       return row;
     }
 
     function renderBreeds(list: Breed[]) {
       render($("#breeds"), ...list.map((b) => breedRow(b)));
+      $("#breeds-peek").textContent = list.length === 0 ? "Nessuna razza" : list.map((b) => `${b.name} ${human(b.minutes)}`).join(" · ");
     }
 
     function readBreeds(): Breed[] {
@@ -178,12 +193,18 @@ import { COMMON_BREEDS } from "../../lib/availability";
       const rows = await data.listClosures();
       const box = $<HTMLElement>("#closures");
       if (rows.length === 0) { render(box, el("p", { class: "muted" }, "Nessuna chiusura.")); return; }
-      render(box, el("ul", { class: "list" }, ...rows.map((c) =>
+      const items = rows.map((c) =>
         el("li", { class: "card" }, el("div", { class: "row" },
           el("div", {},
             el("strong", {}, c.starts_on === c.ends_on ? dayFmt.format(parse(c.starts_on)) : `${shortFmt.format(parse(c.starts_on))} → ${shortFmt.format(parse(c.ends_on))}`),
             c.note ? el("span", { class: "muted" }, ` · ${c.note}`) : null),
-          el("button", { class: "btn secondary", type: "button", "aria-label": `Elimina la chiusura ${c.note ?? c.starts_on}` }, "Elimina"))))));
+          el("button", { class: "btn secondary", type: "button", "aria-label": `Elimina la chiusura ${c.note ?? c.starts_on}` }, "Elimina"))));
+      // The next ones in view, the rest (a year of holidays) one tap away.
+      const rest = items.slice(NEXT_CLOSURES);
+      const wasOpen = box.querySelector("details")?.open ?? false;
+      render(box, el("ul", { class: "list" }, ...items.slice(0, NEXT_CLOSURES)),
+        rest.length ? el("details", { class: "fold", open: wasOpen, style: "border:0" },
+          el("summary", {}, el("span", {}, el("strong", {}, `Altre ${rest.length} chiusure`))), el("ul", { class: "list" }, ...rest)) : null);
       // Wire the delete buttons after render (el() children only carry text).
       box.querySelectorAll("button").forEach((btn, i) => btn.addEventListener("click", () =>
         void attempt(async () => { await data.deleteClosure(rows[i]!.id); say("Chiusura eliminata."); await Promise.all([loadClosures(), loadPreview()]); })));
@@ -205,7 +226,7 @@ import { COMMON_BREEDS } from "../../lib/availability";
       }
       render(box,
         el("p", {}, el("strong", {}, `${dates.length} giorni prenotabili`), el("span", { class: "muted" }, ` nei prossimi 60 giorni, per un appuntamento di ${human(durationMin)}.`)),
-        el("ul", { class: "list", style: "margin-top:.75rem;grid-template-columns:repeat(auto-fill,minmax(12rem,1fr))" },
+        el("ul", { class: "list", style: "margin-top:.75rem;grid-template-columns:repeat(auto-fill,minmax(8.5rem,1fr))" },
           ...dates.slice(0, 12).map((d) => el("li", { class: "card" }, el("strong", {}, shortFmt.format(parse(d))),
             el("span", { class: "muted" }, ` · ${days[d]!.length} orari`)))));
     }
@@ -245,8 +266,8 @@ import { COMMON_BREEDS } from "../../lib/availability";
         });
       });
 
-      // A closed <details> cannot show the browser's "invalid field" bubble: open it when a rule inside is wrong.
-      $("#advanced").addEventListener("invalid", () => { $<HTMLDetailsElement>("#advanced").open = true; }, true);
+      // A closed <details> cannot show the browser's "invalid field" bubble: open it when something inside is wrong.
+      $("#settings").addEventListener("invalid", (ev) => { const box = (ev.target as HTMLElement).closest("details"); if (box) box.open = true; }, true);
 
       $("#add-holidays").addEventListener("click", () => void attempt(async () => {
         const btn = $<HTMLButtonElement>("#add-holidays");

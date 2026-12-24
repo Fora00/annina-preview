@@ -131,6 +131,19 @@ try {
   check("stored: 30 minutes, 14:00 tomorrow", pallina?.duration_min === 30 && new Date(pallina.starts_at).getHours() === 14);
   check("the card shows the time and the length", /14:00/.test((await cardText("Pallina")) ?? "") && /30 min/.test((await cardText("Pallina")) ?? ""));
 
+  /* a dog already on file is one tap away; a new one keeps the name already typed */
+  const agenda = page.url();
+  await page.goto(`${B}/app/appuntamenti/nuovo/`); await page.waitForSelector("#dog-picks button");
+  await page.type("#n-dog", "palli");
+  check("typing part of a name leaves the matching dog to tap", (await page.$$eval("#dog-picks button", (l) => l.map((x) => x.textContent))).join().startsWith("Pallina (Rita Bianchi)"));
+  await page.click("#dog-picks button");
+  check("one tap chooses it, with its usual time, and closes the list", (await page.$eval("#n-dog", (e) => e.value)).startsWith("Pallina") && (await page.$eval("#n-dur", (e) => e.value)) === "30" && (await page.$$("#dog-picks button")).length === 0);
+  await page.$eval("#n-dog", (e) => { e.value = ""; }); await page.type("#n-dog", "Zorro");
+  await Promise.all([page.waitForNavigation(), page.click("#new-dog-link")]);
+  await page.waitForFunction(() => document.querySelector("#f-name").value === "Zorro", { timeout: 5000 });
+  check("a dog that is not there: the new record starts with the typed name", true);
+  await page.goto(agenda); await page.waitForFunction(() => document.body.innerText.includes("Pallina"), { timeout: 5000 });
+
   /* 4 — move it */
   check("a call link and a WhatsApp link are on the card", await page.evaluate(() => { const li = [...document.querySelectorAll("li.appt")].find((x) => x.textContent.includes("Pallina")); return !!li.querySelector('a[href="tel:3337778888"]') && !!li.querySelector('a[href^="https://wa.me/393337778888"]'); }));
   await clickCard("Pallina", "Sposta");

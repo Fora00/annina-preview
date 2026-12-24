@@ -8,8 +8,8 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, "");
   <form id="new-appt" class="card grid-form" style="margin-top:.75rem">
     <div class="field span-all">
       <label for="n-dog">Cane</label>
-      <input id="n-dog" name="dog" class="input" list="dog-list" autocomplete="off" placeholder="Scrivi il nome e scegli dalla lista" required />
-      <datalist id="dog-list"></datalist>
+      <input id="n-dog" name="dog" class="input" type="search" autocomplete="off" autocapitalize="words" placeholder="Nome del cane o del proprietario" required />
+      <div id="dog-picks" class="picks" role="group" aria-label="Cani trovati"></div>
       <span id="dog-hint" class="muted"></span>
     </div>
     <div class="field">
@@ -47,7 +47,6 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, "");
       const input = $<HTMLInputElement>("#n-dog");
       const when = $<HTMLInputElement>("#n-when");
       const dur = $<HTMLSelectElement>("#n-dur");
-      render($("#dog-list"), ...dogs.map((d) => el("option", { value: label(d) })));
       if (dogs.length === 0) $("#dog-hint").textContent = "Non ci sono ancora cani: creane uno.";
 
       // 15-minute steps, 15 min … 4 h
@@ -84,13 +83,28 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, "");
         box.textContent = clashes.length ? `Attenzione: si sovrappone a ${conflictText(clashes)}.` : "";
       }
 
-      input.addEventListener("input", suggest);
-      input.addEventListener("change", suggest);
+      /** Up to five matches, one tap each: a browser's own suggestion list is easy to miss on a phone. */
+      const fold = (t: string) => t.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+      const newDog = $<HTMLAnchorElement>("#new-dog-link");
+      const newDogBase = newDog.href;
+      function showPicks() {
+        const typed = input.value.trim();
+        const found = chosen() ? [] : dogs.filter((d) => fold(label(d)).includes(fold(typed))).slice(0, 5);
+        render($("#dog-picks"), ...found.map((d) => {
+          const pick = el("button", { type: "button" }, label(d));
+          pick.addEventListener("click", () => { input.value = label(d); showPicks(); suggest(); });
+          return pick;
+        }));
+        if (dogs.length > 0 && !chosen()) $("#dog-hint").textContent = found.length ? "" : "Nessun cane con questo nome: crealo con il pulsante qui sotto.";
+        newDog.href = typed && !chosen() ? `${newDogBase}&nome=${encodeURIComponent(typed)}` : newDogBase;
+      }
+      input.addEventListener("input", () => { showPicks(); suggest(); });
       for (const c of [when, dur]) c.addEventListener("change", () => void attempt(showConflicts));
 
       const preset = new URLSearchParams(location.search).get("dog");
       const presetDog = preset ? dogs.find((d) => d.id === preset) : undefined;
       if (presetDog) input.value = label(presetDog);
+      showPicks();
       suggest();
       await showConflicts();
 

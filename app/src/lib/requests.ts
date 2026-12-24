@@ -3,6 +3,7 @@
  * Richieste shows them all, Oggi only the ones still waiting ("Da rispondere").
  */
 import { setAppBadge } from "@factory/common/pwa-client";
+import { contactsOf, correctedContacts } from "../../../backend/supabase/functions/_shared/client-contacts.ts";
 import { durationFor } from "./availability";
 import { data } from "./data";
 import { emailActive } from "./env";
@@ -19,6 +20,7 @@ const LABELS: Record<string, string> = {
   owner_name: "Proprietario", owner_phone: "Telefono", owner_email: "Email", dog_name: "Cane",
   breed: "Razza", birth_year: "Anno di nascita", weight_kg: "Peso (kg)", coat: "Pelo",
   health_notes: "Salute", allergies: "Allergie", behaviour: "Carattere",
+  contatto_originale_telefono: "Telefono scritto dal cliente", contatto_originale_email: "Email scritta dal cliente",
   signed_name: "Firmato da", consent_version: "Testo del consenso",
 };
 // `consent` is shown as who signed; `razza_id` is a code, the breed's name is already shown under "Razza".
@@ -54,6 +56,37 @@ function contact(payload: Record<string, string>, prefill?: string) {
     el("a", { href: `tel:${phone.replace(/[^\d+]/g, "")}`, class: "btn secondary" }, "Chiama"),
     el("a", { href: whatsappUrl(phone, prefill), class: "btn secondary", target: "_blank", rel: "noopener noreferrer" }, prefill ? "Avvisa su WhatsApp" : "WhatsApp"),
   );
+}
+
+/**
+ * "Correggi telefono o email": the client typed it wrong. Offered while the request still leads somewhere;
+ * once accepted and left behind, the contacts that count are the ones in the dog's record.
+ */
+function contactFix(row: InboxRow, reload: () => Promise<void>) {
+  const accepted = justAccepted.get(row.id);
+  if (row.outcome === "accepted" && !accepted) return null;
+  const now = contactsOf(row.kind, row.payload);
+  const phone = el("input", { id: `fix-phone-${row.id}`, type: "tel", class: "input", value: now.phone, autocomplete: "off" });
+  const email = el("input", { id: `fix-email-${row.id}`, type: "email", class: "input", value: now.email, autocomplete: "off" });
+  return el("details", { "data-contact-fix": "", style: "margin-top:.5rem" },
+    el("summary", { class: "muted", style: SUMMARY }, "Correggi telefono o email"),
+    el("div", { class: "grid-form", style: "margin-top:.5rem" },
+      el("div", { class: "field" }, el("label", { for: phone.id }, "Telefono"), phone),
+      el("div", { class: "field" }, el("label", { for: email.id }, "Email"), email),
+      el("div", { class: "span-all" }, button("Salva contatti", () => attempt(async () => {
+        const contacts = { phone: phone.value.trim(), email: email.value.trim() };
+        await data.correctInboxContacts(row, contacts);
+        // Already accepted: the record was made with the wrong contacts, so correct it there too.
+        if (accepted) {
+          const patch = {
+            ...(contacts.phone !== now.phone ? { phone: contacts.phone || null } : {}),
+            ...(contacts.email !== now.email ? { email: contacts.email || null } : {}),
+          };
+          await data.saveDog(accepted.dogId, {}, patch);
+        }
+        await reload(); // reloading clears the status line, so say it AFTER
+        say(accepted ? "Contatti corretti, anche nella scheda del cane." : "Contatti corretti.");
+      }), "secondary"))));
 }
 
 /** The message to send a client whose request was declined; her note, if any, goes in as written. */
@@ -191,6 +224,9 @@ function bookingActions(row: InboxRow, dogs: DogRow[], settings: AvailabilitySet
         const startsAt = when.value ? new Date(when.value).toISOString() : null;
         const chosen = dogs.find((d) => d.id === dogSel.value);
         const dogId = await data.importBooking(row.id, dogSel.value || null, startsAt, Number(dur.value));
+        // A returning dog keeps its record: only what she corrected on this request goes into it.
+        const corrected = correctedContacts(row.kind, row.payload);
+        if (dogSel.value && Object.keys(corrected).length > 0) await data.saveDog(dogId, {}, corrected);
         justAccepted.set(row.id, { dogId, text: acceptText(row.payload, startsAt, !chosen?.has_consent) });
         justAnswered.add(row.id);
         // Accepted is accepted: a mail problem is only reported, never undoes it.
@@ -274,7 +310,7 @@ function card(row: InboxRow, dogs: DogRow[], settings: AvailabilitySettings, rel
     mailLine(row),
     declined ? el("p", { style: "margin:.5rem 0" }, el("strong", {}, "Rifiutata"), row.outcome_note ? el("span", {}, ` — ${row.outcome_note}`) : null) : null,
     // A declined client is told on WhatsApp with the message already written (email comes later).
-    contact(row.payload, declined ? declineText(row) : undefined), acceptedNext(row), actions);
+    contact(row.payload, declined ? declineText(row) : undefined), contactFix(row, reload), acceptedNext(row), actions);
 }
 
 async function fetchAll() {

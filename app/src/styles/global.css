@@ -46,6 +46,31 @@
 /* The one action a screen is for (Accetta, Salva come fatto): bigger target for a thumb on a phone or iPad. */
 .btn.big { min-height: 3.25rem; padding: .75rem 1.75rem; font-size: 1.1rem; }
 
+/* The phone is where this is used most (2026-12-24): every target is thumb-sized, text boxes start short and grow. */
+.btn.small { min-height: 2.75rem; padding-inline: .9rem; }
+textarea.input { min-height: 4.5rem; field-sizing: content; max-height: 60vh; }
+
+/* A folded part of a long form; the summary says what is inside, so she can read without opening. */
+.fold { border-top: 1px solid var(--line); }
+.fold:first-child { border-top: 0; }
+.fold > summary { display: flex; align-items: center; gap: .75rem; min-height: 3.25rem; padding: .5rem 0; cursor: pointer; list-style: none; }
+.fold > summary::-webkit-details-marker { display: none; }
+.fold > summary::after { content: ""; flex: none; width: .55rem; height: .55rem; margin: 0 .35rem 0 auto; border: solid var(--accent); border-width: 0 2px 2px 0; transform: rotate(45deg); }
+.fold[open] > summary::after { transform: rotate(-135deg); }
+.fold > summary > span { min-width: 0; }
+.fold > summary strong { display: block; }
+.fold > summary .peek { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; color: var(--ink-muted); }
+.fold[open] > summary .peek { display: none; }
+.fold > .grid-form { padding-bottom: 1rem; }
+/* Save stays under the thumb while she scrolls a long form. */
+.save-bar { position: sticky; bottom: 0; z-index: 5; margin: 0 -.25rem; padding: .75rem .25rem calc(.25rem + env(safe-area-inset-bottom)); background: var(--surface-raised, var(--surface)); }
+.save-bar .btn { width: 100%; }
+@media (min-width: 40rem) { .save-bar .btn { width: auto; } }
+/* Tappable matches under a search box. */
+.picks { display: grid; gap: .5rem; margin-top: .5rem; }
+.picks button { min-height: 3rem; padding: .5rem 1rem; text-align: left; border: 1px solid var(--line); border-radius: .75rem; background: var(--surface); color: var(--ink); font: inherit; cursor: pointer; }
+.picks button:hover { border-color: var(--accent); }
+
 /* "Da sapere": what to remember about a dog, on the day's appointments. */
 .know { margin-top: .5rem; padding: .5rem .75rem; border-left: 3px solid var(--accent); background: var(--surface-muted); border-radius: .25rem; }
 .know p { margin: .15rem 0; }

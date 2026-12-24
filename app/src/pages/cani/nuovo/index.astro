@@ -7,15 +7,15 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, "");
   <p><a href={`${base}/cani/`} class="muted">← Tutti i cani</a></p>
   <form id="new-dog" class="card grid-form" style="margin-top:.75rem">
     <h2 class="span-all" style="margin:0">Il cane</h2>
-    <div class="field"><label for="f-name">Nome del cane</label><input id="f-name" name="name" class="input" required autocomplete="off" /></div>
+    <div class="field"><label for="f-name">Nome del cane</label><input id="f-name" name="name" class="input" required autocomplete="off" autocapitalize="words" enterkeyhint="next" /></div>
     <div class="field"><label for="f-breed">Razza</label><input id="f-breed" name="breed" class="input" list="breeds" autocomplete="off" /><datalist id="breeds"></datalist></div>
     <h2 class="span-all" style="margin:.5rem 0 0">Il proprietario</h2>
-    <div class="field"><label for="f-owner_name">Nome</label><input id="f-owner_name" name="owner_name" class="input" autocomplete="off" /></div>
+    <div class="field"><label for="f-owner_name">Nome</label><input id="f-owner_name" name="owner_name" class="input" autocomplete="off" autocapitalize="words" enterkeyhint="next" /></div>
     <div class="field"><label for="f-owner_phone">Telefono</label><input id="f-owner_phone" name="owner_phone" type="tel" inputmode="tel" class="input" autocomplete="off" /></div>
     <details class="span-all">
       <summary class="font-semibold" style="cursor:pointer;min-height:2.75rem;display:flex;align-items:center">Altri dati: email, salute, carattere, consenso (anche dopo)</summary>
       <div class="grid-form" style="margin-top:.75rem">
-        <div class="field span-all"><label for="f-owner_email">Email del proprietario</label><input id="f-owner_email" name="owner_email" type="email" class="input" autocomplete="off" /></div>
+        <div class="field span-all"><label for="f-owner_email">Email del proprietario</label><input id="f-owner_email" name="owner_email" type="email" inputmode="email" class="input" autocomplete="off" /></div>
         <div class="field"><label for="f-birth_year">Anno di nascita</label><input id="f-birth_year" name="birth_year" type="number" inputmode="numeric" min="1990" max="2100" class="input" /></div>
         <div class="field"><label for="f-weight_kg">Peso (kg)</label><input id="f-weight_kg" name="weight_kg" type="number" inputmode="decimal" step="0.1" min="0" class="input" /></div>
         <div class="field span-all"><label for="f-coat">Tipo di pelo</label><input id="f-coat" name="coat" class="input" /></div>
@@ -44,6 +44,9 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, "");
       const settings = await data.getAvailabilitySettings().catch(() => null);
       const names = [...(settings?.breeds.map((b) => b.name) ?? []), ...COMMON_BREEDS];
       render($("#breeds"), ...[...new Set(names)].map((n) => el("option", { value: n })));
+
+      // From "new appointment": the name she had already typed there.
+      $<HTMLInputElement>("#f-name").value = new URLSearchParams(location.search).get("nome") ?? "";
 
       $<HTMLFormElement>("#new-dog").addEventListener("submit", (ev) => {
         ev.preventDefault();

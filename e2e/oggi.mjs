@@ -80,7 +80,7 @@ try {
   /* Orari */
   await page.goto(`${B}/app/orari/`);
   await page.waitForSelector("#closures li");
-  check("the rules are folded, the week is not", await page.evaluate(() => !document.querySelector("#bufferMin").checkVisibility() && document.querySelector("#d2-0-a").checkVisibility()));
+  check("the rules are folded; each day is one readable line", await page.evaluate(() => !document.querySelector("#bufferMin").checkVisibility() && document.querySelector("[data-day=\"2\"] .peek").checkVisibility() && document.querySelector("[data-day=\"2\"] .peek").textContent.includes("09:00")));
   await page.evaluate(() => { document.querySelector("#capacity").value = "0"; document.querySelector("#settings button[type=submit]").click(); });
   check("a wrong rule opens its section instead of failing silently", await page.$eval("#bufferMin", (e) => e.checkVisibility()));
   const closures = await rpc("listClosures");

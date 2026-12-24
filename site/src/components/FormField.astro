@@ -15,12 +15,14 @@ interface Props {
   max?: number;
   step?: number | string;
   inputmode?: "decimal" | "numeric" | "text" | "tel" | "email";
+  /** Phone keyboard: capital letter on every word, for names. */
+  words?: boolean;
   /** id of a <datalist> offering suggestions (native, works without JavaScript). */
   list?: string;
 }
 const {
   id, label, type = "text", required = false, multiline = false, autocomplete, maxlength,
-  hint, rows = 3, min, max, step, inputmode, list,
+  hint, rows = 2, min, max, step, inputmode, list, words = false,
 } = Astro.props;
 const control =
   "w-full min-h-11 rounded-lg border border-line-strong bg-surface-raised px-3 py-2.5 text-ink";
@@ -34,11 +36,12 @@ const hintId = hint ? `${id}-hint` : undefined;
   {hint && <p id={hintId} class="text-sm text-ink-muted">{hint}</p>}
   {
     multiline ? (
-      <textarea id={id} name={id} rows={rows} required={required} maxlength={maxlength} aria-describedby={hintId} class={control} />
+      <textarea id={id} name={id} rows={rows} required={required} maxlength={maxlength} aria-describedby={hintId} class={`${control} field-sizing-content max-h-[60vh] min-h-20`} />
     ) : (
       <input
         id={id} name={id} type={type} required={required} autocomplete={autocomplete} maxlength={maxlength}
         min={min} max={max} step={step} inputmode={inputmode} list={list} aria-describedby={hintId} class={control}
+        autocapitalize={words ? "words" : undefined} enterkeyhint="next"
       />
     )
   }

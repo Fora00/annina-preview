@@ -11,6 +11,7 @@
 import type {
   AppointmentRow, AvailabilitySettings, ClosureRow, Contatti, DogDetail, DogPatch, DogRow, EmailRow, InboxRow, ListinoInput, ListinoRow, MailAppointment, MailResult, OwnerPatch, VisitInput,
 } from "./types";
+import type { ClientContacts } from "../../../backend/supabase/functions/_shared/client-contacts.ts";
 import { mode } from "./env";
 import { mockData } from "./data-mock";
 import { supabaseData } from "./data-supabase";
@@ -26,6 +27,8 @@ export interface Data {
   listInbox(): Promise<InboxRow[]>;
   countOpenInbox(): Promise<number>;
   markInboxHandled(id: string): Promise<void>;
+  /** Correct the phone or email the client typed wrong. Rejects with an Italian message (correctContacts). */
+  correctInboxContacts(row: InboxRow, contacts: ClientContacts): Promise<void>;
   /** Refuse a request. Frees the time it was holding; the note is kept with it. Rejects if it was already answered. */
   declineRequest(inboxId: string, note: string | null): Promise<void>;
   /**
