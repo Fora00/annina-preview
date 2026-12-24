@@ -32,7 +32,9 @@ export function validate(
 
   const values: Record<string, string> = {};
   for (const [name, rule] of Object.entries(spec)) {
-    const value = String(get(name) ?? "").trim().slice(0, rule.max ?? MAX_FIELD);
+    // A browser sends a textarea's line breaks as CRLF but counts them as one character for
+    // `maxlength`: without this a long message loses its last lines.
+    const value = String(get(name) ?? "").replace(/\r\n?/g, "\n").trim().slice(0, rule.max ?? MAX_FIELD);
     if (rule.required && value === "") return { result: "invalid" };
     values[name] = value;
   }

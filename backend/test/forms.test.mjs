@@ -97,3 +97,12 @@ test("sameRequest: a repeat is the same dog and person; without an email the pho
   for (const other of [{ ...a, cane: "Luna" }, { ...a, email: "b@x.it" }, { ...a, email: "", telefono: "444" }, { cane: "Pepe" }]) assert.ok(!sameRequest(a, other));
   assert.ok(!sameRequest({ cane: "Pepe" }, { cane: "Pepe" }), "no contact at all is never the same person");
 });
+
+test("a browser's CRLF does not eat the end of a message at maxlength", () => {
+  // What a textarea with maxlength=10 sends for "1234\n67890": the break travels as two characters.
+  const raw = { messaggio: "1234\r\n67890" };
+  assert.deepEqual(validate((name) => raw[name], { messaggio: { required: true, max: 10 } }), {
+    result: "ok",
+    values: { messaggio: "1234\n67890" },
+  });
+});
