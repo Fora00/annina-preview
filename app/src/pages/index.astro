@@ -5,6 +5,12 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, "");
 ---
 
 <AppLayout title="Oggi" active="oggi">
+  <!-- The sign-in email brings her here with the session in the hash. She asked for it because she has no
+       password (or forgot it), so go straight to the page that sets one, session included. Inline: it must
+       run before supabase-js reads the hash and removes it. -->
+  <script is:inline define:vars={{ account: `${import.meta.env.BASE_URL.replace(/\/$/, "")}/account/?benvenuta=1` }}>
+    if (/[#&]access_token=/.test(location.hash)) location.replace(account + location.hash);
+  </script>
   <EmailOff />
   <a slot="actions" class="btn" href={`${base}/appuntamenti/nuovo/`}>+ Appuntamento</a>
   <div id="open-requests"></div>

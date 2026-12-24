@@ -41,7 +41,7 @@ import AppLayout from "../../layouts/AppLayout.astro";
       $<HTMLInputElement>("#username").value = email;
       $("#who").textContent = email ? `Account: ${email}` : "";
       if (new URLSearchParams(location.search).has("benvenuta")) {
-        say("Sei dentro. Se vuoi, imposta qui una password: la prossima volta entri senza aspettare l'email.");
+        say("Sei dentro. Scegli qui la password: la prossima volta entri senza aspettare l'email.");
       }
 
       $<HTMLFormElement>("#password-form").addEventListener("submit", (ev) => {
