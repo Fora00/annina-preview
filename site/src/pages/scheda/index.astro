@@ -2,34 +2,35 @@
 import Container from "@factory/design-system/components/Container.astro";
 import Section from "@factory/design-system/components/Section.astro";
 import Stack from "@factory/design-system/components/Stack.astro";
-import Heading from "@factory/design-system/components/Heading.astro";
 import Button from "@factory/design-system/components/Button.astro";
 
 import BaseLayout from "../../layouts/BaseLayout.astro";
+import PageBand from "../../components/PageBand.astro";
 import FormField from "../../components/FormField.astro";
-import { contact, forms } from "../../contact.ts";
+import { forms } from "../../contact.ts";
+import { loadContacts } from "../../lib/studio.ts";
 import { CONSENT_VERSION, consentParagraphs } from "../../consent.ts";
 import { COMMON_BREEDS } from "../../lib/breeds.ts";
 import { i18n } from "../../i18n/dictionaries.ts";
+import { emailActive, url } from "../../lib/path.ts";
 
 const t = i18n.useTranslations("it");
-const group = "grid gap-5 rounded-lg border border-line p-4 sm:p-6";
-const legend = "px-1 text-lg font-bold text-ink";
+const { whatsapp } = await loadContacts();
+const group = "grid gap-5 rounded-card border border-line bg-surface-raised p-5 shadow-lift sm:p-7";
+const legend = "bg-bubble rounded-pill px-4 py-1 font-hand text-2xl/tight text-ink";
 ---
 
 <!-- An intake form with consent and health questions: for people who already booked, not a landing page. -->
 <BaseLayout title={t("intake.title")} description={t("intake.lead")} noindex>
   <main id="main">
-    <Section space="md">
+    <PageBand title={t("intake.title")} lead={t("intake.lead")} />
+    <Section space="sm">
       <Container width="reading">
         <Stack gap="md">
-          <Heading level={1}>{t("intake.title")}</Heading>
-          <p class="text-ink-muted text-pretty">{t("intake.lead")}</p>
-
           <!-- Shown only when the server sent us back here with #errore (CSS :target,
                no JavaScript). `role=alert` + the anchor scroll put it in front of the visitor. -->
           <p id="errore" role="alert" class="hidden rounded-lg border border-accent bg-accent-muted p-4 font-semibold text-ink target:block">
-            {t("form.error")}
+            {t(whatsapp ? "form.error" : "form.errorNoWhatsapp")}
           </p>
 
           <p class="text-sm text-ink-muted">{t("intake.required")}</p>
@@ -43,7 +44,7 @@ const legend = "px-1 text-lg font-bold text-ink";
               <legend class={legend}>{t("intake.you")}</legend>
               <FormField id="owner_name" label={t("intake.ownerName")} required autocomplete="name" maxlength={120} />
               <FormField id="owner_phone" label={t("intake.ownerPhone")} type="tel" required autocomplete="tel" maxlength={40} />
-              <FormField id="owner_email" label={t("intake.ownerEmail")} hint={t("intake.ownerEmailHint")} type="email" required autocomplete="email" maxlength={160} />
+              <FormField id="owner_email" label={t("intake.ownerEmail")} hint={t(emailActive ? "intake.ownerEmailHint" : "intake.ownerEmailHintOff")} type="email" required autocomplete="email" maxlength={160} />
             </fieldset>
 
             <fieldset class={group}>
@@ -85,9 +86,9 @@ const legend = "px-1 text-lg font-bold text-ink";
 
             <Stack direction="row" gap="sm" align="center" wrap>
               <Button type="submit" size="lg">{t("intake.submit")}</Button>
-              <Button href={contact.whatsapp} external variant="secondary" size="lg">{t("contact.whatsapp")}</Button>
+              {whatsapp && <Button href={whatsapp} external variant="secondary" size="lg">{t("contact.whatsapp")}</Button>}
             </Stack>
-            <p class="text-sm text-ink-muted">{t("intake.privacy")}</p>
+            <p class="text-sm text-ink-muted">{t("intake.privacy")} <a href={url("/privacy/")} class="text-accent underline underline-offset-4">{t("footer.privacy")}</a>.</p>
           </form>
         </Stack>
       </Container>

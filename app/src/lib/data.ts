@@ -9,7 +9,7 @@
  * functions in backend/supabase/migrations/. When you add a method, add it to all three.
  */
 import type {
-  AppointmentRow, AvailabilitySettings, ClosureRow, DogDetail, DogPatch, DogRow, EmailRow, InboxRow, MailAppointment, MailResult, OwnerPatch, VisitInput,
+  AppointmentRow, AvailabilitySettings, ClosureRow, Contatti, DogDetail, DogPatch, DogRow, EmailRow, InboxRow, ListinoInput, ListinoRow, MailAppointment, MailResult, OwnerPatch, VisitInput,
 } from "./types";
 import { mode } from "./env";
 import { mockData } from "./data-mock";
@@ -54,6 +54,16 @@ export interface Data {
   listClosures(): Promise<ClosureRow[]>;
   addClosure(startsOn: string, endsOn: string, note: string | null): Promise<void>;
   deleteClosure(id: string): Promise<void>;
+  /** Prices on the public site, in her order. The site reads the visible ones when it is built (every night). */
+  listListino(): Promise<ListinoRow[]>;
+  /** Add and update reject with an Italian message if the row is invalid (checkListino). */
+  addListino(item: ListinoInput): Promise<void>;
+  updateListino(id: string, item: ListinoInput): Promise<void>;
+  deleteListino(id: string): Promise<void>;
+  /** Contacts on the public site; null = not shown. */
+  getContatti(): Promise<Contatti>;
+  /** Normalises what she typed; rejects with an Italian message if a field is invalid (checkContacts). */
+  saveContatti(contacts: Contatti): Promise<void>;
   /** The secret in the calendar-feed link. Treat it like a password. */
   getIcsToken(): Promise<string>;
   /** Replace the token (the old link stops working). Returns the new one. */

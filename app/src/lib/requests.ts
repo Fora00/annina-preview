@@ -5,6 +5,7 @@
 import { setAppBadge } from "@factory/common/pwa-client";
 import { durationFor } from "./availability";
 import { data } from "./data";
+import { emailActive } from "./env";
 import { mailMessage, setFlash } from "./mail";
 import type { AvailabilitySettings, DogRow, EmailRow, InboxRow } from "./types";
 import { button, el, fmtDuration, fmtFull, fmtLongDay, fmtTime, href, render, say, toLocalInput } from "./ui";
@@ -66,8 +67,14 @@ function declineText(row: InboxRow) {
 
 const emailOf = (p: Record<string, string>) => (p.email ?? p.owner_email ?? "").trim();
 
+/** In the place of the email while it is off: visible, not usable. EmailOff.astro says why at the top of the page. */
+const emailOffButton = () => el("button", { type: "button", class: "btn secondary", disabled: true }, "Email al cliente (non ancora attiva)");
+
 /** "Manda un'email al cliente": ticked by default when there is an address; otherwise it says what to do instead. */
 function emailOption(row: InboxRow, what: string, role: "accept" | "decline") {
+  if (!emailActive) {
+    return { node: emailOffButton(), wanted: () => false };
+  }
   const address = emailOf(row.payload);
   const box = el("input", { type: "checkbox", id: `mail-${role}-${row.id}`, checked: address !== "" });
   const node = address
@@ -209,6 +216,7 @@ function acceptedNext(row: InboxRow) {
     el("p", { class: "muted", style: "margin:0 0 .75rem;white-space:pre-wrap" }, accepted.text),
     el("div", { class: "row", style: "justify-content:flex-start" },
       phone ? el("a", { href: whatsappUrl(phone, accepted.text), class: "btn", target: "_blank", rel: "noopener noreferrer" }, "Avvisa su WhatsApp") : null,
+      emailActive ? null : emailOffButton(),
       el("a", { href: dogHref(accepted.dogId), class: "btn secondary" }, "Apri la scheda")));
 }
 

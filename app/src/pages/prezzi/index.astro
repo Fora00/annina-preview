@@ -1,0 +1,138 @@
+---
+/**
+ * Prezzi — the price list on the public site (table `listino`). The site reads the visible rows
+ * when it is built (site/src/lib/studio.ts), so a change shows after the nightly rebuild.
+ */
+import AppLayout from "../../layouts/AppLayout.astro";
+---
+
+<AppLayout title="Prezzi" active="altro" eyebrow="Sul sito">
+  <p class="muted">Le righe che i clienti leggono sul sito, in quest'ordine.</p>
+  <ul class="list" id="items" style="margin-top:1rem"></ul>
+
+  <section class="section" aria-labelledby="add-title">
+    <h2 id="add-title">Aggiungi una riga</h2>
+    <form id="add" class="card grid-form" hidden></form>
+  </section>
+
+  <script>
+    import { requireStaff } from "../../lib/guard";
+    import { data } from "../../lib/data";
+    import { $, button, confirmDialog, el, field, render, say, text } from "../../lib/ui";
+    import { attempt } from "../../lib/views";
+    import type { ListinoInput, ListinoRow } from "../../lib/types";
+    import { checkListino, parsePrice, priceDigits, showPrice } from "../../../../backend/supabase/functions/_shared/studio-info.ts";
+
+    const WHEN = "Il sito si aggiorna entro domani mattina.";
+
+    /** The form's values; throws the Italian message when something is not valid. */
+    function read(form: HTMLFormElement, ordine: number): ListinoInput {
+      const fd = new FormData(form);
+      const price = parsePrice(String(fd.get("prezzo") ?? ""));
+      if (!price.ok) throw new Error(price.error);
+      const checked = checkListino({
+        taglia: text(fd, "taglia") ?? "", esempio: text(fd, "esempio"), prezzo_cents: price.value, ordine, visibile: fd.get("visibile") === "si",
+      });
+      if (!checked.ok) throw new Error(checked.error);
+      return checked.value;
+    }
+
+    /** The same fields for "add" and "edit"; `prefix` keeps the ids unique on the page. */
+    function fields(prefix: string, item?: ListinoRow) {
+      const f = (name: string, label: string, value: string | null | undefined, opts = {}, hint?: string) => {
+        const box = field(name, label, value, opts);
+        const input = box.querySelector("input")!;
+        input.id = `${prefix}-${name}`;
+        box.querySelector("label")!.htmlFor = input.id;
+        if (hint) {
+          input.setAttribute("aria-describedby", `${input.id}-hint`);
+          box.append(el("span", { class: "muted", id: `${input.id}-hint`, style: "font-size:.85rem" }, hint));
+        }
+        return box;
+      };
+      const cents = item?.prezzo_cents ?? null;
+      const visible = el("input", { type: "checkbox", name: "visibile", value: "si", id: `${prefix}-visibile`, checked: item ? item.visibile : true });
+      return [
+        f("taglia", "Nome", item?.taglia, { required: true }, "Per esempio: Taglia piccola"),
+        f("prezzo", "Prezzo, a partire da (€)", cents === null ? "" : priceDigits(cents), { inputmode: "decimal" }, "Vuoto = «su richiesta»"),
+        f("esempio", "Spiegazione (facoltativa)", item?.esempio, { span: true }, "Per esempio: fino a 10 kg"),
+        el("label", { for: visible.id, class: "span-all", style: "display:flex;align-items:center;gap:.6rem;min-height:2.75rem" }, visible, "Mostra sul sito"),
+      ];
+    }
+    const saveRow = (label: string, ...more: HTMLElement[]) => el("div", { class: "span-all" },
+      el("div", { class: "row actions" }, el("button", { type: "submit", class: "btn" }, label), ...more),
+      el("p", { class: "muted", style: "margin-top:.5rem" }, WHEN));
+
+    function itemView(item: ListinoRow, i: number, all: ListinoRow[]) {
+      const cancel = button("Annulla", () => toggle(false), "secondary");
+      const edit = el("form", { class: "grid-form", hidden: true }, ...fields(`m-${item.id}`, item), saveRow("Salva", cancel)) as HTMLFormElement;
+      edit.addEventListener("submit", (e) => {
+        e.preventDefault();
+        void attempt(async () => {
+          const next = read(edit, item.ordine);
+          await data.updateListino(item.id, next);
+          await load();
+          say(`«${next.taglia}» salvato. ${WHEN}`);
+        });
+      });
+      const actions = [
+        button("Modifica", () => toggle(true), "secondary small"),
+        i > 0 ? button("Sposta su", () => void attempt(async () => {
+          const order = [...all];
+          order.splice(i - 1, 2, item, all[i - 1]!);
+          // Renumber: old rows may share a number.
+          for (const [n, row] of order.entries()) {
+            const { id, ...values } = row;
+            if (row.ordine !== n) await data.updateListino(id, { ...values, ordine: n });
+          }
+          await load();
+          say(`«${item.taglia}» spostato su. ${WHEN}`);
+        }), "secondary small") : null,
+        button("Elimina", () => void attempt(async () => {
+          if (!(await confirmDialog(`Eliminare «${item.taglia}» dai prezzi?`, { confirmLabel: "Sì, elimina", cancelLabel: "No, tienilo" }))) return;
+          await data.deleteListino(item.id);
+          await load();
+          say(`«${item.taglia}» eliminato. ${WHEN}`);
+        }), "secondary small"),
+      ];
+      const view = el("div", {},
+        el("div", { class: "row" }, el("strong", {}, item.taglia), el("strong", {}, showPrice(item.prezzo_cents))),
+        item.esempio ? el("p", { class: "muted" }, item.esempio) : null,
+        item.visibile ? null : el("p", { class: "pill" }, "Nascosto: non è sul sito"),
+        el("div", { class: "row actions", style: "margin-top:.75rem" }, ...actions));
+      function toggle(open: boolean) {
+        edit.hidden = !open; view.hidden = open;
+        if (open) edit.querySelector("input")!.focus();
+        else { edit.reset(); view.querySelector("button")!.focus(); }
+      }
+      return el("li", { class: "card", "data-id": item.id }, view, edit);
+    }
+
+    let next = 0;
+    async function load() {
+      const items = await data.listListino();
+      next = Math.max(-1, ...items.map((x) => x.ordine)) + 1;
+      render($("#items"), ...(items.length ? items.map(itemView)
+        : [el("li", { class: "card muted" }, "Non c'è ancora nessun prezzo: aggiungi la prima riga qui sotto.")]));
+    }
+
+    const add = $<HTMLFormElement>("#add");
+    add.addEventListener("submit", (e) => {
+      e.preventDefault();
+      void attempt(async () => {
+        const item = read(add, next);
+        await data.addListino(item);
+        add.reset();
+        await load();
+        say(`«${item.taglia}» aggiunto. ${WHEN}`);
+      });
+    });
+
+    void attempt(async () => {
+      await requireStaff();
+      await load();
+      render(add, ...fields("nuovo"), saveRow("Aggiungi"));
+      add.hidden = false;
+    });
+  </script>
+</AppLayout>

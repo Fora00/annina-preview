@@ -1,9 +1,11 @@
 ---
 import AppLayout from "../../layouts/AppLayout.astro";
+import EmailOff from "../../components/EmailOff.astro";
 const base = import.meta.env.BASE_URL.replace(/\/$/, "");
 ---
 
 <AppLayout title="Email ai clienti" active="altro">
+  <EmailOff />
   <p><a href={`${base}/impostazioni/`} class="muted">← Impostazioni</a></p>
   <p id="mode-note" class="muted" style="margin-top:.5rem"></p>
   <div id="emails" style="margin-top:1rem"></div>

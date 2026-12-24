@@ -4,8 +4,8 @@ interface Props { name: "bath" | "scissors" | "drop" | "paw" }
 const { name } = Astro.props;
 ---
 
-<span class="grid size-14 place-items-center rounded-full bg-accent-muted text-accent" aria-hidden="true">
-  <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+<span class="bubble grid size-20 place-items-center text-bubble-line" aria-hidden="true">
+  <svg viewBox="0 0 24 24" width="38" height="38" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
     {name === "bath" && (<><path d="M3 12h18v2a5 5 0 0 1-5 5H8a5 5 0 0 1-5-5z" /><path d="M7 19l-1 2M17 19l1 2" /><circle cx="9" cy="7" r="2" /><circle cx="14" cy="5" r="1.4" /><circle cx="15.5" cy="9" r="1" /></>)}
     {name === "scissors" && (<><circle cx="6" cy="6" r="2.5" /><circle cx="6" cy="18" r="2.5" /><path d="M8.2 7.4 20 17M8.2 16.6 20 7" /></>)}
     {name === "drop" && (<><path d="M12 3s6.5 6.6 6.5 11a6.5 6.5 0 0 1-13 0C5.500 9.600 12 3 12 3z" /><path d="M9 14.500a3 3 0 0 0 3 3" /></>)}

@@ -1,0 +1,12 @@
+---
+/** A paw in a soap bubble that grows with the dog's size, read from the row's own name ("Taglia grande"). */
+interface Props { name: string }
+const { name } = Astro.props;
+const size = /piccol|mini|toy/i.test(name) ? 3.25 : /grand|gigant|maxi/i.test(name) ? 6 : 4.5;
+---
+
+<span class="grid h-24 place-items-center" aria-hidden="true">
+  <span class="bubble grid place-items-center text-bubble-line" style={`width:${size}rem`}>
+    <svg viewBox="0 0 24 24" width="56%" height="56%" fill="currentColor"><path d="M12 12c-2.600 0-5 2.700-5 5 0 1.700 1.300 2.500 2.700 2.500.9 0 1.500-.4 2.300-.4s1.400.4 2.300.4c1.400 0 2.700-.8 2.700-2.500 0-2.300-2.400-5-5-5z" /><ellipse cx="5" cy="11" rx="1.700" ry="2.200" /><ellipse cx="9" cy="6.500" rx="1.800" ry="2.400" /><ellipse cx="15" cy="6.500" rx="1.800" ry="2.400" /><ellipse cx="19" cy="11" rx="1.700" ry="2.200" /></svg>
+  </span>
+</span>

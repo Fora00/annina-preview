@@ -4,18 +4,21 @@ import ThemeToggle from "@factory/common/theme/ThemeToggle.astro";
 import Container from "@factory/design-system/components/Container.astro";
 import Button from "@factory/design-system/components/Button.astro";
 
-import dog from "../assets/baubau-dog.png";
-import { contact } from "../contact.ts";
+import dog from "../assets/baubau-dog-cut.png";
 import { site } from "../site.config.ts";
 import { i18n } from "../i18n/dictionaries.ts";
 import { url } from "../lib/path.ts";
+import { loadContacts, loadPrices } from "../lib/studio.ts";
 
 const t = i18n.useTranslations("it");
+
+const contact = await loadContacts();
+const hasPrices = (await loadPrices()).rows.length > 0;
 
 const links = [
   { href: url("/#servizi"), label: t("nav.services") },
   { href: url("/#chi-sono"), label: t("nav.about") },
-  { href: url("/#prezzi"), label: t("nav.prices") },
+  ...(hasPrices ? [{ href: url("/#prezzi"), label: t("nav.prices") }] : []),
   { href: url("/#come-funziona"), label: t("nav.how") },
   { href: url("/#contatti"), label: t("nav.contact") },
 ];
@@ -26,8 +29,8 @@ const links = [
 <header class="sticky top-0 z-20 border-b border-line bg-surface">
   <Container>
     <nav class="flex items-center justify-between gap-x-4 py-3" aria-label="Principale">
-      <a href={url("/")} class="flex items-center gap-2 font-display font-bold leading-tight text-ink no-underline sm:gap-3 sm:text-lg sm:tracking-wide">
-        <Image src={dog} alt="" width={44} height={39} class="h-auto w-11" />
+      <a href={url("/")} class="flex items-center gap-2 font-hand text-xl/none text-ink no-underline sm:gap-3 sm:text-2xl/none">
+        <Image src={dog} alt="" width={44} height={40} class="h-auto w-11" />
         {site.name}
       </a>
       {/* On a phone there is no room next to the two buttons: the toggle is in the footer. */}
@@ -46,7 +49,7 @@ const links = [
       </ul>
 
       <div class="ml-auto flex shrink-0 items-center gap-2 lg:ml-0">
-        <Button href={contact.whatsapp} variant="secondary" size="sm" external class="min-h-11">{t("nav.whatsapp")}</Button>
+        {contact.whatsapp && <Button href={contact.whatsapp} variant="secondary" size="sm" external class="min-h-11">{t("nav.whatsapp")}</Button>}
         <Button href={url("/prenota/")} size="sm" class="min-h-11">{t("nav.book")}</Button>
       </div>
     </nav>

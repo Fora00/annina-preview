@@ -1,0 +1,10 @@
+---
+/** Shown while clients get no email (no mail provider yet). Goes away by itself with PUBLIC_EMAIL_ACTIVE=1. */
+import { emailActive } from "../lib/env";
+---
+
+{!emailActive && (
+  <p role="note" class="know" data-email-off style="margin:0 0 1.25rem">
+    <strong>Le email ai clienti sono spente.</strong> Quando accetti o rifiuti una richiesta, il cliente non riceve niente: avvisalo tu con «Avvisa su WhatsApp».
+  </p>
+)}

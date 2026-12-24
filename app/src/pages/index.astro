@@ -1,9 +1,11 @@
 ---
 import AppLayout from "../layouts/AppLayout.astro";
+import EmailOff from "../components/EmailOff.astro";
 const base = import.meta.env.BASE_URL.replace(/\/$/, "");
 ---
 
 <AppLayout title="Oggi" active="oggi">
+  <EmailOff />
   <a slot="actions" class="btn" href={`${base}/appuntamenti/nuovo/`}>+ Appuntamento</a>
   <div id="open-requests"></div>
 

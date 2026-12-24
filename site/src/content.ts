@@ -28,23 +28,14 @@ export const services = [
   }
 ] as const;
 
-export const priceRows = [
-  {
-    "size": "Taglia piccola",
-    "example": "fino a 10 kg",
-    "price": "da 30 €"
-  },
-  {
-    "size": "Taglia media",
-    "example": "10–25 kg",
-    "price": "da 40 €"
-  },
-  {
-    "size": "Taglia grande",
-    "example": "oltre 25 kg",
-    "price": "da 50 €"
-  }
-] as const;
+export interface PriceRow { size: string; example: string | null; price: string }
+
+/** INVENTED. Real prices come from the app (src/lib/studio.ts); these fill a preview until then, marked as examples. */
+export const examplePrices: readonly PriceRow[] = [
+  { size: "Taglia piccola", example: "fino a 10 kg", price: "da 30 €" },
+  { size: "Taglia media", example: "10–25 kg", price: "da 40 €" },
+  { size: "Taglia grande", example: "oltre 25 kg", price: "da 50 €" },
+];
 
 export const steps = [
   {
@@ -68,6 +59,14 @@ export const recordPoints = [
   { title: "Salute ed età", text: "Cuore, articolazioni, cure in corso: chi è delicato va trattato con più calma." },
   { title: "Carattere e paure", text: "Se il phon lo spaventa, meglio saperlo prima di accenderlo." },
   { title: "La volta dopo", text: "Annina ritrova i suoi appunti, per esempio quale shampoo gli ha fatto bene." },
+] as const;
+
+/** An invented dog, shown as an example of the record (labelled as such on the page). */
+export const sampleRecord = [
+  { label: "Nome", value: "Birillo" },
+  { label: "Pelle", value: "Delicata, si arrossa sulla pancia" },
+  { label: "Shampoo", value: "Quello dermatologico" },
+  { label: "Carattere", value: "Tranquillo, ma il phon lo tiene d'occhio" },
 ] as const;
 
 /**
@@ -103,7 +102,7 @@ export const faq = [
   {
     question: "Quali informazioni servono per prenotare?",
     answer:
-      "Nome, telefono ed email, il nome del cane e, se vuoi, razza e tipo di servizio. L'email serve per confermare l'appuntamento.",
+      "Nome, telefono ed email, il nome del cane e, se vuoi, razza e tipo di servizio.",
   },
   {
     question: "Il mio cane è agitato o ha paura: posso portarlo?",

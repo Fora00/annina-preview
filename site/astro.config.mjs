@@ -1,5 +1,5 @@
 // @ts-check
-import { defineConfig } from "astro/config";
+import { defineConfig, fontProviders } from "astro/config";
 import sitemap from "@astrojs/sitemap";
 import tailwind from "@tailwindcss/vite";
 import { astroI18nConfig, sitemapI18nConfig, sitemapFilter } from "@factory/common";
@@ -13,9 +13,17 @@ export default defineConfig({
   base: process.env.SITE_BASE ?? "/",
   i18n: astroI18nConfig(site),
 
-  // No `fonts` yet: the site renders on the system stack until a display face
-  // is chosen. When it is, add one entry here (see angelo/astro.config.mjs),
-  // set --font-display in global.css and preload it in BaseLayout.
+  // One hand-drawn face, for the big titles only (global.css → --font-hand). The file is in the
+  // repo (SIL Open Font License, src/fonts/OFL.txt), so a build never depends on Google.
+  fonts: [
+    {
+      provider: fontProviders.local(),
+      name: "BauBau Titoli",
+      cssVariable: "--font-titoli",
+      fallbacks: ["cursive"],
+      options: { variants: [{ src: ["./src/fonts/display.woff2"], weight: 400, style: "normal" }] },
+    },
+  ],
 
   integrations:
     // A demo build is noindex everywhere; a sitemap listing its URLs would contradict that.
@@ -27,7 +35,7 @@ export default defineConfig({
             // `sitemapFilter` sees URLs, not frontmatter, so a `noindex` page still
             // slips in (ROADMAP Phase 5). Thank-you and intake pages are excluded by hand.
             filter: (page) =>
-              sitemapFilter(site, [...builtLocales])(page) && !page.includes("/grazie/") && !page.includes("/scheda/"),
+              sitemapFilter(site, [...builtLocales])(page) && !page.includes("/grazie/") && !page.includes("/scheda/") && !page.includes("/privacy/"),
           }),
         ],
 

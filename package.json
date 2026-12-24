@@ -16,6 +16,8 @@
     "vendor:check": "node vendor/scripts/vendor-check.mjs",
     "a11y": "node vendor/scripts/a11y.mjs --package annina --dist site/dist",
     "sb": "node vendor/scripts/supabase.mjs --project annina --dir backend",
+    "demo:load": "node vendor/scripts/supabase.mjs --project annina --dir backend db query --remote --file supabase/demo/load.sql",
+    "demo:remove": "node vendor/scripts/supabase.mjs --project annina --dir backend db query --remote --file supabase/demo/remove.sql",
     "golive": "node vendor/scripts/golive.mjs",
     "prepare": "git config core.hooksPath .githooks || true",
     "repo:check": "node vendor/scripts/repo-check.mjs"

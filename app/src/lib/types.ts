@@ -48,6 +48,11 @@ export interface DogDetail {
  */
 export type { Settings as AvailabilitySettings, Window as TimeWindow } from "../../../backend/supabase/functions/_shared/availability.ts";
 
+export type { Contatti, ListinoInput } from "../../../backend/supabase/functions/_shared/studio-info.ts";
+import type { ListinoInput } from "../../../backend/supabase/functions/_shared/studio-info.ts";
+/** One line of the price list on the public site. */
+export interface ListinoRow extends ListinoInput { id: string }
+
 export interface ClosureRow { id: string; starts_on: string; ends_on: string; note: string | null }
 
 export type DogPatch = Partial<Omit<Dog, "id" | "owner_id">>;

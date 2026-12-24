@@ -1,0 +1,73 @@
+---
+/**
+ * Contatti — how clients reach her, as shown on the public site (table `contatti`, one row).
+ * Read when the site is built (site/src/lib/studio.ts). An empty field is not shown.
+ */
+import AppLayout from "../../layouts/AppLayout.astro";
+---
+
+<AppLayout title="Contatti" active="altro" eyebrow="Sul sito">
+  <p class="muted">Come ti trovano i clienti. Quello che lasci vuoto non compare sul sito.</p>
+  <form id="contacts" class="card grid-form" style="margin-top:1rem" novalidate hidden></form>
+
+  <script>
+    import { requireStaff } from "../../lib/guard";
+    import { data } from "../../lib/data";
+    import { $, el, field, render, say } from "../../lib/ui";
+    import { attempt } from "../../lib/views";
+    import type { Contatti } from "../../lib/types";
+    import { CONTACT_FIELDS, NO_CONTACTS, checkContact } from "../../../../backend/supabase/functions/_shared/studio-info.ts";
+
+    const WHEN = "Il sito si aggiorna entro domani mattina.";
+    const FIELDS: Record<keyof Contatti, { label: string; hint: string; opts?: Parameters<typeof field>[3] }> = {
+      whatsapp: { label: "WhatsApp", hint: "Per esempio: 333 123 4567", opts: { type: "tel", inputmode: "tel" } },
+      telefono: { label: "Telefono", hint: "Solo se vuoi anche le chiamate", opts: { type: "tel", inputmode: "tel" } },
+      email: { label: "Email", hint: "Quella che vedono i clienti", opts: { type: "email", inputmode: "email" } },
+      instagram: { label: "Instagram", hint: "Per esempio: @nomeprofilo" },
+      indirizzo: { label: "Indirizzo dello studio", hint: "Via, numero e paese", opts: { span: true } },
+      maps: { label: "Link di Google Maps", hint: "In Maps tocca «Condividi», poi «Copia link», e incollalo qui", opts: { span: true, inputmode: "url" } },
+      orari: { label: "Orari, a parole", hint: "Solo da leggere: i giorni prenotabili si decidono in «Orari e razze»", opts: { span: true, multiline: true } },
+    };
+    const ORDER = Object.keys(FIELDS) as (keyof Contatti)[];
+    const form = $<HTMLFormElement>("#contacts");
+    const control = (name: string) => form.elements.namedItem(name) as HTMLInputElement | HTMLTextAreaElement;
+    /** 393331234567 → "+39 333 1234567": easier to check than a run of digits. */
+    const shown = (name: keyof Contatti, v: string | null) => (name === "whatsapp" && v ? v.replace(/^39(\d{3})(\d+)$/, "+39 $1 $2").replace(/^(\d+)$/, "+$1") : v);
+
+    function show(contacts: Contatti) {
+      render(form,
+        ...ORDER.map((name) => {
+          const { label, hint, opts } = FIELDS[name];
+          const box = field(name, label, shown(name, contacts[name]), opts);
+          box.querySelector("input, textarea")!.setAttribute("aria-describedby", `h-${name}`);
+          box.append(el("span", { class: "muted", id: `h-${name}`, style: "font-size:.85rem" }, hint));
+          return box;
+        }),
+        el("div", { class: "span-all" }, el("button", { type: "submit", class: "btn" }, "Salva i contatti"), el("p", { class: "muted", style: "margin-top:.5rem" }, WHEN)));
+      form.hidden = false;
+    }
+
+    form.addEventListener("submit", (e) => {
+      e.preventDefault();
+      void attempt(async () => {
+        const next: Contatti = { ...NO_CONTACTS };
+        let wrong: { name: keyof Contatti; error: string } | null = null;
+        for (const name of ORDER) {
+          const checked = checkContact(name, control(name).value);
+          control(name).toggleAttribute("aria-invalid", false);
+          if (checked.ok) next[name] = checked.value;
+          else { control(name).setAttribute("aria-invalid", "true"); wrong ??= { name, error: checked.error }; }
+        }
+        if (wrong) { control(wrong.name).focus(); say(wrong.error, true); return; }
+        await data.saveContatti(next);
+        show(next);
+        say(CONTACT_FIELDS.some((n) => next[n]) ? `Contatti salvati. ${WHEN}` : "Salvato: ora il sito non mostra nessun contatto.");
+      });
+    });
+
+    void attempt(async () => {
+      await requireStaff();
+      show(await data.getContatti());
+    });
+  </script>
+</AppLayout>

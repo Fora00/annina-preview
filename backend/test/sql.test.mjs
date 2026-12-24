@@ -15,6 +15,7 @@ import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
 import { PGlite } from "@electric-sql/pglite";
 import { pgcrypto } from "@electric-sql/pglite/contrib/pgcrypto";
+import { checkContacts } from "../supabase/functions/_shared/studio-info.ts";
 import { DEFAULT_SETTINGS } from "../supabase/functions/_shared/availability.ts";
 
 const MIGRATIONS_DIR = new URL("../supabase/migrations/", import.meta.url);
@@ -116,7 +117,7 @@ test("without automatic grants, the service role (edge functions) can still read
   // Annina's own project (2026-12-02) was created with automatic API grants OFF: service_role
   // had no SELECT and every function answered 500. Migration 2 writes the grants out.
   const db = await fresh({ supabaseLike: true });
-  for (const t of TABLES.concat("emails")) {
+  for (const t of TABLES.concat("emails", "listino", "contatti")) {
     const r = await one(db, `select has_table_privilege('service_role', $1, 'SELECT') as s, has_table_privilege('service_role', $1, 'INSERT') as i,
       has_table_privilege('service_role', $1, 'UPDATE') as u, has_table_privilege('service_role', $1, 'DELETE') as d,
       has_table_privilege('service_role', $1, 'TRUNCATE') as t`, [t]);
@@ -130,7 +131,7 @@ test("without automatic grants, the service role (edge functions) can still read
 
 test("the API roles never get TRUNCATE (it ignores row-level security)", async () => {
   const db = await fresh();
-  for (const t of TABLES.concat("emails")) {
+  for (const t of TABLES.concat("emails", "listino", "contatti")) {
     const r = await one(db, `select has_table_privilege('authenticated', $1, 'TRUNCATE') as a, has_table_privilege('anon', $1, 'TRUNCATE') as b`, [t]);
     assert.deepEqual([r.a, r.b], [false, false], `${t}: no TRUNCATE`);
   }
@@ -603,3 +604,52 @@ test("emails: constraints (kind, status, 500-char error) and cascade with the re
   assert.equal((await one(db, `select count(*)::int as n from emails`)).n, 0, "no orphan emails");
 });
 
+
+/* ---- prices and contacts: the only public data -------------------------------------------- */
+
+test("anon can read exactly two tables, and only the listed columns", async () => {
+  for (const supabaseLike of [false, true]) {
+    const db = await fresh({ supabaseLike });
+    const readable = (await db.query(`select c.relname || '.' || a.attname as col from pg_class c join pg_namespace n on n.oid = c.relnamespace
+      join pg_attribute a on a.attrelid = c.oid and a.attnum > 0 and not a.attisdropped
+      where n.nspname = 'public' and c.relkind in ('r', 'v', 'm', 'p') and has_column_privilege('anon', c.oid, a.attnum, 'SELECT') order by 1`)).rows.map((r) => r.col);
+    assert.deepEqual(readable, ["contatti.email", "contatti.indirizzo", "contatti.instagram", "contatti.maps", "contatti.orari", "contatti.telefono", "contatti.whatsapp",
+      "listino.esempio", "listino.ordine", "listino.prezzo_cents", "listino.taglia", "listino.visibile"]);
+  }
+});
+
+test("anon sees only visible prices and the contacts, and writes neither", async () => {
+  const db = await fresh({ supabaseLike: true });
+  await asService(db);
+  assert.equal((await one(db, `select count(*)::int as n from listino`)).n, 0, "no invented price is seeded");
+  await db.exec(`insert into staff (email) values ('annina@example.com');`);
+  await asStaff(db);
+  await db.exec(`insert into listino (taglia, prezzo_cents, visibile) values ('Piccola', 3000, true), ('Segreta', 1, false);
+    update contatti set whatsapp = '393331234567'`);
+  assert.equal((await db.query(`select * from listino`)).rows.length, 2, "staff sees the hidden one too");
+  await asAnon(db);
+  assert.deepEqual((await db.query(`select taglia, esempio, prezzo_cents from listino where visibile order by ordine, taglia`)).rows, [{ taglia: "Piccola", esempio: null, prezzo_cents: 3000 }]);
+  assert.equal((await db.query(`select taglia from listino`)).rows.length, 1, "hidden rows stay hidden without a filter");
+  assert.equal((await one(db, `select whatsapp from contatti`)).whatsapp, "393331234567");
+  for (const sql of [`insert into listino (taglia) values ('x')`, `update listino set prezzo_cents = 1`, `delete from listino`,
+    `insert into contatti (id) values (true)`, `update contatti set whatsapp = null`, `delete from contatti`]) await rejects(db.query(sql), /permission denied/i);
+  await asStaff(db, "stranger@example.com");
+  assert.equal((await db.query(`update listino set prezzo_cents = 1 returning *`)).rows.length, 0, "a stranger with an account changes nothing");
+  assert.equal((await db.query(`update contatti set whatsapp = null returning *`)).rows.length, 0);
+});
+
+test("the database refuses the same contacts and prices the app refuses", async () => {
+  const db = await fresh();
+  for (const [col, v] of [["whatsapp", "333 1234567"], ["telefono", "chiamami"], ["email", "a@b"], ["indirizzo", " "], ["orari", ""],
+    ["maps", "javascript:alert(1)"], ["maps", "https://evil.example/maps"], ["instagram", "https://evil.example/x"]]) {
+    await rejects(db.query(`update contatti set ${col} = $1`, [v]), /check|violates/i);
+  }
+  await rejects(db.query(`insert into contatti (id) values (false)`), /check|violates/i);
+  await rejects(db.query(`insert into listino (taglia) values (' ')`), /check|violates/i);
+  await rejects(db.query(`insert into listino (taglia, prezzo_cents) values ('x', -1)`), /check|violates/i);
+  // …and accepts what the shared rules normalise.
+  const c = checkContacts({ whatsapp: "333 123 4567", telefono: "0461 123456", email: "ciao@example.com", indirizzo: "Via Prova 1", orari: "lun–ven",
+    maps: "https://maps.app.goo.gl/AbC123", instagram: "@bau.bau" });
+  assert.ok(c.ok);
+  for (const [k, v] of Object.entries(c.value)) await db.query(`update contatti set ${k} = $1`, [v]);
+});

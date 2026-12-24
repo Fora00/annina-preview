@@ -1,0 +1,74 @@
+---
+import Container from "@factory/design-system/components/Container.astro";
+import Section from "@factory/design-system/components/Section.astro";
+import Stack from "@factory/design-system/components/Stack.astro";
+import Heading from "@factory/design-system/components/Heading.astro";
+import Prose from "@factory/design-system/components/Prose.astro";
+import BaseLayout from "../../layouts/BaseLayout.astro";
+
+/**
+ * DRAFT (2026-12-24) of the art. 13 GDPR notice, written against what the code does: the two
+ * forms → Supabase (Frankfurt), GitHub Pages hosting, WhatsApp, the opt-in "remember" box and the
+ * theme in localStorage, no cookies, no analytics. [Square brackets] = to be supplied. It must be
+ * reviewed by someone qualified before going live; until then it is noindex and says so.
+ */
+---
+
+<BaseLayout title="Informativa sulla privacy" description="Quali dati raccoglie BauBau Barber dal sito, perché e per quanto tempo." noindex>
+  <main id="main">
+    <Section space="md">
+      <Container width="reading">
+        <Stack gap="md">
+          <p role="note" class="rounded-lg border border-accent bg-accent-muted p-4 font-semibold text-ink">
+            Bozza: questo testo non è ancora stato verificato da una persona qualificata. Le parti tra parentesi quadre sono da completare.
+          </p>
+          <Heading level={1}>Informativa sulla privacy</Heading>
+          <Prose>
+            <p>Qui trovi quali dati personali raccogliamo con questo sito, perché, per quanto tempo e quali sono i tuoi diritti (art. 13 del Regolamento UE 2016/679, GDPR).</p>
+
+            <h2>Chi tratta i dati</h2>
+            <p>[Nome e cognome della titolare], BauBau Barber, [indirizzo dello studio], P. IVA 02794200226. Per qualsiasi domanda sui tuoi dati: [email o telefono di contatto].</p>
+
+            <h2>Quali dati raccogliamo</h2>
+            <ul>
+              <li><strong>Quando prenoti</strong>: nome, telefono, email, nome e razza del cane, il servizio, il giorno e l'orario richiesti, quello che scrivi nel messaggio.</li>
+              <li><strong>Quando compili la scheda del cane</strong>: i tuoi contatti, i dati del cane (età, peso, pelo, salute, allergie, carattere), il consenso con il nome che scrivi per firmare, la data e la versione del testo.</li>
+              <li><strong>Dopo le visite</strong>: gli appuntamenti e gli appunti di lavoro sul cane, come i prodotti usati.</li>
+              <li><strong>Quando navighi</strong>: chi ospita il sito registra per motivi tecnici e di sicurezza dati come l'indirizzo IP. Noi non li usiamo.</li>
+            </ul>
+            <p>Le informazioni sulla salute riguardano il cane, non te. Per favore non scrivere nei moduli dati sulla salute delle persone.</p>
+
+            <h2>Perché li usiamo</h2>
+            <ul>
+              <li>Per rispondere alla tua richiesta, fissare l'appuntamento e prenderci cura del cane nel modo giusto: è necessario per darti il servizio che chiedi (art. 6.1.b GDPR).</li>
+              <li>Per rispettare gli obblighi fiscali e di legge (art. 6.1.c).</li>
+              <li>Per tenere il sito sicuro e funzionante (legittimo interesse, art. 6.1.f).</li>
+            </ul>
+            <p>Non li usiamo per pubblicità, non li vendiamo e non prendiamo decisioni automatizzate. I campi segnati come obbligatori servono per risponderti; gli altri sono facoltativi.</p>
+
+            <h2>Chi li vede</h2>
+            <p>Annina, attraverso un'area riservata protetta da password, e [nome di chi aiuta a gestire il sito], che ha accesso tecnico. Per funzionare il sito si appoggia a questi fornitori:</p>
+            <ul>
+              <li><strong>Supabase</strong>: conserva i dati in un data center nell'Unione Europea (Francoforte, Germania).</li>
+              <li><strong>GitHub</strong>: ospita le pagine del sito e ne registra gli accessi tecnici.</li>
+              <li><strong>WhatsApp (Meta)</strong>: se ci scrivi o ti rispondiamo lì.</li>
+              <li>[Servizio per l'invio delle email, quando sarà attivo.]</li>
+            </ul>
+            <p>Alcuni di questi fornitori possono trattare dati anche fuori dall'Unione Europea: [garanzie previste, da verificare].</p>
+
+            <h2>Per quanto tempo</h2>
+            <p>Le richieste senza seguito: [periodo]. La scheda del cane e gli appuntamenti: finché sei cliente e per [periodo] dopo l'ultima visita. I documenti fiscali: per il tempo previsto dalla legge.</p>
+
+            <h2>Sul tuo dispositivo</h2>
+            <p>Il sito non usa cookie né strumenti di statistica. Nel tuo browser restano solo la scelta del tema chiaro o scuro e, se spunti «Ricorda i dati base su questo dispositivo», i tuoi contatti e i dati base del cane. Puoi cancellarli quando vuoi con «Dimentica i miei dati».</p>
+
+            <h2>I tuoi diritti</h2>
+            <p>Puoi chiedere di vedere i tuoi dati, correggerli, cancellarli, limitarne l'uso, riceverne una copia o opporti al loro uso, scrivendo ai contatti qui sopra. Puoi anche presentare un reclamo al <a href="https://www.garanteprivacy.it/">Garante per la protezione dei dati personali</a>.</p>
+
+            <p>Versione: bozza del 24 dicembre 2026.</p>
+          </Prose>
+        </Stack>
+      </Container>
+    </Section>
+  </main>
+</BaseLayout>

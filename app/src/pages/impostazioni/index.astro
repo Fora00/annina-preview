@@ -1,5 +1,6 @@
 ---
 import AppLayout from "../../layouts/AppLayout.astro";
+import EmailOff from "../../components/EmailOff.astro";
 ---
 
 <AppLayout title="Impostazioni" active="altro">
@@ -8,6 +9,17 @@ import AppLayout from "../../layouts/AppLayout.astro";
     <div class="card">
       <p class="muted">Quando lavori, le chiusure, le razze con il tuo tempo per ciascuna: da qui nasce il calendario che vedono i clienti.</p>
       <a class="btn secondary" href={`${import.meta.env.BASE_URL.replace(/\/$/, "")}/orari/`}>Apri gli orari</a>
+    </div>
+  </section>
+
+  <section class="section" aria-labelledby="site-title">
+    <h2 id="site-title">Sul sito</h2>
+    <div class="card">
+      <p class="muted">Quello che i clienti leggono sul sito: i tuoi prezzi e come trovarti.</p>
+      <div class="row actions">
+        <a class="btn secondary" href={`${import.meta.env.BASE_URL.replace(/\/$/, "")}/prezzi/`}>Prezzi</a>
+        <a class="btn secondary" href={`${import.meta.env.BASE_URL.replace(/\/$/, "")}/contatti/`}>Contatti</a>
+      </div>
     </div>
   </section>
 
@@ -37,6 +49,7 @@ import AppLayout from "../../layouts/AppLayout.astro";
     <h2 id="mail-title">Email ai clienti</h2>
     <div class="card">
       <p class="muted">Quando accetti o rifiuti una richiesta puoi avvisare il cliente con un'email. Qui rivedi cosa è stato scritto e riprovi quelle andate male.</p>
+      <EmailOff />
       <a class="btn secondary" href={`${import.meta.env.BASE_URL.replace(/\/$/, "")}/email/`}>Apri le email</a>
     </div>
   </section>

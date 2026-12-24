@@ -1,6 +1,6 @@
 # Builds the public site and the private app (under <site>/app/) and publishes
 # both on GitHub Pages (Settings → Pages → Source: GitHub Actions). Runs on
-# every push to main, or by hand.
+# every push to main, every night, or by hand.
 #
 # Still a PREVIEW build (PUBLIC_DEMO=1): noindex on every page, robots
 # `Disallow: /`, no sitemap — `siteUrl` is a placeholder until the domain.
@@ -13,6 +13,12 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+  # Nightly rebuild: prices and contacts Annina saves in the app are read at build time, so they
+  # reach the site by the next morning. If they cannot be read, this run fails BEFORE publishing
+  # and yesterday's site stays online (REQUIRE_PUBLIC_DATA below).
+  # GitHub switches scheduled workflows off after 60 days without a push (plan: GO-LIVE).
+  schedule:
+    - cron: "15 3 * * *"
 
 permissions:
   contents: read
@@ -32,6 +38,8 @@ jobs:
       # Variables. app/env-guard.mjs refuses a service-role key at build time.
       PUBLIC_SUPABASE_URL: ${{ vars.PUBLIC_SUPABASE_URL }}
       PUBLIC_SUPABASE_ANON_KEY: ${{ vars.PUBLIC_SUPABASE_ANON_KEY }}
+      # "1" once clients really get emails; until then app and site say they do not.
+      PUBLIC_EMAIL_ACTIVE: ${{ vars.PUBLIC_EMAIL_ACTIVE }}
     steps:
       - uses: actions/checkout@v7
 
@@ -65,6 +73,7 @@ jobs:
         env:
           SITE_BASE: ${{ steps.pages.outputs.base_path }}/
           PUBLIC_DEMO: "1"
+          REQUIRE_PUBLIC_DATA: ${{ github.event_name == 'schedule' && '1' || '' }}
 
       # 100 KB first visit per page, every built page (vendor/scripts/budget.mjs, from
       # the factory). Same base path as the build, or every asset is reported missing.

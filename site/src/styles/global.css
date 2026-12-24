@@ -12,7 +12,15 @@
 @import "@factory/design-system/theme.css";
 @import "@factory/design-system/base.css";
 
+@theme inline {
+  --font-hand: var(--font-titoli), cursive;
+  --color-bubble: var(--bubble);
+  --color-bubble-line: var(--bubble-line);
+}
+
 @theme {
+  --radius-card: 1.5rem;
+
   /* Neutrals — bubble-tinted paper. */
   --color-brand-50: oklch(0.985 0.008 215);
   --color-brand-100: oklch(0.965 0.014 215);
@@ -47,3 +55,62 @@
  */
 html { scroll-padding-top: 5rem; }
 :target { scroll-margin-block-start: 0; }
+
+/* -- the soap-bubble look (2026-12-24) ------------------------------------------------------- */
+
+/* Roles, light and dark, next to the design system's own. */
+:root {
+  --bubble: oklch(0.915 0.045 218);       /* bathwater: the big coloured areas */
+  --bubble-line: oklch(0.38 0.065 224);   /* the logo's teal outline */
+  --bubble-from: oklch(0.96 0.025 218);
+  --bubble-to: oklch(0.8 0.075 222);
+  --foam-ring: oklch(0.9 0.11 135);       /* the logo's pale green rings */
+}
+:root[data-theme="dark"] {
+  --bubble: oklch(0.29 0.055 225);
+  --bubble-line: oklch(0.82 0.06 220);
+  --bubble-from: oklch(0.46 0.065 222);
+  --bubble-to: oklch(0.33 0.06 226);
+  --foam-ring: oklch(0.5 0.08 140);
+}
+
+/* The hand-drawn face is for page and section titles only: small headings stay readable. */
+.text-display, .text-title, .font-hand { font-family: var(--font-hand); font-weight: 400; letter-spacing: 0; }
+.text-display { font-size: clamp(3rem, 1.9rem + 5vw, 5.75rem); line-height: 0.98; }
+.text-title { font-size: clamp(2.25rem, 1.75rem + 2.2vw, 3.5rem); line-height: 1.05; }
+
+/* One bubble, drawn as in the logo: teal outline, light from the top right. */
+.bubble {
+  aspect-ratio: 1;
+  border: 2px solid var(--bubble-line);
+  border-radius: 50%;
+  background:
+    radial-gradient(circle at 70% 24%, oklch(1 0 0 / 0.9) 0 7%, transparent 8%),
+    linear-gradient(215deg, var(--bubble-from) 25%, var(--bubble-to));
+}
+
+/* A foam edge at the bottom of a section, in the colour of the next one (--next). */
+.foam { position: relative; padding-bottom: calc(var(--foam-pad, 6rem) + 1.5rem); }
+.foam::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 -1px;
+  height: 2rem;
+  background:
+    radial-gradient(circle at 50% 100%, var(--next) 1.45rem, transparent 1.5rem) 0 100% / 4.5rem 100% repeat-x,
+    radial-gradient(circle at 50% 115%, var(--next) 1.35rem, transparent 1.4rem) 2.25rem 100% / 3rem 100% repeat-x;
+}
+@media (max-width: 40rem) { .foam { --foam-pad: 4rem; } }
+
+/* Cards lift a little under the pointer. */
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .lift { transition: transform 0.2s var(--ease-out-soft); }
+  .lift:hover { transform: translateY(-4px) rotate(-0.6deg); }
+}
+
+/* The page of a health booklet: ruled lines, held by a strip of tape. */
+.booklet { position: relative; transform: rotate(1.5deg); }
+.booklet::before {
+  content: ""; position: absolute; top: -0.8rem; left: 50%; width: 7rem; height: 1.6rem;
+  transform: translateX(-50%) rotate(-3deg); background: var(--foam-ring); opacity: 0.85;
+}

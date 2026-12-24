@@ -1,0 +1,36 @@
+---
+/**
+ * The logo's soap bubbles as decoration, CSS only. They rise once when the page opens (under
+ * 5 seconds, then still: no endless motion, WCAG 2.2.2) and not at all with "reduce motion".
+ * The parent needs `relative overflow-hidden`.
+ */
+interface Props { set?: "hero" | "quiet" | "band" }
+const { set = "hero" } = Astro.props;
+// left %, top %, size rem, delay s, ring (the logo's green ones) or bubble
+const sets = {
+  // The left half holds the text: there, only along the top and bottom edges.
+  hero: [[3, 88, 2.75, 0, 0], [54, 6, 1.75, 0.6, 0], [30, 90, 1.5, 0.3, 0], [47, 80, 4, 0.2, 1], [40, 3, 1.25, 0.9, 0], [66, 3, 2.5, 0.5, 0], [91, 8, 4, 0.1, 0], [95, 62, 2.25, 0.7, 0], [86, 78, 6, 0.4, 1], [-4, -8, 7, 0.3, 1]],
+  quiet: [[3, 20, 5, 0.2, 1], [8, 66, 2, 0.5, 0], [90, 16, 3, 0.1, 0], [95, 60, 5, 0.4, 1], [86, 76, 1.5, 0.7, 0]],
+  // Beside the reading column only; the ones that would touch the text go on small screens.
+  band: [[4, 14, 4, 0.2, 1], [12, 55, 2, 0.5, 0], [84, 12, 2.5, 0.1, 0], [92, 40, 5, 0.4, 1], [88, 70, 1.5, 0.7, 0]],
+} as const;
+---
+
+<div class:list={["bubbles", set]} aria-hidden="true">
+  {sets[set].map(([x, y, size, delay, ring]) => (
+    <span class={ring ? "ring" : "bubble"} style={`left:${x}%;top:${y}%;width:${size}rem;animation-delay:${delay}s`} />
+  ))}
+</div>
+
+<style>
+  .bubbles { position: absolute; inset: 0; pointer-events: none; }
+  .bubbles > span { position: absolute; }
+  .ring { aspect-ratio: 1; border-radius: 50%; border: 0.45rem solid var(--foam-ring); background: none; opacity: 0.6; }
+  @media (prefers-reduced-motion: no-preference) {
+    .bubbles > span { animation: rise 3.6s var(--ease-out-soft) backwards; }
+  }
+  @keyframes rise { from { transform: translateY(9rem) scale(0.4); opacity: 0; } }
+  /* In one column the text is everywhere: only the ones beside the dog and in the corner stay. */
+  @media (max-width: 48rem) { .hero > span:nth-child(-n + 7):not(:first-child) { display: none; } }
+  @media (max-width: 64rem) { .band, .quiet { display: none; } }
+</style>

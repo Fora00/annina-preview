@@ -21,6 +21,7 @@ import { MAX_BODY_BYTES, validate } from "../supabase/functions/_shared/validate
 import { intakeCheck, intakeFields, requestCheck, requestFields } from "../supabase/functions/_shared/specs.ts";
 import { buildFeed } from "../supabase/functions/_shared/ics-feed.ts";
 import { holidaysToAdd } from "../supabase/functions/_shared/holidays.ts";
+import { NO_CONTACTS, checkContacts, checkListino } from "../supabase/functions/_shared/studio-info.ts";
 import { composeEmail } from "../supabase/functions/_shared/email.ts";
 import {
   DEFAULT_SETTINGS, checkSettings, computeAvailability, dateOfInstant, durationFor, isDate, pendingHolds, slotIsOffered,
@@ -69,6 +70,12 @@ function seed() {
 // Assigned by createBackend(); one backend per process is enough for a dev mock.
 let state;
 let save;
+
+/** Example rows, only so the demo has something to edit: the real table starts empty. */
+const demoPrices = () => [["Taglia piccola", "fino a 10 kg", 3000], ["Taglia media", "10–25 kg", 4000], ["Taglia grande", "oltre 25 kg", 5000]]
+  .map(([taglia, esempio, prezzo_cents], ordine) => ({ id: randomUUID(), taglia, esempio, prezzo_cents, ordine, visibile: true }));
+const sortedPrices = () => [...state.listino].sort((a, b) => a.ordine - b.ordine || a.taglia.localeCompare(b.taglia));
+const checkedOrThrow = (checked) => { if (!checked.ok) throw new Error(checked.error); return checked.value; };
 
 const byId = (list, id) => list.find((x) => x.id === id) ?? null;
 const ownerOf = (dog) => (dog ? byId(state.owners, dog.owner_id) : null);
@@ -293,12 +300,23 @@ const methods = {
     return { status: "preview", to: composed.to };
   },
   listEmails: () => [...state.emails].sort((a, b) => b.created_at.localeCompare(a.created_at)).slice(0, 100),
+  /* -- prices and contacts shown on the site (mirrors listino / contatti) -- */
+  listListino: () => sortedPrices(),
+  addListino(item) { state.listino.push({ id: randomUUID(), ...checkedOrThrow(checkListino(item)) }); save(); },
+  updateListino(id, item) {
+    const row = byId(state.listino, id);
+    if (!row) throw new Error("prezzo non trovato");
+    Object.assign(row, checkedOrThrow(checkListino(item))); save();
+  },
+  deleteListino(id) { state.listino = state.listino.filter((r) => r.id !== id); save(); },
+  getContatti: () => state.contatti,
+  saveContatti(input) { state.contatti = checkedOrThrow(checkContacts(input)); save(); },
   getIcsToken: () => state.settings.ics_token,
   rotateIcsToken() { state.settings.ics_token = randomBytes(24).toString("hex"); save(); return state.settings.ics_token; },
   /** Everything she owns, for a backup she can keep. Mirrors a select * on each table. */
   exportAll() {
-    const { owners, dogs, consents, visits, appointments, inbox, closures, availability, emails } = state;
-    return { exported_at: iso(Date.now()), owners, dogs, consents, visits, appointments, inbox, emails, closures, availability };
+    const { owners, dogs, consents, visits, appointments, inbox, closures, availability, emails, listino, contatti } = state;
+    return { exported_at: iso(Date.now()), owners, dogs, consents, visits, appointments, inbox, emails, closures, availability, listino, contatti };
   },
   addPaperConsent(dogId, signedName) {
     if (!byId(state.dogs, dogId)) throw new Error("cane non trovato");
@@ -316,6 +334,8 @@ export function createBackend(kit) {
   state.availability = { ...structuredClone(DEFAULT_SETTINGS), ...state.availability };
   state.closures ??= [];
   state.emails ??= [];
+  state.listino ??= demoPrices();
+  state.contatti ??= { ...NO_CONTACTS };
   state.settings ??= { ics_token: randomBytes(24).toString("hex") }; // like the row the migrations insert
   save();
 
@@ -353,6 +373,13 @@ export function createBackend(kit) {
         kit.sendJson(res, 200, { timezone: state.availability.timezone, durationMin, breeds, days });
         return true;
       }
+      // What anon may read through Supabase's REST API, so a site build can be pointed at this server
+      // (PUBLIC_SUPABASE_URL=http://localhost:<port>). The query string is ignored: same rows, same order.
+      if (req.method === "GET" && path === "/rest/v1/listino") {
+        kit.sendJson(res, 200, sortedPrices().filter((r) => r.visibile).map(({ id: _id, ...row }) => row));
+        return true;
+      }
+      if (req.method === "GET" && path === "/rest/v1/contatti") return kit.sendJson(res, 200, [state.contatti]), true;
       if (req.method === "GET" && path === "/functions/v1/ics") {
         // Same contract as the edge function: 404 (not 401) for a wrong or missing token.
         const token = url.searchParams.get("token") ?? "";

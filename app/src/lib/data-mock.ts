@@ -62,4 +62,10 @@ export const mockData: Data = {
   listClosures: () => rpc("listClosures"),
   addClosure: (startsOn, endsOn, note) => rpc("addClosure", startsOn, endsOn, note),
   deleteClosure: (id) => rpc("deleteClosure", id),
+  listListino: () => rpc("listListino"),
+  addListino: (item) => rpc("addListino", item),
+  updateListino: (id, item) => rpc("updateListino", id, item),
+  deleteListino: (id) => rpc("deleteListino", id),
+  getContatti: () => rpc("getContatti"),
+  saveContatti: (contacts) => rpc("saveContatti", contacts),
 };

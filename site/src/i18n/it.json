@@ -15,6 +15,7 @@
   },
   "home": {
     "tagline": "Toelettatura & cura per animali",
+    "title": "Il bagno che il tuo cane si merita",
     "lead": "BauBau Barber è uno studio di toelettatura per cani, su appuntamento: bagno, taglio e coccole con calma, e attenzione a pelle sensibile, cuore ed età.",
     "area": "Toelettatura per cani in Trentino",
     "cta": "Prenota un appuntamento",
@@ -35,10 +36,9 @@
   "contact": {
     "title": "Dove siamo",
     "lead": "Riceviamo su appuntamento.",
-    "address": "Indirizzo del nuovo studio — apertura prevista a gennaio",
-    "hours": "Orari da definire",
     "whatsapp": "Scrivici su WhatsApp",
     "email": "Scrivici una email",
+    "emailOff": "Email: presto attiva",
     "reply": "Risponde Annina, appena ha le mani libere.",
     "maps": "Apri in Google Maps",
     "linksPending": "Google Maps e Instagram: link in arrivo",
@@ -46,7 +46,9 @@
     "instagram": "Instagram"
   },
   "footer": {
-    "vat": "P. IVA 02794200226"
+    "vat": "P. IVA 02794200226",
+    "staff": "Area riservata",
+    "privacy": "Privacy"
   },
   "book": {
     "title": "Prenota un appuntamento",
@@ -85,6 +87,7 @@
     "firstTime": "È la prima volta?",
     "firstTimeLink": "Compila la scheda del tuo cane",
     "emailHint": "Ti scriviamo qui per confermare l'appuntamento.",
+    "emailHintOff": "Per ora la conferma arriva su WhatsApp o per telefono: controlla che il numero sia giusto.",
     "slotTaken": "L'orario che avevi scelto è appena stato richiesto da qualcun altro. Scegline un altro dal calendario: i tuoi dati sono qui sotto da compilare di nuovo."
   },
   "thanks": {
@@ -93,7 +96,8 @@
     "back": "Torna alla home"
   },
   "form": {
-    "error": "Non siamo riusciti a inviare i dati. Controlla i campi obbligatori e riprova, oppure scrivici su WhatsApp."
+    "error": "Non siamo riusciti a inviare i dati. Controlla i campi obbligatori e riprova, oppure scrivici su WhatsApp.",
+    "errorNoWhatsapp": "Non siamo riusciti a inviare i dati. Controlla i campi obbligatori e riprova."
   },
   "intake": {
     "title": "La scheda del tuo cane",
@@ -124,6 +128,7 @@
     "signedName": "Per firmare, scrivi il tuo nome e cognome",
     "submit": "Invia la scheda",
     "privacy": "Usiamo questi dati solo per gestire gli appuntamenti e conoscere il tuo cane.",
+    "ownerEmailHintOff": "Per ora ti rispondiamo su WhatsApp o per telefono: controlla che il numero sia giusto.",
     "ownerEmailHint": "Ti scriviamo qui per confermare e per mandarti una copia di quello che hai firmato."
   },
   "faq": {
@@ -144,7 +149,12 @@
   "record": {
     "title": "Il tuo cane ha la sua scheda",
     "lead": "La compili una volta sola, in pochi minuti. Da lì in poi Annina sa già di cosa ha bisogno.",
-    "cta": "Compila la scheda"
+    "cta": "Compila la scheda",
+    "sample": "Esempio di scheda"
+  },
+  "closing": {
+    "title": "Ci vediamo in vasca?",
+    "text": "Scegli un giorno e un orario liberi: Annina ti conferma l'appuntamento."
   },
   "gallery": {
     "title": "Prima e dopo",

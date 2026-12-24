@@ -15,6 +15,14 @@ export const supabaseUrl: string = String(import.meta.env.PUBLIC_SUPABASE_URL ??
 export const supabaseAnonKey: string = String(import.meta.env.PUBLIC_SUPABASE_ANON_KEY ?? "").trim();
 
 /**
+ * Do emails to clients really leave? Off until the mail provider is set up (RESEND_API_KEY and
+ * MAIL_FROM on Supabase): then set the repository variable PUBLIC_EMAIL_ACTIVE=1, which the site
+ * reads too. The demo composes them locally, so it counts as on; "0" shows the off state there.
+ */
+const emailFlag = String(import.meta.env.PUBLIC_EMAIL_ACTIVE ?? "").trim();
+export const emailActive: boolean = emailFlag === "1" || (mode === "mock" && emailFlag !== "0");
+
+/**
  * Base URL of the public edge functions (the same ones the website calls). In
  * demo mode the mock backend answers on this origin; the app uses it to preview
  * what a client sees on the booking calendar.

@@ -4,14 +4,21 @@ import { functionsBase, supabaseAnonKey } from "./env";
 import { friendlyError } from "@factory/common/app";
 import type { Data } from "./data";
 import { DEFAULT_SETTINGS, checkSettings } from "../../../backend/supabase/functions/_shared/availability.ts";
+import { checkContacts, checkListino, type Checked } from "../../../backend/supabase/functions/_shared/studio-info.ts";
 import type {
-  Appointment, AppointmentRow, AvailabilitySettings, ClosureRow, Consent, Dog, DogDetail, DogRow, EmailRow, InboxRow, MailResult, Owner, Visit,
+  Appointment, AppointmentRow, AvailabilitySettings, ClosureRow, Consent, Contatti, Dog, DogDetail, DogRow, EmailRow, InboxRow, ListinoRow, MailResult, Owner, Visit,
 } from "./types";
 
 /** Supabase returns `{ error }` instead of throwing; pages expect a rejection. */
 function ok<T>(result: { data: T; error: PostgrestError | null }): T {
   if (result.error) throw new Error(result.error.message);
   return result.data;
+}
+
+/** The same checks the mock and the tests use, before the database repeats them. */
+function valid<T>(checked: Checked<T>): T {
+  if (!checked.ok) throw new Error(checked.error);
+  return checked.value;
 }
 
 /** PostgREST types a to-one embed as an array in some versions; accept both. */
@@ -194,6 +201,32 @@ export const supabaseData: Data = {
     ok(await supabase.from("closures").delete().eq("id", id));
   },
 
+  async listListino() {
+    return (ok(await supabase.from("listino").select("*").order("ordine").order("taglia")) ?? []) as ListinoRow[];
+  },
+
+  async addListino(item) {
+    ok(await supabase.from("listino").insert(valid(checkListino(item))));
+  },
+
+  async updateListino(id, item) {
+    ok(await supabase.from("listino").update(valid(checkListino(item))).eq("id", id));
+  },
+
+  async deleteListino(id) {
+    ok(await supabase.from("listino").delete().eq("id", id));
+  },
+
+  async getContatti() {
+    const row = ok(await supabase.from("contatti").select("whatsapp, telefono, email, indirizzo, orari, maps, instagram").maybeSingle());
+    if (!row) throw new Error("Contatti non trovati nel database: applica le migrazioni (supabase db push).");
+    return row as Contatti;
+  },
+
+  async saveContatti(contacts) {
+    ok(await supabase.from("contatti").update(valid(checkContacts(contacts))).eq("id", true));
+  },
+
   async getIcsToken() {
     const row = ok(await supabase.from("settings").select("ics_token").maybeSingle());
     if (!row) throw new Error("Impostazioni non trovate nel database: applica le migrazioni (supabase db push).");
@@ -205,7 +238,7 @@ export const supabaseData: Data = {
   },
 
   async exportAll() {
-    const tables = ["owners", "dogs", "consents", "visits", "appointments", "inbox", "closures", "availability_settings"] as const;
+    const tables = ["owners", "dogs", "consents", "visits", "appointments", "inbox", "closures", "availability_settings", "listino", "contatti"] as const;
     const parts = await Promise.all(tables.map(async (t) => [t, ok(await supabase.from(t).select("*"))] as const));
     return { exported_at: new Date().toISOString(), ...Object.fromEntries(parts) };
   },

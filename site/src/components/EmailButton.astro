@@ -1,0 +1,13 @@
+---
+/** "Scrivici una email". With the example contacts there is nobody to write to: a disabled button that says so. */
+import Button from "@factory/design-system/components/Button.astro";
+import type { SiteContacts } from "../contact.ts";
+import { i18n } from "../i18n/dictionaries.ts";
+interface Props { contact: SiteContacts }
+const { contact } = Astro.props;
+const t = i18n.useTranslations("it");
+---
+
+{contact.email && (contact.example
+  ? <button type="button" disabled class="inline-flex cursor-not-allowed items-center justify-center rounded-pill border border-dashed border-line-strong bg-surface-muted px-5 py-2.5 font-semibold text-ink-muted" data-email-off>{t("contact.emailOff")}</button>
+  : <Button href={contact.email.href} variant="secondary">{t("contact.email")}</Button>)}
