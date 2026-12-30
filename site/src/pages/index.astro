@@ -37,15 +37,15 @@ const showOpening = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Rome" }
         <div class="grid items-center gap-8 md:grid-cols-[1.1fr_1fr]">
           <Stack gap="md" align="start">
             <p class="font-semibold">{t("home.area")}</p>
-            <Heading level={1}><PreviewNote note="Frase di esempio: vi piace, o Annina ne ha una sua?">{t("home.title")}</PreviewNote></Heading>
+            <Heading level={1}><PreviewNote note="Frase di esempio: vi piace, o Anna ne ha una sua?">{t("home.title")}</PreviewNote></Heading>
             <p class="max-w-reading text-lg text-pretty">{t("home.lead")}</p>
             <Stack direction="row" gap="sm" wrap>
               <Button href={contact.whatsapp} size="lg" external>{t("home.cta")}</Button>
               <Button href="#servizi" variant="secondary" size="lg">{t("home.ctaSecondary")}</Button>
             </Stack>
-            {showOpening && <p class="rounded-lg border border-line bg-surface-raised px-4 py-3 text-pretty text-ink"><strong>{opening.title}</strong><br /><PreviewNote note="Dal volantino di Annina. Sparisce da solo dopo il 9 gennaio. Va bene annunciarlo anche qui?">{opening.text}</PreviewNote></p>}
+            {showOpening && <p class="rounded-lg border border-line bg-surface-raised px-4 py-3 text-pretty text-ink"><strong>{opening.title}</strong><br /><PreviewNote note="Dal volantino di Anna. Sparisce da solo dopo il 9 gennaio. Va bene annunciarlo anche qui?">{opening.text}</PreviewNote></p>}
           </Stack>
-          <PreviewNote block note="Qui può andare una foto vera: Annina al lavoro o un cane appena toelettato. Per ora c'è il cane del logo." class="mx-auto">
+          <PreviewNote block note="Qui può andare una foto vera: Anna al lavoro o un cane appena toelettato. Per ora c'è il cane del logo." class="mx-auto">
             <Image
               src={dog}
               alt="Il cane del logo di BauBau Barber si rilassa dentro una bolla di sapone"
@@ -89,12 +89,12 @@ const showOpening = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Rome" }
     <Section space="md" tone="muted" id="chi-sono">
       <Container>
         <div class="grid items-center gap-10 md:grid-cols-[auto_1fr]">
-          <PreviewNote block note="Serve una foto di Annina, meglio se al lavoro." class="mx-auto">
+          <PreviewNote block note="Serve una foto di Anna, meglio se al lavoro." class="mx-auto">
             <Image src={dog} alt={t("about.photoAlt")} width={300} height={276} class="mx-auto h-auto w-56 md:w-72" />
           </PreviewNote>
           <Stack gap="md" align="start">
             <Heading level={2}>{t("about.title")}</Heading>
-            <PreviewNote block note="Testo di esempio: lo riscriviamo con le parole di Annina (da quanto lavora, perché ha iniziato, cosa fa di speciale).">
+            <PreviewNote block note="Testo di esempio: lo riscriviamo con le parole di Anna (da quanto lavora, perché ha iniziato, cosa fa di speciale).">
               <div class="grid max-w-reading gap-4">
                 <p class="text-lg text-pretty">{t("about.lead")}</p>
                 <p class="text-ink-muted text-pretty">{t("about.text")}</p>

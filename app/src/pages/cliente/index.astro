@@ -9,7 +9,7 @@ const isDraft = CONSENT_VERSION.startsWith("bozza");
 <AppLayout title="La tua scheda" plain>
   <form id="set-pin" class="card" hidden>
     <h2>Prima volta: scegli un codice</h2>
-    <p class="muted" style="margin:.5rem 0">Annina, il codice ti serve per riprendere l'iPad dopo che il cliente ha compilato. Lo ritrovi in Altro.</p>
+    <p class="muted" style="margin:.5rem 0">Anna, il codice ti serve per riprendere l'iPad dopo che il cliente ha compilato. Lo ritrovi in Altro.</p>
     <div class="row" style="align-items:end;justify-content:flex-start">
       <div class="field" style="width:9rem"><label for="new-pin">4 cifre</label><input id="new-pin" class="input" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" autocomplete="off" required /></div>
       <button class="btn" type="submit">Salva e continua</button>
@@ -17,7 +17,7 @@ const isDraft = CONSENT_VERSION.startsWith("bozza");
   </form>
 
   <form id="client" hidden>
-    <p style="margin-bottom:1.25rem">Bastano pochi minuti e si fa una volta sola: aiuta Annina a trattarlo come merita. I campi con * sono obbligatori.</p>
+    <p style="margin-bottom:1.25rem">Bastano pochi minuti e si fa una volta sola: aiuta Anna a trattarlo come merita. I campi con * sono obbligatori.</p>
     <section class="card"><h2>I tuoi dati</h2>
       <div class="grid-form" style="margin-top:.75rem">
         <div class="field"><label for="owner_name">Nome e cognome *</label><input id="owner_name" name="owner_name" class="input" autocomplete="off" required maxlength="120" autocapitalize="words" /></div>
@@ -62,13 +62,13 @@ const isDraft = CONSENT_VERSION.startsWith("bozza");
 
   <section id="thanks" class="card" hidden>
     <h2>Grazie!</h2>
-    <p style="margin:.5rem 0 1rem">La scheda è salvata. Puoi ridare l'iPad ad Annina.</p>
+    <p style="margin:.5rem 0 1rem">La scheda è salvata. Puoi ridare l'iPad ad Anna.</p>
     <button id="another" class="btn secondary" type="button">Ho un altro animale</button>
   </section>
 
   <form id="unlock" class="card" style="margin-top:1rem" hidden>
     <div class="row" style="align-items:end;justify-content:flex-start">
-      <div class="field" style="width:9rem"><label for="code">Codice di Annina</label><input id="code" class="input" type="password" inputmode="numeric" maxlength="4" autocomplete="off" required /></div>
+      <div class="field" style="width:9rem"><label for="code">Codice di Anna</label><input id="code" class="input" type="password" inputmode="numeric" maxlength="4" autocomplete="off" required /></div>
       <button class="btn" type="submit">Entra</button>
     </div>
   </form>

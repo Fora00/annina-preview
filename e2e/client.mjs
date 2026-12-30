@@ -16,7 +16,7 @@ await appTest(4410, async ({ B, check, page, go, at, see, set, press, client, co
   for (const p of ["/", "/cani/", "/calendario/", "/impostazioni/", "/tempi/", "/cani/nuovo/", "/appuntamenti/nuovo/"]) { await go(p).catch(() => {}); await at("/cliente/"); }
   check("every other page sends back here", path() === "/app/cliente/");
   await page.goBack().catch(() => {}); await at("/cliente/"); check("so does the Back button", true);
-  await page.waitForSelector("#client:not([hidden])"); await press("Annina"); await code("0000"); await see("Codice sbagliato");
+  await page.waitForSelector("#client:not([hidden])"); await press("Anna"); await code("0000"); await see("Codice sbagliato");
   check("a wrong code opens nothing", path() === "/app/cliente/");
   await client("Luna"); await code("4321"); await at("/cani/scheda/"); await see("Ada Prova");
   check("the right code opens the new record", (await text()).includes("Luna"));
@@ -27,6 +27,6 @@ await appTest(4410, async ({ B, check, page, go, at, see, set, press, client, co
   check("the signature is on the record, with the old-age notice only for the old one", JSON.stringify(kept) === "[true,false]", JSON.stringify(kept));
   for (const width of [390, 820, 1180]) { await page.setViewport({ width, height: 1000 }); for (const p of ["/", "/calendario/", "/calendario/?v=mese", "/cani/", "/tempi/", "/impostazioni/", "/cani/nuovo/", "/appuntamenti/nuovo/", "/cliente/"]) {
     await go(p); if (await page.evaluate(() => document.documentElement.scrollWidth > innerWidth)) check(`no overflow at ${width} on ${p}`, false); 
-    if (p === "/cliente/") { await page.waitForSelector("#client:not([hidden])"); await press("Annina"); await code("4321"); await at("/"); } } }
+    if (p === "/cliente/") { await page.waitForSelector("#client:not([hidden])"); await press("Anna"); await code("4321"); await at("/"); } } }
   check("no page is wider than the screen", true);
 });

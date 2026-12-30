@@ -1,5 +1,5 @@
 {
-  "_note": "Prezzi, servizi e contatti sono veri (content.ts, contact.ts). Ancora da approvare da Annina: il titolo della home e il testo «Chi sono», segnati con PreviewNote.",
+  "_note": "Prezzi, servizi e contatti sono veri (content.ts, contact.ts). Ancora da approvare da Anna: il titolo della home e il testo «Chi sono», segnati con PreviewNote.",
   "nav": {
     "skip": "Vai al contenuto",
     "home": "Home",
@@ -35,7 +35,7 @@
     "cats": "Gatti",
     "daycare": "Asilo cani",
     "photos": "Shooting fotografico",
-    "photosText": "Prezzo da concordare: scrivi ad Annina cosa hai in mente.",
+    "photosText": "Prezzo da concordare: scrivi ad Anna cosa hai in mente.",
     "variation": "Il prezzo può variare per condizioni particolari: nodi, cani mordaci o molto agitati, parassiti, cani fuori taglia.",
     "taxi": "Pet taxi: da valutare in caso di necessità."
   },
@@ -46,7 +46,7 @@
     "title": "Dove siamo",
     "lead": "Riceviamo su appuntamento.",
     "whatsapp": "Scrivici su WhatsApp",
-    "reply": "Risponde Annina, appena ha le mani libere.",
+    "reply": "Risponde Anna, appena ha le mani libere.",
     "maps": "Apri in Google Maps",
     "phone": "Chiama",
     "instagram": "Instagram"
@@ -59,19 +59,19 @@
     "title": "Domande frequenti"
   },
   "about": {
-    "title": "Ciao, sono Annina",
+    "title": "Ciao, sono Anna",
     "lead": "Mi occupo di toelettatura per cani, e lavoro su appuntamento per dedicare a ognuno il tempo che gli serve.",
     "text": "Ogni cane arriva con la sua storia: la pelle delicata, il cuore, l'età, la paura del phon. Per questo prima di iniziare voglio conoscerlo, e ogni volta che torna riparto da quello che ho imparato.",
     "photoAlt": "Il cane del logo di BauBau Barber nella sua bolla di sapone"
   },
   "record": {
     "title": "Il tuo cane ha la sua scheda",
-    "lead": "La compili una volta sola, in studio, in pochi minuti. Da lì in poi Annina sa già di cosa ha bisogno.",
+    "lead": "La compili una volta sola, in studio, in pochi minuti. Da lì in poi Anna sa già di cosa ha bisogno.",
     "sample": "Esempio di scheda"
   },
   "closing": {
     "title": "Ci vediamo in vasca?",
-    "text": "Scrivi ad Annina: vi mettete d'accordo su giorno e ora."
+    "text": "Scrivi ad Anna: vi mettete d'accordo su giorno e ora."
   },
   "gallery": {
     "title": "Prima e dopo",

@@ -2,7 +2,7 @@ import type { ImageMetadata } from "astro";
 
 /**
  * Lists the pages and llms.txt share. They live here, not in the dictionary, because dictionaries
- * hold strings only (`astro check` rejects arrays). Services and prices are REAL: Annina's own price
+ * hold strings only (`astro check` rejects arrays). Services and prices are REAL: Anna's own price
  * list (PDF, 2026-12-30). The descriptions are ours, and say nothing the list does not.
  */
 export const services = [
@@ -22,7 +22,7 @@ export const opening = {
 } as const;
 
 /**
- * Annina's price list, whole euros. Every price is "a partire da", except the daycare ones.
+ * Anna's price list, whole euros. Every price is "a partire da", except the daycare ones.
  * To change one: edit it here and push. Home and llms.txt both read this.
  */
 export const prices = {
@@ -56,9 +56,9 @@ export const prices = {
 } as const;
 
 export const steps = [
-  { title: "Scrivi su WhatsApp", text: "Basta un messaggio: Annina ti risponde e fissate insieme giorno e ora." },
-  { title: "Compila la scheda in studio", text: "Solo la prima volta, sul tablet di Annina: pelle, salute, carattere." },
-  { title: "Al resto pensa Annina", text: "Sa già come trattarlo. A fine seduta lo ritrovi pulito e felice." },
+  { title: "Scrivi su WhatsApp", text: "Basta un messaggio: Anna ti risponde e fissate insieme giorno e ora." },
+  { title: "Compila la scheda in studio", text: "Solo la prima volta, sul tablet di Anna: pelle, salute, carattere." },
+  { title: "Al resto pensa Anna", text: "Sa già come trattarlo. A fine seduta lo ritrovi pulito e felice." },
 ] as const;
 
 /** Why the dog's record is worth filling in: said as care, not paperwork. PLACEHOLDER (2026-12-22). */
@@ -66,7 +66,7 @@ export const recordPoints = [
   { title: "Pelle e allergie", text: "Così si sceglie lo shampoo giusto dal primo bagno." },
   { title: "Salute ed età", text: "Cuore, articolazioni, cure in corso: chi è delicato va trattato con più calma." },
   { title: "Carattere e paure", text: "Se il phon lo spaventa, meglio saperlo prima di accenderlo." },
-  { title: "La volta dopo", text: "Annina ritrova i suoi appunti, per esempio quale shampoo gli ha fatto bene." },
+  { title: "La volta dopo", text: "Anna ritrova i suoi appunti, per esempio quale shampoo gli ha fatto bene." },
 ] as const;
 
 /** An invented dog, shown as an example of the record (labelled as such on the page). */
@@ -85,17 +85,17 @@ export const sampleRecord = [
 export const gallery: { dog: string; breed?: string; before: ImageMetadata; after: ImageMetadata }[] = [];
 
 /**
- * Frequently asked questions, written from Annina's price list and from how booking works (WhatsApp,
+ * Frequently asked questions, written from Anna's price list and from how booking works (WhatsApp,
  * record filled in at the studio). Absent until she supplies them: how long a visit takes, the
  * cancellation rule. One source: the page renders it and llms.txt lists it. No FAQPage JSON-LD on
  * purpose: Google no longer shows FAQ rich results (plan/SEO-GEO.md).
  */
 export const faq = [
-  { question: "Come prenoto un appuntamento?", answer: "Scrivi ad Annina su WhatsApp: vi mettete d'accordo lì su giorno e ora." },
+  { question: "Come prenoto un appuntamento?", answer: "Scrivi ad Anna su WhatsApp: vi mettete d'accordo lì su giorno e ora." },
   { question: "Perché i prezzi sono «a partire da»?", answer: "Perché dipendono dall'animale: nodi, parassiti, cani mordaci o molto agitati e cani fuori taglia possono richiedere più lavoro. La tariffa di riferimento è di 55 € l'ora." },
-  { question: "Perché serve la scheda del mio cane?", answer: "Perché Annina lo conosca prima di iniziare: salute, pelle, carattere e allergie. La compili una volta sola, in studio; alle visite successive ritrova le sue informazioni, per esempio quale shampoo gli faceva bene." },
-  { question: "Il mio cane è agitato o ha paura: posso portarlo?", answer: "Dillo ad Annina quando le scrivi: cosa lo spaventa e cosa lo calma. Così potete capire insieme come organizzarvi." },
+  { question: "Perché serve la scheda del mio cane?", answer: "Perché Anna lo conosca prima di iniziare: salute, pelle, carattere e allergie. La compili una volta sola, in studio; alle visite successive ritrova le sue informazioni, per esempio quale shampoo gli faceva bene." },
+  { question: "Il mio cane è agitato o ha paura: posso portarlo?", answer: "Dillo ad Anna quando le scrivi: cosa lo spaventa e cosa lo calma. Così potete capire insieme come organizzarvi." },
   { question: "Il mio cane è anziano o ha problemi di salute: cosa devo dire?", answer: "Tutto quello che pensi sia utile: cuore, articolazioni, interventi, farmaci. Nella scheda c'è uno spazio apposta. Se hai un dubbio sulla sua salute, chiedi prima al veterinario." },
   { question: "Fate anche i gatti?", answer: "Sì: bagno, tosatura e spazzolatura." },
-  { question: "Non riesco a portarlo in studio: c'è un pet taxi?", answer: "Si valuta in caso di necessità: chiedilo ad Annina su WhatsApp." },
+  { question: "Non riesco a portarlo in studio: c'è un pet taxi?", answer: "Si valuta in caso di necessità: chiedilo ad Anna su WhatsApp." },
 ] as const;
