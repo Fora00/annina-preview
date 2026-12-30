@@ -56,7 +56,7 @@ import AppLayout from "../../../layouts/AppLayout.astro";
       paper.addEventListener("submit", (ev) => {
         ev.preventDefault();
         const name = text(new FormData(paper), "name");
-        void attempt(async () => { if (name) { await data.addPaperConsent(dog.id, name); say("Consenso registrato."); await reload(); } });
+        void attempt(async () => { if (name) { await data.addPaperConsent(dog.id, name); await reload(); say("Consenso registrato."); } });
       });
 
       /* the health file */
@@ -102,8 +102,8 @@ import AppLayout from "../../../layouts/AppLayout.astro";
             { ...(ownerName ? { name: ownerName } : {}), phone: text(fd, "owner_phone"), email: text(fd, "owner_email") },
           );
           saved(form);
-          say("Scheda salvata.");
           await reload();
+          say("Scheda salvata.");
         });
       });
 
@@ -127,8 +127,8 @@ import AppLayout from "../../../layouts/AppLayout.astro";
             products_used: text(fd, "products_used"), notes: text(fd, "visit_notes"), price_eur: num(fd, "price_eur") });
           saved(visitForm);
           visitForm.closest("details")!.open = false;
-          say("Visita aggiunta.");
           await reload();
+          say("Visita aggiunta.");
         });
       });
       const visits = d.visits.length

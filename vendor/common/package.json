@@ -8,6 +8,7 @@
     ".": "./src/index.ts",
     "./site": "./src/site/config.ts",
     "./astro": "./src/site/astro.ts",
+    "./env-guard": "./src/site/env-guard.ts",
     "./public-data": "./src/site/public-data.ts",
     "./i18n": "./src/i18n/index.ts",
     "./jsonld": "./src/jsonld/index.ts",
@@ -19,6 +20,7 @@
     "./og": "./src/og/index.ts",
     "./pwa": "./src/pwa/index.ts",
     "./pwa-client": "./src/pwa/client.ts",
+    "./pwa-offline": "./src/pwa/offline.ts",
     "./pwa-icons": "./src/pwa/icons.ts",
     "./app": "./src/app/index.ts",
     "./theme/*": "./src/theme/*"

@@ -14,7 +14,7 @@ await appTest(4430, async ({ B, check, page, browser, server, go, at, see, set, 
   await at("/cani/scheda/"); await see("Ada Prova");
   await page.evaluate(() => { URL.createObjectURL = (f) => { window.made = f.type; return "#"; }; });
   await press("PDF"); await page.waitForFunction(() => window.made === "application/pdf"); check("offline: the PDF is made too", true);
-  await press("Fissa appuntamento"); await at("/appuntamenti/nuovo/"); await page.waitForFunction(() => document.querySelector("#n-dog").value.includes("Birillo"));
+  await press("Fissa appuntamento"); await at("/appuntamenti/nuovo/"); await page.waitForFunction(() => document.querySelector("#n-dog")?.value?.includes("Birillo"));
   await press("Aggiungi all'agenda"); await at("/"); await see("Birillo"); check("offline: form, record and appointment are saved", true);
   await go("/pagina-che-non-esiste/"); check("offline: an unknown page falls back to Oggi", (await page.title()).startsWith("Oggi"));
   const again = await browser.newPage(); await again.setOfflineMode(true); await again.goto(`${B}/app/cani/`); await again.waitForFunction(() => document.body.innerText.includes("Birillo"));

@@ -1,8 +1,8 @@
 // @ts-check
 import { defineConfig } from "astro/config";
 import tailwind from "@tailwindcss/vite";
-import { assertNoSecretsInPublicVars, readDotenvFiles } from "./env-guard.mjs";
-import { offline } from "./sw.mjs";
+import { assertNoSecretsInPublicVars, readDotenvFiles } from "@factory/common/env-guard";
+import { wholeAppOffline } from "@factory/common/pwa-offline";
 
 /** @type {Record<string, string | undefined>} */
 const env = { ...readDotenvFiles(process.cwd()), ...process.env };
@@ -18,7 +18,7 @@ export default defineConfig({
   // GitHub Pages project path or a custom domain; set via env at build time.
   site: process.env.APP_SITE ?? "https://app.baubaubarber.example",
   base: process.env.APP_BASE ?? "/",
-  integrations: [offline()],
+  integrations: [wholeAppOffline({ cachePrefix: "annina-app" })],
   vite: {
     plugins: [tailwind()],
     ssr: { noExternal: ["@factory/design-system", "@factory/common"] },

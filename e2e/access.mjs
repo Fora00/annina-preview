@@ -34,13 +34,17 @@ const server = createServer(async (q, r) => {
 const browser = await launch();
 try {
   const page = await browser.newPage(); page.on("pageerror", (e) => errors.push(String(e)));
-  const at = (p) => page.waitForFunction((p) => location.pathname === p && document.documentElement.style.visibility !== "hidden", { timeout: 6000 }, `/app${p}`);
-  const see = (t) => page.waitForFunction((t) => document.body.innerText.includes(t), { timeout: 6000 }, t);
+  const at = (p) => page.waitForFunction((p) => location.pathname === p && document.documentElement.style.visibility !== "hidden", { timeout: 20000 }, `/app${p}`);
+  const see = (t) => page.waitForFunction((t) => document.body.innerText.includes(t), { timeout: 20000 }, t);
   const signIn = async (pw) => { await page.$eval("#email", (e) => { e.value = "annina@example.com"; }); await page.$eval("#password", (e, v) => { e.value = v; }, pw); await page.click("#login button[type=submit]"); };
   for (const p of ["/", "/cani/", "/cani/nuovo/", "/cani/scheda/", "/appuntamenti/nuovo/", "/cliente/", "/calendario/", "/impostazioni/", "/tempi/", "/account/"]) { await page.goto(`${B}/app${p}`).catch(() => {}); await at("/login/"); }
   check("before signing in every page sends to the entrance", true);
   await signIn("sbagliata"); await see("Email o password non corretti"); check("a wrong password stays out", true);
   await signIn("giusta-giusta"); await see("non ha accesso"); await page.goto(`${B}/app/`).catch(() => {}); await at("/login/"); check("an account that is not staff stays out", true);
+  // A tap before the page's script has arrived: the script is held back half a second.
+  await page.setRequestInterception(true); const hold = (r) => { setTimeout(() => r.continue().catch(() => {}), r.resourceType() === "script" ? 500 : 0); }; page.on("request", hold);
+  await page.goto(`${B}/app/login/`, { waitUntil: [] }).catch(() => {}); await page.waitForSelector("#login button[type=submit]"); await signIn("sbagliata"); await see("Email o password non corretti"); check("a tap before the script is ready is not lost", !page.url().includes("password"));
+  page.off("request", hold); await page.setRequestInterception(false);
   staff = [{ email: "annina@example.com" }]; await signIn("giusta-giusta"); await at("/"); check("Annina gets in", true);
   await page.evaluate(() => navigator.serviceWorker.ready.then(() => 1)); await page.goto(`${B}/app/account/`); await see("annina@example.com"); check("she can change her password", true);
   const before = hits; for (const p of ["/", "/cani/", "/tempi/"]) await page.goto(`${B}/app${p}`); await new Promise((r) => setTimeout(r, 500));

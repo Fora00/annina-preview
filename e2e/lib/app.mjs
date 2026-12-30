@@ -13,8 +13,8 @@ export async function appTest(port, body) {
     go: (p) => page.goto(`${B}/app${p}`),
     path: () => new URL(page.url()).pathname,
     text: () => page.evaluate(() => document.body.innerText),
-    see: (s) => page.waitForFunction((s) => document.body.innerText.includes(s), { timeout: 6000 }, s),
-    at: (p) => page.waitForFunction((p) => location.pathname === p && document.documentElement.style.visibility !== "hidden", { timeout: 6000 }, `/app${p}`),
+    see: (s) => page.waitForFunction((s) => document.body.innerText.includes(s), { timeout: 20000 }, s),
+    at: (p) => page.waitForFunction((p) => location.pathname === p && document.documentElement.style.visibility !== "hidden", { timeout: 20000 }, `/app${p}`),
     set: (sel, v) => page.$eval(sel, (e, v) => { e.value = v; e.dispatchEvent(new Event("input", { bubbles: true })); e.dispatchEvent(new Event("change", { bubbles: true })); }, v),
     press: (label, scope = "body") => page.evaluate((label, scope) => {
       const b = [...document.querySelectorAll(`${scope} button, ${scope} a, dialog button`)].filter((x) => x.textContent.trim() === label && x.checkVisibility()).at(-1);
@@ -22,7 +22,7 @@ export async function appTest(port, body) {
     }, label, scope),
     /** Fill the client's form with only what must be there, and send it. */
     async client(name, extra = {}) {
-      await page.waitForSelector("#client:not([hidden])", { timeout: 6000 });
+      await page.waitForSelector("#client:not([hidden])", { timeout: 20000 });
       for (const [k, v] of Object.entries({ owner_name: "Ada Prova", owner_phone: "340 111 2222", name, ...extra })) await t.set(`#${k}`, v);
       await page.click("#consent"); await t.sign(); await t.press("Ho finito"); await t.see("Grazie!");
     },

@@ -1,6 +1,6 @@
 /**
  * The only reader of environment variables in the app. All `PUBLIC_`, so visible to anyone: only the
- * project URL and the anon key belong here (env-guard.mjs refuses a secret one at build time).
+ * project URL and the anon key belong here (@factory/common/env-guard refuses a secret one at build time).
  * Supabase is used for ONE thing: who may open the app on a new device (lib/access.ts). No record ever goes there.
  */
 /** Local demo and browser tests: no accounts. Any other build must have the two values below (astro.config.mjs). */

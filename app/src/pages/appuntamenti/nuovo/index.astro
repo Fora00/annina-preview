@@ -104,7 +104,6 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, "");
       if (presetDog) input.value = label(presetDog);
       showPicks();
       suggest();
-      await showConflicts();
 
       $<HTMLFormElement>("#new-appt").addEventListener("submit", (ev) => {
         ev.preventDefault();
@@ -122,6 +121,7 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, "");
           location.href = href(new URLSearchParams(location.search).get("from") === "calendario" ? `/calendario/?d=${raw.slice(0, 10)}&aggiunto=1` : "/?aggiunto=1");
         });
       });
+      await showConflicts(); // last: the button above must work from the first moment
     }
     void attempt(main);
   </script>

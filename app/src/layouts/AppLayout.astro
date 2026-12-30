@@ -31,6 +31,19 @@ const nav = [
     <ThemeScript default="light" storageKey="baubau-theme" />
     <!-- viewport-fit=cover: use the whole screen of an installed app, the CSS keeps clear of the notch -->
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <!-- Every form is handled by script. Pressed before the page's script is ready, it waits and is sent then: the browser's own way would reload the page and lose what was written. -->
+    <script is:inline>
+      {
+        let ready = false, early = null;
+        document.addEventListener("submit", (ev) => {
+          if (ev.target.getAttribute("method") === "dialog") return; // a "are you sure?" closes itself this way
+          ev.preventDefault();
+          if (!ready) { ev.stopImmediatePropagation(); early = ev.target; }
+        }, true);
+        // Module scripts have run by now.
+        document.addEventListener("DOMContentLoaded", () => { ready = true; early?.requestSubmit(); });
+      }
+    </script>
     <!-- The entrance (lib/access.ts): no network, just "has this device signed in". The hash carries the email link's session. -->
     {mode === "supabase" && !entrance && (
       <script is:inline define:vars={{ login: `${base}/login/` }}>
