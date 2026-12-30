@@ -3,19 +3,21 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "Area Annina — private dashboard for BauBau Barber (dogs, visits, appointments).",
+  "description": "Annina's app for BauBau Barber (animals, visits, appointments): offline, data on her iPad only.",
   "scripts": {
     "dev": "astro dev",
     "build": "astro build",
     "preview": "astro preview",
-    "check": "astro check"
+    "check": "astro check",
+    "test": "node --test \"test/*.test.mjs\""
   },
   "dependencies": {
     "@factory/common": "workspace:*",
     "@factory/design-system": "workspace:*",
-    "@supabase/supabase-js": "^2.58.0",
+    "@supabase/supabase-js": "^2.118.0",
     "@tailwindcss/vite": "^4.3.5",
     "astro": "^7.4.13",
+    "pdf-lib": "^1.17.1",
     "tailwindcss": "^4.3.5"
   },
   "devDependencies": {

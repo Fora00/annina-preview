@@ -12,22 +12,19 @@ import PreviewNote from "@factory/design-system/components/PreviewNote.astro";
 import BaseLayout from "../layouts/BaseLayout.astro";
 import ServiceIcon from "../components/ServiceIcon.astro";
 import Bubbles from "../components/Bubbles.astro";
-import EmailButton from "../components/EmailButton.astro";
-import DogBubble from "../components/DogBubble.astro";
 import dog from "../assets/baubau-dog-cut.png";
 import { site } from "../site.config.ts";
 import { i18n } from "../i18n/dictionaries.ts";
-import { url } from "../lib/path.ts";
-import { loadContacts, loadPrices } from "../lib/studio.ts";
-import { services, steps, faq, recordPoints, sampleRecord, gallery, opening } from "../content.ts";
+import { contact } from "../contact.ts";
+import { services, prices, steps, faq, recordPoints, sampleRecord, gallery, opening } from "../content.ts";
 
-/**
- * PLACEHOLDER COPY: every string comes from `it.json`, and all of it is
- * invented (see its `_note`). Replace in one place when Annina's words exist.
- */
+/** Strings come from `it.json` (its `_note` says what is still a placeholder); lists and prices from content.ts. */
 const t = i18n.useTranslations("it");
-const contact = await loadContacts();
-const prices = await loadPrices();
+/** Two tables, one shape: a size per row, a "from" price per column. */
+const tables = [
+  { title: t("prices.bath"), columns: prices.coats, rows: prices.bath },
+  { title: t("prices.cut"), columns: prices.cuts, rows: prices.cut },
+];
 /** Gone by itself after the day: the site is rebuilt every night. */
 const showOpening = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Rome" }).format(new Date()) <= opening.day;
 ---
@@ -39,11 +36,11 @@ const showOpening = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Rome" }
       <Container class="relative">
         <div class="grid items-center gap-8 md:grid-cols-[1.1fr_1fr]">
           <Stack gap="md" align="start">
-            <p class="font-semibold"><PreviewNote note="Nel volantino c'è scritto «animali domestici»: Annina prende anche i gatti? Per ora il sito parla solo di cani.">{t("home.area")}</PreviewNote></p>
+            <p class="font-semibold">{t("home.area")}</p>
             <Heading level={1}><PreviewNote note="Frase di esempio: vi piace, o Annina ne ha una sua?">{t("home.title")}</PreviewNote></Heading>
             <p class="max-w-reading text-lg text-pretty">{t("home.lead")}</p>
             <Stack direction="row" gap="sm" wrap>
-              <Button href={url("/prenota/")} size="lg">{t("home.cta")}</Button>
+              <Button href={contact.whatsapp} size="lg" external>{t("home.cta")}</Button>
               <Button href="#servizi" variant="secondary" size="lg">{t("home.ctaSecondary")}</Button>
             </Stack>
             {showOpening && <p class="rounded-lg border border-line bg-surface-raised px-4 py-3 text-pretty text-ink"><strong>{opening.title}</strong><br /><PreviewNote note="Dal volantino di Annina. Sparisce da solo dopo il 9 gennaio. Va bene annunciarlo anche qui?">{opening.text}</PreviewNote></p>}
@@ -70,9 +67,9 @@ const showOpening = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Rome" }
         <Stack gap="lg">
           <Stack gap="sm">
             <Heading level={2}>{t("services.title")}</Heading>
-            <p class="max-w-reading text-ink-muted text-pretty"><PreviewNote note="Servizi e descrizioni sono di esempio: quali fa davvero Annina? C'è un trattamento che fa solo lei?">{t("services.lead")}</PreviewNote></p>
+            <p class="max-w-reading text-ink-muted text-pretty">{t("services.lead")}</p>
           </Stack>
-          <ul class="grid list-none gap-5 p-0 sm:grid-cols-2 lg:grid-cols-4">
+          <ul class="grid list-none gap-5 p-0 sm:grid-cols-2 lg:grid-cols-3">
             {
               services.map((item) => (
                 <li>
@@ -126,7 +123,6 @@ const showOpening = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Rome" }
                 ))
               }
             </ul>
-            <Button href={url("/scheda/")} size="lg">{t("record.cta")}</Button>
           </Stack>
           <figure class="booklet mx-auto w-full max-w-md rounded-card border-2 border-bubble-line bg-surface-raised p-6 pt-8 shadow-lift-lg sm:p-8">
             <figcaption class="text-sm font-semibold text-ink-muted">{t("record.sample")}</figcaption>
@@ -143,33 +139,63 @@ const showOpening = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Rome" }
       </Container>
     </Section>
 
-    {prices.rows.length > 0 && (
-      <Section space="md" class="bg-bubble!" id="prezzi">
-        <Container>
-          <Stack gap="lg">
-            <Stack gap="sm">
-              <Heading level={2}>{t("prices.title")}</Heading>
-              <p class="max-w-reading text-pretty">{t("prices.lead")}</p>
-            </Stack>
-            <ul class="grid list-none grid-cols-[repeat(auto-fit,minmax(min(100%,15rem),1fr))] gap-5 p-0">
-              {
-                prices.rows.map((row) => (
-                  <li>
-                    <Card as="div" class="lift h-full text-center">
-                      <DogBubble name={row.size} />
-                      <Heading level={3} size="md" class="mt-3">{row.size}</Heading>
-                      {row.example && <p class="text-ink-muted">{row.example}</p>}
-                      <p class="mt-3 font-hand text-4xl/none text-accent">{row.price}</p>
-                    </Card>
-                  </li>
-                ))
-              }
-            </ul>
-            {prices.example && <p class="text-sm"><PreviewNote note="Prezzi inventati. Li mettiamo sul sito? Se sì, servono quelli veri.">{t("prices.note")}</PreviewNote></p>}
+    <Section space="md" class="bg-bubble!" id="prezzi">
+      <Container>
+        <Stack gap="lg">
+          <Stack gap="sm">
+            <Heading level={2}>{t("prices.title")}</Heading>
+            <p class="max-w-reading text-pretty">{t("prices.lead")}</p>
           </Stack>
-        </Container>
-      </Section>
-    )}
+          <div class="grid gap-5 lg:grid-cols-2">
+            {tables.map((table) => (
+              <Card as="div">
+                <table class="w-full border-collapse text-center">
+                  <caption class="pb-3 text-left font-hand text-3xl/tight">{table.title}</caption>
+                  <thead>
+                    <tr class="align-bottom text-sm text-ink-muted">
+                      <th scope="col" class="w-1/4 pb-2 text-left font-semibold"><span class="sr-only">{t("prices.size")}</span></th>
+                      {table.columns.map((c) => <th scope="col" class="px-1 pb-2 font-semibold">{c}</th>)}
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {table.rows.map((row) => (
+                      <tr class="border-t border-line-strong">
+                        <th scope="row" class="py-3 pr-2 text-left font-semibold">{row.size}</th>
+                        {row.from.map((n) => <td class="px-1 py-3 font-hand text-2xl/none text-accent"><span class="sr-only">{t("prices.from")} </span>{n}&nbsp;€</td>)}
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </Card>
+            ))}
+          </div>
+          <div class="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+            <Card as="div" class="h-full">
+              <Heading level={3} size="md">{t("prices.touchUps")}</Heading>
+              <p class="mt-1">{t("prices.from")} <span class="font-hand text-2xl/none text-accent">{prices.touchUps.from}&nbsp;€</span></p>
+              <ul class="mt-3 grid list-none gap-1 p-0 text-ink-muted">{prices.touchUps.items.map((i) => <li>{i}</li>)}</ul>
+            </Card>
+            <Card as="div" class="h-full">
+              <Heading level={3} size="md">{t("prices.cats")}</Heading>
+              <dl class="mt-3 grid gap-2">{prices.cats.map((r) => <div class="flex items-baseline justify-between gap-3"><dt>{r.name}</dt><dd class="m-0 shrink-0 font-hand text-2xl/none text-accent"><span class="sr-only">{t("prices.from")} </span>{r.from}&nbsp;€</dd></div>)}</dl>
+            </Card>
+            <Card as="div" class="h-full">
+              <Heading level={3} size="md">{t("prices.daycare")}</Heading>
+              <dl class="mt-3 grid gap-2">{prices.daycare.map((r) => <div class="flex items-baseline justify-between gap-3"><dt>{r.name}</dt><dd class="m-0 shrink-0 font-hand text-2xl/none text-accent">{r.price}</dd></div>)}</dl>
+            </Card>
+            <Card as="div" class="h-full">
+              <Heading level={3} size="md">{t("prices.photos")}</Heading>
+              <p class="mt-3 text-pretty">{t("prices.photosText")}</p>
+              <a href={contact.whatsapp} class="mt-2 inline-flex min-h-11 items-center font-semibold text-accent">{t("contact.whatsapp")}</a>
+            </Card>
+          </div>
+          <div class="grid max-w-reading gap-2 text-pretty">
+            <p>{t("prices.variation")}</p>
+            <p>{t("prices.taxi")}</p>
+          </div>
+        </Stack>
+      </Container>
+    </Section>
 
     <Section space="md" id="come-funziona">
       <Container>
@@ -182,7 +208,7 @@ const showOpening = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Rome" }
                   <div>
                     <p class="bubble grid size-16 place-items-center font-hand text-4xl/none text-bubble-line" aria-hidden="true">{i + 1}</p>
                     <Heading level={3} size="md" class="mt-4">
-                      {"href" in step ? <a href={url(step.href)} class="text-accent underline-offset-4 hover:underline">{step.title}</a> : step.title}
+                      {step.title}
                     </Heading>
                     <p class="mt-2 text-ink-muted text-pretty">{step.text}</p>
                   </div>
@@ -244,18 +270,17 @@ const showOpening = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Rome" }
           <p class="text-ink-muted text-pretty">{t("contact.lead")}</p>
           {(contact.address || contact.hours || contact.phone) && (
             <address class="grid gap-2 not-italic">
-              {contact.address && <p class="whitespace-pre-line"><PreviewNote show={contact.example} note="Dal volantino. Il CAP è 38068? Su una delle due versioni c'è 38060.">{contact.address}</PreviewNote></p>}
-              {contact.hours && <p class="whitespace-pre-line text-ink-muted"><PreviewNote show={contact.example} note="Orari inventati, solo per provare: servono quelli veri.">{contact.hours}</PreviewNote></p>}
+              {contact.address && <p class="whitespace-pre-line">{contact.address}</p>}
+              {contact.hours && <p class="whitespace-pre-line text-ink-muted">{contact.hours}</p>}
               {contact.phone && <p><a href={contact.phone.href} class="text-accent">{t("contact.phone")} {contact.phone.text}</a></p>}
             </address>
           )}
           <Stack direction="row" gap="sm" wrap>
-            {contact.whatsapp && <Button href={contact.whatsapp} external>{t("contact.whatsapp")}</Button>}
-            <EmailButton contact={contact} />
+            <Button href={contact.whatsapp} external>{t("contact.whatsapp")}</Button>
             {contact.maps && <Button href={contact.maps} variant="secondary" external>{t("contact.maps")}</Button>}
             {contact.instagram && <Button href={contact.instagram} variant="secondary" external>{t("contact.instagram")}</Button>}
           </Stack>
-          {(contact.whatsapp || contact.email) && <p class="text-sm text-ink-muted"><PreviewNote show={contact.example} note="Per ora WhatsApp si apre con un messaggio di prova senza destinatario e l'email è spenta. Il numero vero si collega al lancio.">{t("contact.reply")}</PreviewNote></p>}
+          <p class="text-sm text-ink-muted">{t("contact.reply")}</p>
         </Stack>
       </Container>
     </Section>
@@ -266,7 +291,7 @@ const showOpening = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Rome" }
         <Stack gap="md" align="center" class="text-center">
           <Heading level={2}>{t("closing.title")}</Heading>
           <p class="text-lg text-pretty">{t("closing.text")}</p>
-          <Button href={url("/prenota/")} size="lg">{t("home.cta")}</Button>
+          <Button href={contact.whatsapp} size="lg" external>{t("home.cta")}</Button>
         </Stack>
       </Container>
     </Section>

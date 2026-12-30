@@ -1,0 +1,46 @@
+// Annina's own work: add, change, book, close, delete. And the copy of everything, out and back in.
+import { mkdtempSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { appTest } from "./lib/app.mjs";
+await appTest(4420, async ({ check, page, go, at, see, set, press, text }) => {
+  await go("/tempi/"); await page.waitForFunction(() => document.querySelector("#t-default").value === "90");
+  await press("Aggiungi una razza"); await set("#b-1", "Shiba Inu"); await set("#m-1", "120"); await press("Salva"); await see("Tempi salvati");
+  await go("/cani/nuovo/"); await page.waitForSelector("#breeds option");
+  await set("#f-name", "Micio"); await set("#f-species", "gatto"); await set("#f-breed", "Shiba Inu"); await set("#f-owner_name", "Bruno"); await set("#f-owner_phone", "333 444 5555");
+  await press("Crea scheda"); await at("/cani/scheda/"); await see("Nessun consenso firmato"); check("she adds a record by hand", (await text()).includes("Micio"));
+  await page.$$eval("details", (l) => l.forEach((d) => { d.open = true; }));
+  await set("[name=allergies]", "Pollo"); await press("Salva scheda"); await see("Scheda salvata");
+  await page.$$eval("details", (l) => l.forEach((d) => { d.open = true; }));
+  await set("[name=visit_notes]", "Shampoo dermatologico"); await press("Aggiungi visita"); await see("Visita aggiunta");
+  check("she changes it and adds a visit", /Pollo[\s\S]*Shampoo dermatologico/.test(await text()));
+  await press("Fissa appuntamento"); await at("/appuntamenti/nuovo/"); await page.waitForFunction(() => document.querySelector("#n-dur").value === "120");
+  check("the length is hers for that breed", true);
+  await press("Aggiungi all'agenda"); await at("/"); await see("Micio"); check("it is on Oggi, with what to know", (await text()).includes("Pollo"));
+  await go("/calendario/"); await page.waitForSelector(".cal-day"); const week = await page.$eval("#cal-title", (e) => e.textContent); await page.click("#next"); await page.waitForFunction((w) => document.querySelector("#cal-title").textContent !== w, {}, week);
+  const slot = await page.$$eval(".cal-day", (c) => { c[2].scrollIntoView({ block: "start" }); const b = c[2].getBoundingClientRect(); return [b.x + b.width / 2, b.y + 56 * 2 + 40]; }); await new Promise((r) => setTimeout(r, 200));
+  const top = await page.$$eval(".cal-day", (c) => c[2].getBoundingClientRect().y); await page.mouse.click(slot[0], top + 56 * 2 + 40);
+  await at("/appuntamenti/nuovo/"); await page.waitForFunction(() => document.querySelector("#n-dur").value === "90"); const when = await page.$eval("#n-when", (e) => e.value);
+  await set("#n-dog", "Micio"); await page.waitForSelector("#dog-picks button"); await page.click("#dog-picks button"); await press("Aggiungi all'agenda"); await at("/calendario/"); await see("Appuntamento aggiunto");
+  await page.waitForSelector(".cal-appt"); await page.click(".cal-appt"); await see("Da sapere"); check("a tap on a free hour books it, a tap on the name opens it", new Date(when).getDay() === 3 && when.endsWith("10:30"), when);
+  await press("Mese"); await page.waitForSelector(".cal-cell"); check("the month shows it too", (await text()).includes("10:30 Micio"));
+  await go("/");  await see("Micio");
+  check("a copy is asked for", (await text()).includes("copia di sicurezza"));
+  const dir = mkdtempSync(join(tmpdir(), "baubau-")); const cdp = await page.createCDPSession(); await cdp.send("Browser.setDownloadBehavior", { behavior: "allow", downloadPath: dir });
+  await go("/impostazioni/"); await see("Non hai ancora fatto"); await press("Fai la copia adesso"); await see("È aggiornata");
+  let file; for (let i = 0; i < 40 && !file; i++) { file = readdirSync(dir).find((f) => f.endsWith(".json")); await new Promise((r) => setTimeout(r, 100)); }
+  check("the copy holds the record", JSON.parse(readFileSync(join(dir, file), "utf8")).dogs[0].allergies === "Pollo");
+  const pdf = async (name) => { for (let i = 0; i < 50; i++) { if (readdirSync(dir).includes(name)) return readFileSync(join(dir, name)).subarray(0, 5).toString() === "%PDF-"; await new Promise((r) => setTimeout(r, 100)); } return false; };
+  await press("Esporta tutte in PDF"); await see("PDF pronto"); check("all records as one PDF", await pdf(readdirSync(dir).find((f) => f.startsWith("baubau-schede")) ?? `baubau-schede-${new Date().toLocaleDateString("sv-SE")}.pdf`));
+  await go("/cani/"); await see("Micio"); await press("Micio"); await see("Elimina questa scheda"); await press("PDF"); await see("PDF pronto"); check("one record as a PDF", await pdf("scheda-micio.pdf"));
+  await go("/"); await see("Micio"); check("…and is no longer asked for", !(await text()).includes("copia di sicurezza"));
+  await go("/cani/"); await see("Micio"); await press("Micio"); await see("Elimina questa scheda"); await press("Elimina questa scheda"); await press("Sì, elimina");
+  await at("/cani/"); await see("Ancora nessuna scheda"); check("she deletes a record", true);
+  await go("/impostazioni/"); await see("Ultima copia"); await page.$$eval("details", (l) => l.forEach((d) => { d.open = true; }));
+  writeFileSync(join(dir, "rotta.json"), "{}"); const input = await page.$("#restore");
+  await input.uploadFile(join(dir, "rotta.json")); await see("non è una copia di BauBau"); check("a wrong file is refused", true);
+  await input.uploadFile(join(dir, file)); await see("Nella copia: 1 schede"); await press("Sì, ripristina"); await see("Copia ripristinata");
+  await go("/cani/"); await see("Micio"); check("the copy brings everything back", true);
+  await go("/impostazioni/"); await see("Ultima copia"); await page.$$eval("details", (l) => l.forEach((d) => { d.open = true; })); await press("Annulla l'ultimo ripristino"); await see("tornato tutto");
+  await go("/cani/"); await see("Ancora nessuna scheda"); check("and a restore can be undone", true);
+});

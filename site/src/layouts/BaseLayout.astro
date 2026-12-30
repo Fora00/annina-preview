@@ -11,7 +11,8 @@ import SiteFooter from "../components/SiteFooter.astro";
 import { site, builtLocales } from "../site.config.ts";
 import { i18n } from "../i18n/dictionaries.ts";
 import { url, isDemo } from "../lib/path.ts";
-import { loadContacts, businessInput } from "../lib/studio.ts";
+import { contact } from "../contact.ts";
+import { businessInput } from "../lib/studio.ts";
 import "../styles/global.css";
 
 /**
@@ -42,7 +43,6 @@ const t = i18n.useTranslations(locale);
 const alternates = i18n.getAlternates(path, [...builtLocales]);
 
 // A LocalBusiness only with her real address, and never on a preview.
-const contact = await loadContacts();
 const business = isDemo ? null : businessInput(contact);
 const nodes = business
   ? withLocalBusiness(baseGraph(site, locale), {

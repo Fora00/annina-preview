@@ -1,147 +1,126 @@
 ---
 import AppLayout from "../../layouts/AppLayout.astro";
-import EmailOff from "../../components/EmailOff.astro";
+const base = import.meta.env.BASE_URL.replace(/\/$/, "");
 ---
 
-<AppLayout title="Impostazioni" active="altro">
-  <section class="section" aria-labelledby="hours-title">
-    <h2 id="hours-title">Orari e razze</h2>
-    <div class="card">
-      <p class="muted">Quando lavori, le chiusure, le razze con il tuo tempo per ciascuna: da qui nasce il calendario che vedono i clienti.</p>
-      <a class="btn secondary" href={`${import.meta.env.BASE_URL.replace(/\/$/, "")}/orari/`}>Apri gli orari</a>
-    </div>
-  </section>
-
-  <section class="section" aria-labelledby="site-title">
-    <h2 id="site-title">Sul sito</h2>
-    <div class="card">
-      <p class="muted">Quello che i clienti leggono sul sito: i tuoi prezzi e come trovarti.</p>
-      <div class="row actions">
-        <a class="btn secondary" href={`${import.meta.env.BASE_URL.replace(/\/$/, "")}/prezzi/`}>Prezzi</a>
-        <a class="btn secondary" href={`${import.meta.env.BASE_URL.replace(/\/$/, "")}/contatti/`}>Contatti</a>
-      </div>
-    </div>
-  </section>
-
-  <section class="section" aria-labelledby="install-title">
-    <h2 id="install-title">App sul telefono</h2>
-    <div class="card" id="install">
-      <p id="install-text" class="muted">Controllo…</p>
-      <button id="install-btn" class="btn" type="button" hidden>Installa l'app</button>
-    </div>
-  </section>
-
-  <section class="section" aria-labelledby="ics-title">
-    <h2 id="ics-title">Agenda sul calendario del telefono</h2>
-    <div class="card">
-      <p class="muted">Iscriviti una volta a questo indirizzo da Google Calendar o dal calendario di Apple: gli appuntamenti compaiono (solo nome del cane e del proprietario) e si aggiornano da soli.</p>
-      <div class="field"><label for="ics-url">Indirizzo del calendario</label><input id="ics-url" class="input" readonly /></div>
-      <div class="row actions" style="margin-top:.75rem">
-        <button id="ics-copy" class="btn" type="button">Copia</button>
-        <a id="ics-open" class="btn secondary" href="#">Aggiungi al calendario</a>
-        <button id="ics-rotate" class="btn secondary" type="button">Cambia indirizzo</button>
-      </div>
-      <p class="muted" style="margin-top:.75rem">Chi ha questo indirizzo vede l'agenda: trattalo come una password. Se lo hai mandato a qualcuno per sbaglio, «Cambia indirizzo» lo rende inutilizzabile.</p>
-    </div>
-  </section>
-
-  <section class="section" aria-labelledby="mail-title">
-    <h2 id="mail-title">Email ai clienti</h2>
-    <div class="card">
-      <p class="muted">Quando accetti o rifiuti una richiesta puoi avvisare il cliente con un'email. Qui rivedi cosa è stato scritto e riprovi quelle andate male.</p>
-      <EmailOff />
-      <a class="btn secondary" href={`${import.meta.env.BASE_URL.replace(/\/$/, "")}/email/`}>Apri le email</a>
-    </div>
-  </section>
-
+<AppLayout title="Altro" active="altro">
   <section class="section" aria-labelledby="backup-title">
     <h2 id="backup-title">Copia di sicurezza</h2>
     <div class="card">
-      <p class="muted">Scarica tutti i dati (cani, proprietari, consensi, visite, appuntamenti, richieste) in un unico file. Conservalo in un posto sicuro: contiene dati personali.</p>
-      <button id="backup" class="btn secondary" type="button">Scarica i dati</button>
+      <p>Le schede sono <strong>solo su questo iPad</strong>. Una volta alla settimana salva una copia fuori dall'iPad: tocca il pulsante e scegli «Salva su File», in iCloud Drive.</p>
+      <p id="backup-text" class="muted" style="margin:.5rem 0 .75rem"></p>
+      <button id="backup" class="btn big" type="button">Fai la copia adesso</button>
+      <p class="muted" style="margin-top:.75rem">È un file JSON con tutto dentro, l'unico che l'app sa rileggere. Contiene dati personali dei clienti: non mandarlo in giro.</p>
+      <details class="fold" style="margin-top:.75rem">
+        <summary><span><strong>Ripristina da una copia</strong><span class="peek">Per un iPad nuovo, o se qualcosa è andato storto</span></span></summary>
+        <p class="muted" style="margin-bottom:.75rem">Quello che c'è nell'app viene sostituito con il contenuto del file.</p>
+        <div class="field"><label for="restore">Scegli il file della copia</label><input id="restore" class="input" type="file" accept=".json,application/json" /></div>
+        <button id="undo" class="btn secondary" type="button" style="margin:.75rem 0">Annulla l'ultimo ripristino</button>
+      </details>
+    </div>
+  </section>
+
+  <section class="section" aria-labelledby="pdf-title">
+    <h2 id="pdf-title">Schede in PDF</h2>
+    <div class="card">
+      <p class="muted" style="margin-bottom:.75rem">Tutte le schede con visite e consensi, da leggere o stampare. Per una sola, usa «PDF» nella sua scheda. Non sostituisce la copia di sicurezza.</p>
+      <button id="pdf" class="btn secondary" type="button">Esporta tutte in PDF</button>
+    </div>
+  </section>
+
+  <section class="section" aria-labelledby="pin-title">
+    <h2 id="pin-title">Codice per riprendere l'iPad</h2>
+    <form class="card" id="pin-form">
+      <p class="muted">Quando il cliente compila la scheda non può vedere il resto dell'app. Per tornare alle tue pagine serve questo codice.</p>
+      <div class="row" style="align-items:end;justify-content:flex-start">
+        <div class="field" style="width:9rem"><label for="pin">4 cifre</label><input id="pin" class="input" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" autocomplete="off" required /></div>
+        <button class="btn secondary" type="submit">Salva codice</button>
+      </div>
+    </form>
+  </section>
+
+  <section class="section" aria-labelledby="times-title">
+    <h2 id="times-title">Razze e tempi</h2>
+    <div class="card"><p class="muted">Quanto ti serve per ogni razza.</p><a class="btn secondary" href={`${base}/tempi/`}>Apri</a></div>
+  </section>
+
+  <section class="section" aria-labelledby="install-title">
+    <h2 id="install-title">App sull'iPad</h2>
+    <div class="card">
+      <p id="install-text" class="muted">Controllo…</p>
+      <button id="install-btn" class="btn" type="button" hidden>Installa l'app</button>
+      <p id="offline-text" class="muted" style="margin-top:.5rem"></p>
     </div>
   </section>
 
   <section class="section" aria-labelledby="account-title">
-    <h2 id="account-title">Account</h2>
+    <h2 id="account-title">Accesso</h2>
     <div class="card">
-      <p id="account-text" class="muted"></p>
-      <a class="btn secondary" href={`${import.meta.env.BASE_URL.replace(/\/$/, "")}/account/`}>Imposta o cambia la password</a>
+      <p class="muted" style="margin-bottom:.75rem">Questo dispositivo è abilitato, anche senza internet. Se esci, le schede restano qui ma per rientrare servono internet, email e password.</p>
+      <div class="row actions"><a class="btn secondary" href={`${base}/account/`}>Password</a><button id="sign-out" class="btn secondary" type="button">Esci</button></div>
     </div>
   </section>
 
   <script>
-    import { requireStaff } from "../../lib/guard";
     import { data } from "../../lib/data";
-    import { mode, supabase } from "../../lib/supabase";
-    import { functionsBase } from "../../lib/env";
-    import { $, localDay, say } from "../../lib/ui";
-    import { attempt } from "../../lib/views";
-    import { confirmDialog } from "@factory/common/app";
+    import { backupStatus, saveBackup, savePdf } from "../../lib/backup";
+    import { readBackup } from "../../lib/core";
+    import { $, attempt, confirmDialog, fmtFull, href, say } from "../../lib/ui";
     import { canInstall, isIos, isStandalone, onInstallChange, promptInstall } from "@factory/common/pwa-client";
 
-    /* -- install ------------------------------------------------------------ */
+    async function showBackup() {
+      const { at, behind } = await backupStatus();
+      $("#backup-text").textContent = !at ? "Non hai ancora fatto nessuna copia." : `Ultima copia: ${fmtFull(at)}. ${behind ? "Da allora hai cambiato qualcosa." : "È aggiornata."}`;
+    }
+    $("#backup").addEventListener("click", () => void attempt(async () => { if (await saveBackup()) { await showBackup(); say("Copia pronta."); } }));
+
+    $("#pdf").addEventListener("click", () => void attempt(async () => { if (await savePdf()) say("PDF pronto."); }));
+
+    const file = $<HTMLInputElement>("#restore");
+    file.addEventListener("change", () => void attempt(async () => {
+      const chosen = file.files?.[0];
+      if (!chosen) return;
+      try {
+        const next = readBackup(await chosen.text()), now = await data.getAll();
+        const yes = await confirmDialog("Sostituire tutto con questa copia?", { confirmLabel: "Sì, ripristina", cancelLabel: "No",
+          detail: `Nella copia: ${next.dogs.length} schede e ${next.visits.length} visite. Adesso nell'app: ${now.dogs.length} schede e ${now.visits.length} visite.` });
+        if (!yes) return;
+        await data.updateFromBackup(next);
+        await load();
+        say("Copia ripristinata.");
+      } finally { file.value = ""; }
+    }));
+    $("#undo").addEventListener("click", () => void attempt(async () => {
+      const done = await data.undoRestore();
+      await load();
+      say(done ? "Fatto: è tornato tutto com'era prima del ripristino." : "Non c'è nessun ripristino da annullare.");
+    }));
+
+    const pin = $<HTMLInputElement>("#pin");
+    $("#pin-form").addEventListener("submit", (ev) => { ev.preventDefault(); void attempt(async () => { await data.saveSettings({ ...(await data.getSettings()), pin: pin.value }); say("Codice salvato."); }); });
+
+    $("#sign-out").addEventListener("click", () => void attempt(async () => {
+      const yes = await confirmDialog("Uscire da questo dispositivo?", { confirmLabel: "Sì, esci", cancelLabel: "No", detail: "Per rientrare serve internet. Le schede non si cancellano." });
+      if (!yes) return;
+      await (await import("../../lib/access")).leave();
+      location.replace(href("/login/"));
+    }));
+
     function showInstall() {
       const text = $("#install-text"), btn = $<HTMLButtonElement>("#install-btn");
       btn.hidden = true;
       if (isStandalone()) text.textContent = "Stai già usando l'app installata.";
-      // iPhone/iPad never offer an install button, whatever the browser: it is always Condividi → Aggiungi a Home.
-      else if (isIos()) text.textContent = "Su iPhone e iPad: tocca il pulsante Condividi di Safari e scegli «Aggiungi a Home».";
+      // iPadOS never offers an install button, whatever the browser: it is always Condividi → Aggiungi a Home.
+      else if (isIos()) text.textContent = "Tocca il pulsante Condividi di Safari e scegli «Aggiungi a Home». Fallo prima di scrivere le schede: Safari e l'app installata non condividono i dati.";
       else if (canInstall()) { text.textContent = "Mettila nella schermata Home: si apre a schermo intero, come le altre app."; btn.hidden = false; }
-      else text.textContent = "Dal menu del browser scegli «Installa app» (o «Aggiungi a schermata Home»). Se l'opzione non c'è, questo browser non la offre.";
+      else text.textContent = "Dal menu del browser scegli «Installa app» (o «Aggiungi a schermata Home»).";
     }
     onInstallChange(showInstall);
     $("#install-btn").addEventListener("click", () => void attempt(async () => { await promptInstall(); showInstall(); }));
     showInstall();
+    void navigator.serviceWorker?.ready.then(() => { $("#offline-text").textContent = "Pronta per funzionare senza internet."; });
 
-    /* -- calendar feed ------------------------------------------------------ */
-    // In demo mode the mock answers on this very origin; in real mode it is the edge function.
-    const feedUrl = (token: string) => `${new URL(`${functionsBase}/ics`, location.origin).href}?token=${encodeURIComponent(token)}`;
-    function showFeed(token: string) {
-      const url = feedUrl(token);
-      $<HTMLInputElement>("#ics-url").value = url;
-      // webcal:// opens the calendar app's "subscribe" dialog directly on phones
-      $<HTMLAnchorElement>("#ics-open").href = url.replace(/^https?:/, "webcal:");
-    }
-    $("#ics-copy").addEventListener("click", () => void attempt(async () => {
-      const input = $<HTMLInputElement>("#ics-url");
-      try { await navigator.clipboard.writeText(input.value); say("Indirizzo copiato."); }
-      catch { input.select(); say("Selezionato: copialo con «Copia» del telefono.", false); }
-    }));
-    $("#ics-rotate").addEventListener("click", () => void attempt(async () => {
-      const yes = await confirmDialog("Cambiare l'indirizzo del calendario?", {
-        confirmLabel: "Sì, cambia", cancelLabel: "No", detail: "Il vecchio indirizzo smette di funzionare: dovrai iscriverti di nuovo dai calendari dove lo avevi aggiunto.",
-      });
-      if (!yes) return;
-      showFeed(await data.rotateIcsToken());
-      say("Nuovo indirizzo creato. Il vecchio non funziona più.");
-    }));
-
-    /* -- backup ------------------------------------------------------------- */
-    $("#backup").addEventListener("click", () => void attempt(async () => {
-      const all = await data.exportAll();
-      const blob = new Blob([JSON.stringify(all, null, 2)], { type: "application/json" });
-      const a = document.createElement("a");
-      a.href = URL.createObjectURL(blob);
-      a.download = `baubau-dati-${localDay(new Date())}.json`;
-      document.body.append(a);
-      a.click();
-      a.remove();
-      setTimeout(() => URL.revokeObjectURL(a.href), 10_000);
-      say("File scaricato.");
-    }));
-
-    /* -- account ------------------------------------------------------------ */
-    async function main() {
-      await requireStaff();
-      showFeed(await data.getIcsToken());
-      if (mode === "supabase") {
-        const { data: s } = await supabase.auth.getSession();
-        $("#account-text").textContent = s.session?.user.email ? `Sei entrata come ${s.session.user.email}.` : "";
-      } else {
-        $("#account-text").textContent = "Modalità demo: non serve accedere, i dati sono di prova.";
-      }
-    }
-    void attempt(main);
+    async function load() { pin.value = (await data.getSettings()).pin ?? ""; await showBackup(); }
+    void attempt(load);
   </script>
 </AppLayout>

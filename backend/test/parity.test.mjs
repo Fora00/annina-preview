@@ -6,7 +6,7 @@ import { readFileSync, readdirSync } from "node:fs";
 import { PGlite } from "@electric-sql/pglite";
 import { pgcrypto } from "@electric-sql/pglite/contrib/pgcrypto";
 import { createBackend } from "../mock/backend.mjs";
-import { dbMessage, likeTerm, REFUSED } from "../../app/src/lib/data-errors.ts";
+import { dbMessage, likeTerm, REFUSED } from "../mock/data-errors.ts";
 import { onceInFlight } from "../../app/src/lib/data-once.ts";
 
 async function database() {

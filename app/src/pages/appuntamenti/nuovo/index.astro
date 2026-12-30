@@ -7,9 +7,9 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, "");
   <p><a href={`${base}/`} class="muted">← Oggi</a></p>
   <form id="new-appt" class="card grid-form" style="margin-top:.75rem">
     <div class="field span-all">
-      <label for="n-dog">Cane</label>
-      <input id="n-dog" name="dog" class="input" type="search" autocomplete="off" autocapitalize="words" placeholder="Nome del cane o del proprietario" required />
-      <div id="dog-picks" class="picks" role="group" aria-label="Cani trovati"></div>
+      <label for="n-dog">Cane o gatto</label>
+      <input id="n-dog" name="dog" class="input" type="search" autocomplete="off" autocapitalize="words" placeholder="Nome o proprietario" required />
+      <div id="dog-picks" class="picks" role="group" aria-label="Trovati"></div>
       <span id="dog-hint" class="muted"></span>
     </div>
     <div class="field">
@@ -25,35 +25,33 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, "");
     <p id="conflict" class="span-all card warn" hidden></p>
     <div class="span-all row actions">
       <button class="btn" type="submit">Aggiungi all'agenda</button>
-      <a class="btn secondary" id="new-dog-link" href={`${base}/cani/nuovo/?next=appuntamento`}>Il cane non c'è: nuovo cane</a>
+      <a class="btn secondary" id="new-dog-link" href={`${base}/cani/nuovo/?next=appuntamento`}>Non c'è: nuova scheda</a>
     </div>
   </form>
 
   <script>
-    import { requireStaff } from "../../../lib/guard";
     import { data } from "../../../lib/data";
     import { $, el, fmtDuration, href, num, render, text, toLocalInput } from "../../../lib/ui";
     import { attempt, conflictText, sameDay } from "../../../lib/views";
     import { confirmDialog, findConflicts } from "@factory/common/app";
-    import { durationFor, slugify } from "../../../lib/availability";
+    import { durationFor, slugify } from "../../../lib/core";
     import type { DogRow } from "../../../lib/types";
 
     async function main() {
-      await requireStaff();
-      const [dogs, settings] = await Promise.all([data.listDogs(""), data.getAvailabilitySettings().catch(() => null)]);
-      const bufferMin = settings?.bufferMin ?? 0;
+      const [dogs, settings] = await Promise.all([data.listDogs(""), data.getSettings()]);
+      const bufferMin = settings.bufferMin;
       const label = (d: DogRow) => (d.owner_name ? `${d.name} (${d.owner_name})` : d.name) + (d.breed ? ` — ${d.breed}` : "");
       const byLabel = new Map(dogs.map((d) => [label(d), d]));
       const input = $<HTMLInputElement>("#n-dog");
       const when = $<HTMLInputElement>("#n-when");
       const dur = $<HTMLSelectElement>("#n-dur");
-      if (dogs.length === 0) $("#dog-hint").textContent = "Non ci sono ancora cani: creane uno.";
+      if (dogs.length === 0) $("#dog-hint").textContent = "Non ci sono ancora schede: creane una.";
 
       // 15-minute steps, 15 min … 4 h
       const choices = Array.from({ length: 16 }, (_, i) => (i + 1) * 15);
       render(dur, ...choices.map((m) => el("option", { value: String(m) }, fmtDuration(m))));
       const setDuration = (m: number) => { if (!choices.includes(m)) dur.append(el("option", { value: String(m) }, fmtDuration(m))); dur.value = String(m); };
-      setDuration(settings?.defaultDurationMin ?? 90);
+      setDuration(settings.defaultDurationMin);
       let touched = false;
       dur.addEventListener("change", () => { touched = true; });
 
@@ -66,10 +64,10 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, "");
       /** Her time for this dog's breed, unless she already chose a length herself. */
       function suggest() {
         const dog = chosen();
-        if (!dog || !settings) { $("#dur-hint").textContent = ""; return; }
-        const m = durationFor(settings, slugify(dog.breed ?? ""));
+        if (!dog) { $("#dur-hint").textContent = ""; return; }
+        const m = durationFor(settings, dog.breed);
         if (!touched) setDuration(m);
-        const known = settings.breeds.some((b) => b.id === slugify(dog.breed ?? ""));
+        const known = settings.breeds.some((b) => slugify(b.name) === slugify(dog.breed ?? ""));
         $("#dur-hint").textContent = known ? `Tempo abituale per ${dog.breed}: ${fmtDuration(m)}.` : "Razza non in elenco: tempo standard.";
       }
 
@@ -95,7 +93,7 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, "");
           pick.addEventListener("click", () => { input.value = label(d); showPicks(); suggest(); });
           return pick;
         }));
-        if (dogs.length > 0 && !chosen()) $("#dog-hint").textContent = found.length ? "" : "Nessun cane con questo nome: crealo con il pulsante qui sotto.";
+        if (dogs.length > 0 && !chosen()) $("#dog-hint").textContent = found.length ? "" : "Nessuno con questo nome: crea la scheda con il pulsante qui sotto.";
         newDog.href = typed && !chosen() ? `${newDogBase}&nome=${encodeURIComponent(typed)}` : newDogBase;
       }
       input.addEventListener("input", () => { showPicks(); suggest(); });
@@ -113,7 +111,7 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, "");
         const fd = new FormData(ev.currentTarget as HTMLFormElement);
         void attempt(async () => {
           const dog = chosen();
-          if (!dog) throw new Error("Scegli un cane dalla lista, oppure crea il cane nuovo.");
+          if (!dog) throw new Error("Scegli dalla lista, oppure crea una nuova scheda.");
           const raw = text(fd, "when");
           if (!raw) throw new Error("Scegli il giorno e l'ora.");
           const startsAt = new Date(raw).toISOString();
@@ -121,7 +119,7 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, "");
           const clashes = findConflicts(await sameDay(startsAt), startsAt, minutes, { bufferMin });
           if (clashes.length && !(await confirmDialog(`Questo orario si sovrappone a ${conflictText(clashes)}.`, { confirmLabel: "Aggiungi comunque", cancelLabel: "Torna indietro" }))) return;
           await data.createAppointment(dog.id, startsAt, minutes, text(fd, "notes"));
-          location.href = href("/?aggiunto=1");
+          location.href = href(new URLSearchParams(location.search).get("from") === "calendario" ? `/calendario/?d=${raw.slice(0, 10)}&aggiunto=1` : "/?aggiunto=1");
         });
       });
     }

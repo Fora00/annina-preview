@@ -1,0 +1,51 @@
+---
+import AppLayout from "../../layouts/AppLayout.astro";
+import { COMMON_BREEDS } from "../../lib/breeds";
+const base = import.meta.env.BASE_URL.replace(/\/$/, "");
+---
+
+<AppLayout title="Razze e tempi" active="altro">
+  <p><a href={`${base}/impostazioni/`} class="muted">← Altro</a></p>
+  <p class="muted" style="margin:.75rem 0">Quando fissi un appuntamento, la durata si mette da sola in base alla razza. Puoi sempre cambiarla.</p>
+  <form id="times" class="card">
+    <div id="breeds" style="display:grid;gap:.75rem"></div>
+    <button id="add" type="button" class="btn secondary" style="margin:.75rem 0 1.25rem">Aggiungi una razza</button>
+    <div class="grid-form">
+      <div class="field"><label for="t-default">Tutte le altre (minuti)</label><input id="t-default" class="input" type="number" inputmode="numeric" min="15" max="600" required /></div>
+      <div class="field"><label for="t-buffer">Pausa tra uno e l'altro (minuti)</label><input id="t-buffer" class="input" type="number" inputmode="numeric" min="0" max="120" required /></div>
+      <div class="span-all row actions"><button class="btn big" type="submit">Salva</button></div>
+    </div>
+    <datalist id="common">{COMMON_BREEDS.map((name) => <option value={name} />)}</datalist>
+  </form>
+
+  <script>
+    import { data } from "../../lib/data";
+    import { $, attempt, button, el, say } from "../../lib/ui";
+
+    let n = 0;
+    function row(name = "", minutes: number | "" = "") {
+      n += 1;
+      const box = el("div", { class: "row", style: "align-items:end;flex-wrap:nowrap" },
+        el("div", { class: "field", style: "flex:1" }, el("label", { for: `b-${n}` }, "Razza"), el("input", { id: `b-${n}`, class: "input", list: "common", value: name, autocomplete: "off" })),
+        el("div", { class: "field", style: "width:6rem" }, el("label", { for: `m-${n}` }, "Minuti"), el("input", { id: `m-${n}`, class: "input", type: "number", inputmode: "numeric", min: "15", max: "600", value: String(minutes) })),
+        button("Togli", () => box.remove(), "secondary small"));
+      $("#breeds").append(box);
+      return box;
+    }
+    void attempt(async () => {
+      const settings = await data.getSettings();
+      for (const b of settings.breeds) row(b.name, b.minutes);
+      $<HTMLInputElement>("#t-default").value = String(settings.defaultDurationMin);
+      $<HTMLInputElement>("#t-buffer").value = String(settings.bufferMin);
+      $("#add").addEventListener("click", () => row().querySelector("input")!.focus());
+      $("#times").addEventListener("submit", (ev) => {
+        ev.preventDefault();
+        void attempt(async () => {
+          const breeds = [...$("#breeds").children].map((c) => { const [name, min] = c.querySelectorAll("input"); return { name: name!.value, minutes: Number(min!.value) }; });
+          await data.saveSettings({ ...(await data.getSettings()), breeds, defaultDurationMin: Number($<HTMLInputElement>("#t-default").value), bufferMin: Number($<HTMLInputElement>("#t-buffer").value) });
+          say("Tempi salvati.");
+        });
+      });
+    });
+  </script>
+</AppLayout>

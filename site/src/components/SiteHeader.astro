@@ -8,23 +8,20 @@ import dog from "../assets/baubau-dog-cut.png";
 import { site } from "../site.config.ts";
 import { i18n } from "../i18n/dictionaries.ts";
 import { url } from "../lib/path.ts";
-import { loadContacts, loadPrices } from "../lib/studio.ts";
+import { contact } from "../contact.ts";
 
 const t = i18n.useTranslations("it");
-
-const contact = await loadContacts();
-const hasPrices = (await loadPrices()).rows.length > 0;
 
 const links = [
   { href: url("/#servizi"), label: t("nav.services") },
   { href: url("/#chi-sono"), label: t("nav.about") },
-  ...(hasPrices ? [{ href: url("/#prezzi"), label: t("nav.prices") }] : []),
+  { href: url("/#prezzi"), label: t("nav.prices") },
   { href: url("/#come-funziona"), label: t("nav.how") },
   { href: url("/#contatti"), label: t("nav.contact") },
 ];
 ---
 
-{/* Sticky, so booking and WhatsApp are always one tap away. On a phone the section links
+{/* Sticky, so writing to Annina is always one tap away. On a phone the section links
     would take a second row of a sticky bar: they are in the footer instead. */}
 <header class="sticky top-0 z-20 border-b border-line bg-surface">
   <Container>
@@ -33,7 +30,7 @@ const links = [
         <Image src={dog} alt="" width={44} height={40} class="h-auto w-11" />
         {site.name}
       </a>
-      {/* On a phone there is no room next to the two buttons: the toggle is in the footer. */}
+      {/* On a phone there is no room next to the button: the toggle is in the footer. */}
       <span class="hidden sm:inline-flex lg:mr-auto"><ThemeToggle label={t("nav.darkTheme")} storageKey="baubau-theme" class="size-9 rounded-full border border-line bg-transparent text-ink-muted hover:text-accent hover:border-accent" /></span>
 
       <ul class="hidden list-none items-center gap-x-5 p-0 lg:flex">
@@ -49,8 +46,7 @@ const links = [
       </ul>
 
       <div class="ml-auto flex shrink-0 items-center gap-2 lg:ml-0">
-        {contact.whatsapp && <Button href={contact.whatsapp} variant="secondary" size="sm" external class="min-h-11">{t("nav.whatsapp")}</Button>}
-        <Button href={url("/prenota/")} size="sm" class="min-h-11">{t("nav.book")}</Button>
+        <Button href={contact.whatsapp} size="sm" external class="min-h-11">{t("nav.book")}</Button>
       </div>
     </nav>
   </Container>

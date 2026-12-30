@@ -1,19 +1,11 @@
 ---
 import AppLayout from "../layouts/AppLayout.astro";
-import EmailOff from "../components/EmailOff.astro";
 const base = import.meta.env.BASE_URL.replace(/\/$/, "");
 ---
 
 <AppLayout title="Oggi" active="oggi">
-  <!-- The sign-in email brings her here with the session in the hash. She asked for it because she has no
-       password (or forgot it), so go straight to the page that sets one, session included. Inline: it must
-       run before supabase-js reads the hash and removes it. -->
-  <script is:inline define:vars={{ account: `${import.meta.env.BASE_URL.replace(/\/$/, "")}/account/?benvenuta=1` }}>
-    if (/[#&]access_token=/.test(location.hash)) location.replace(account + location.hash);
-  </script>
-  <EmailOff />
   <a slot="actions" class="btn" href={`${base}/appuntamenti/nuovo/`}>+ Appuntamento</a>
-  <div id="open-requests"></div>
+  <div id="warnings"></div>
 
   <section class="section" aria-labelledby="today-title">
     <h2 id="today-title">In programma oggi</h2>
@@ -26,10 +18,9 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, "");
   </section>
 
   <script>
-    import { requireStaff } from "../lib/guard";
     import { data } from "../lib/data";
-    import { $, el, fmtLongDay, localDay, say } from "../lib/ui";
-    import { showWaiting } from "../lib/requests";
+    import { $, el, fmtLongDay, localDay, render, say } from "../lib/ui";
+    import { warnings } from "../lib/backup";
     import { appointmentItem, attempt, knowBox, redraw } from "../lib/views";
     import { groupByLocalDay } from "@factory/common/app";
 
@@ -40,8 +31,7 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, "");
       from.setHours(0, 0, 0, 0);
       const to = new Date(from.getTime() + DAYS * 86_400_000);
       const rows = await data.listAppointments(from.toISOString(), to.toISOString());
-      // A stale demo server (no `breeds`) must not stop the agenda: the pause between dogs is only for the overlap warning.
-      const bufferMin = await data.getAvailabilitySettings().then((s) => s.bufferMin).catch(() => 0);
+      const { bufferMin } = await data.getSettings();
       const opts = { reload: refresh, bufferMin };
 
       const today = localDay(new Date());
@@ -65,14 +55,20 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, "");
     }
 
     async function main() {
-      await requireStaff();
       const eyebrow = $("#eyebrow");
       eyebrow.textContent = fmtLongDay(new Date().toISOString());
       eyebrow.hidden = false;
-      // Two separate loads: if one fails it says so, and the other half of the page still shows.
-      await Promise.all([attempt(refresh), attempt(() => showWaiting($<HTMLElement>("#open-requests"), refresh))]);
+      await attempt(refresh);
+      render($("#warnings"), await warnings());
       if (new URLSearchParams(location.search).has("aggiunto")) say("Appuntamento aggiunto.");
     }
+
+    // A new version waits until she is here, where nothing is half typed.
+    void navigator.serviceWorker?.getRegistration().then((reg) => {
+      if (!reg?.waiting || !reg.active) return;
+      navigator.serviceWorker.addEventListener("controllerchange", () => location.reload(), { once: true });
+      reg.waiting.postMessage("take-over");
+    });
 
     void attempt(main);
   </script>

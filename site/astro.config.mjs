@@ -33,9 +33,9 @@ export default defineConfig({
           sitemap({
             i18n: sitemapI18nConfig(site, { locales: [...builtLocales] }),
             // `sitemapFilter` sees URLs, not frontmatter, so a `noindex` page still
-            // slips in (ROADMAP Phase 5). Thank-you and intake pages are excluded by hand.
+            // slips in (ROADMAP Phase 5). The privacy draft is excluded by hand.
             filter: (page) =>
-              sitemapFilter(site, [...builtLocales])(page) && !page.includes("/grazie/") && !page.includes("/scheda/") && !page.includes("/privacy/"),
+              sitemapFilter(site, [...builtLocales])(page) && !page.includes("/privacy/"),
           }),
         ],
 

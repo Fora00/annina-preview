@@ -8,8 +8,9 @@ export const GET = () =>
       webManifest({
         name: "BauBau Barber — Area Annina",
         shortName: "BauBau",
-        description: "Agenda, richieste e schede dei cani di BauBau Barber.",
+        description: "Agenda e schede dei clienti di BauBau Barber.",
         startUrl: `${base}/`,
+        orientation: "any",
         themeColor: "#f4fcfd",
         backgroundColor: "#f4fcfd",
         icons: [
@@ -18,9 +19,8 @@ export const GET = () =>
           { src: `${base}/icons/icon-maskable-512.png`, sizes: "512x512", type: "image/png", purpose: "maskable" },
         ],
         shortcuts: [
-          { name: "Richieste", url: `${base}/richieste/` },
           { name: "Nuovo appuntamento", url: `${base}/appuntamenti/nuovo/` },
-          { name: "Cerca un cane", url: `${base}/cani/` },
+          { name: "Cerca una scheda", url: `${base}/cani/` },
         ],
       }),
       null,

@@ -1,0 +1,163 @@
+---
+/** The page a client fills in on Annina's iPad. Locked (lib/lock.ts): it shows nobody else's data and leads nowhere without her code. */
+import AppLayout from "../../layouts/AppLayout.astro";
+import { COMMON_BREEDS } from "../../lib/breeds";
+import { CONSENT_TEXTS, CONSENT_VERSION, OLD_VERSION } from "../../lib/consent";
+const isDraft = CONSENT_VERSION.startsWith("bozza");
+---
+
+<AppLayout title="La tua scheda" plain>
+  <form id="set-pin" class="card" hidden>
+    <h2>Prima volta: scegli un codice</h2>
+    <p class="muted" style="margin:.5rem 0">Annina, il codice ti serve per riprendere l'iPad dopo che il cliente ha compilato. Lo ritrovi in Altro.</p>
+    <div class="row" style="align-items:end;justify-content:flex-start">
+      <div class="field" style="width:9rem"><label for="new-pin">4 cifre</label><input id="new-pin" class="input" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" autocomplete="off" required /></div>
+      <button class="btn" type="submit">Salva e continua</button>
+    </div>
+  </form>
+
+  <form id="client" hidden>
+    <p style="margin-bottom:1.25rem">Bastano pochi minuti e si fa una volta sola: aiuta Annina a trattarlo come merita. I campi con * sono obbligatori.</p>
+    <section class="card"><h2>I tuoi dati</h2>
+      <div class="grid-form" style="margin-top:.75rem">
+        <div class="field"><label for="owner_name">Nome e cognome *</label><input id="owner_name" name="owner_name" class="input" autocomplete="off" required maxlength="120" autocapitalize="words" /></div>
+        <div class="field"><label for="owner_phone">Telefono *</label><input id="owner_phone" name="owner_phone" class="input" autocomplete="off" required maxlength="40" type="tel" inputmode="tel" pattern="[0-9+ .\\-]{6,}" title="Scrivi il numero di telefono" /></div>
+        <div class="field span-all"><label for="owner_email">Email</label><input id="owner_email" name="owner_email" class="input" autocomplete="off" type="email" inputmode="email" maxlength="160" /></div>
+      </div>
+    </section>
+    <section class="card" style="margin-top:1rem"><h2>Il tuo animale</h2>
+      <div class="grid-form" style="margin-top:.75rem">
+        <div class="field"><label for="species">Cane o gatto</label><select id="species" name="species" class="input"><option value="cane">Cane</option><option value="gatto">Gatto</option></select></div>
+        <div class="field"><label for="name">Come si chiama? *</label><input id="name" name="name" class="input" autocomplete="off" required maxlength="120" autocapitalize="words" /></div>
+        <div class="field"><label for="breed">Razza</label><input id="breed" name="breed" class="input" autocomplete="off" maxlength="120" list="common" /></div>
+        <div class="field"><label for="birth_year">Anno di nascita</label><input id="birth_year" name="birth_year" class="input" autocomplete="off" type="number" inputmode="numeric" min="1990" max="2100" /><span class="muted">Anche approssimativo.</span></div>
+        <div class="field"><label for="weight_kg">Peso in kg</label><input id="weight_kg" name="weight_kg" class="input" autocomplete="off" type="number" inputmode="decimal" min="0.1" max="200" step="0.1" /><span class="muted">Anche approssimativo.</span></div>
+        <div class="field"><label for="coat">Tipo di pelo</label><input id="coat" name="coat" class="input" autocomplete="off" maxlength="300" /><span class="muted">Per esempio: corto, lungo, perde molto pelo.</span></div>
+        <datalist id="common">{COMMON_BREEDS.map((name) => <option value={name} />)}</datalist>
+      </div>
+    </section>
+    <section class="card" style="margin-top:1rem"><h2>Salute e carattere</h2>
+      <div class="grid-form" style="margin-top:.75rem">
+        <div class="field span-all"><label for="health_notes">Problemi di salute</label><textarea id="health_notes" name="health_notes" class="input" rows="3" maxlength="1500"></textarea><span class="muted">Pelle, cuore, età, interventi, cure in corso…</span></div>
+        <div class="field span-all"><label for="allergies">Allergie</label><textarea id="allergies" name="allergies" class="input" rows="3" maxlength="600"></textarea></div>
+        <div class="field span-all"><label for="behaviour">Carattere</label><textarea id="behaviour" name="behaviour" class="input" rows="3" maxlength="600"></textarea><span class="muted">Paure, il phon, i morsi, cosa lo rilassa…</span></div>
+      </div>
+    </section>
+    <section class="card" style="margin-top:1rem"><h2>Consenso</h2>
+      <div style="display:grid;gap:.75rem;margin:.75rem 0">
+        {isDraft && <p style="color:var(--accent);font-weight:600">[Testo di esempio: da far rivedere prima di usarlo con i clienti.]</p>}
+        {CONSENT_TEXTS[CONSENT_VERSION]!.map((p) => <p>{p}</p>)}
+      </div>
+      <div id="old" class="know" style="margin-bottom:.75rem" hidden>
+        <p class="font-semibold">Il tuo animale è anziano</p>
+        {CONSENT_TEXTS[OLD_VERSION]!.map((p) => <p>{p}</p>)}
+      </div>
+      <label class="row" style="justify-content:flex-start;min-height:2.75rem;font-weight:600"><input id="consent" type="checkbox" required style="width:1.5rem;height:1.5rem" /> Ho letto e accetto quanto scritto sopra. *</label>
+      <p id="sign-label" style="margin:.75rem 0 .35rem;font-weight:600">Firma con il dito nel riquadro *</p>
+      <svg id="pad" class="signature pad" viewBox="0 0 600 200" role="img" aria-labelledby="sign-label"><path /></svg>
+      <button id="sign-again" class="btn secondary small" type="button" style="margin-top:.5rem">Cancella e rifai</button>
+    </section>
+    <div class="row actions" style="margin-top:1.25rem"><button class="btn big" type="submit">Ho finito</button></div>
+  </form>
+
+  <section id="thanks" class="card" hidden>
+    <h2>Grazie!</h2>
+    <p style="margin:.5rem 0 1rem">La scheda è salvata. Puoi ridare l'iPad ad Annina.</p>
+    <button id="another" class="btn secondary" type="button">Ho un altro animale</button>
+  </section>
+
+  <form id="unlock" class="card" style="margin-top:1rem" hidden>
+    <div class="row" style="align-items:end;justify-content:flex-start">
+      <div class="field" style="width:9rem"><label for="code">Codice di Annina</label><input id="code" class="input" type="password" inputmode="numeric" maxlength="4" autocomplete="off" required /></div>
+      <button class="btn" type="submit">Entra</button>
+    </div>
+  </form>
+
+  <script>
+    import { data } from "../../lib/data";
+    import { CONSENT_VERSION, isOld, OLD_VERSION } from "../../lib/consent";
+    import { draft, lock, locked, unlock } from "../../lib/lock";
+    import { signaturePad } from "../../lib/signature";
+    import { $, attempt, href, num, say, text } from "../../lib/ui";
+
+    const client = $<HTMLFormElement>("#client"), code = $<HTMLInputElement>("#code");
+    // Opened from an animal's record: the answers go there. Kept in the draft, for a reload.
+    let dogId: string | null = new URLSearchParams(location.search).get("dog") ?? draft.get()["dogId"] ?? null;
+    let savedDog: string | null = null;
+    const pad = signaturePad(document.querySelector<SVGSVGElement>("#pad")!);
+    $("#sign-again").addEventListener("click", pad.clear);
+
+    // The notice for old animals: from the year written here or, opened from a record, the one already in it (never shown).
+    let knownYear: number | null = null;
+    const old = () => isOld(num(new FormData(client), "birth_year") ?? knownYear);
+    const showOld = () => { $("#old").hidden = !old(); };
+    client.addEventListener("input", (ev) => {
+      if ((ev.target as HTMLElement).id !== "birth_year") return;
+      // What was already accepted did not include it: ask again.
+      if (old() && $("#old").hidden) { $<HTMLInputElement>("#consent").checked = false; pad.clear(); }
+      showOld();
+    });
+
+    function start() {
+      lock();
+      client.hidden = false;
+      const d = draft.get();
+      for (const [k, v] of Object.entries(d)) { const input = client.elements.namedItem(k); if (input && "value" in input) input.value = v; }
+      if (dogId) draft.set({ ...d, dogId });
+      showOld();
+      if (dogId) void data.getDog(dogId).then((r) => { knownYear = r?.dog.birth_year ?? null; showOld(); });
+    }
+    // What is being written survives a reload or the iPad falling asleep. Never the consent tick.
+    client.addEventListener("input", () => draft.set({ ...Object.fromEntries([...new FormData(client)].map(([k, v]) => [k, String(v)])), ...(dogId ? { dogId } : {}) }));
+
+    client.addEventListener("submit", (ev) => {
+      ev.preventDefault();
+      const fd = new FormData(client), get = (k: string) => text(fd, k);
+      void attempt(async () => {
+        savedDog = await data.saveClientForm({
+          owner_name: get("owner_name") ?? "", owner_phone: get("owner_phone") ?? "", owner_email: get("owner_email"),
+          dog: { species: fd.get("species") === "gatto" ? "gatto" : "cane", name: get("name") ?? "", breed: get("breed"), birth_year: num(fd, "birth_year"), weight_kg: num(fd, "weight_kg"),
+            coat: get("coat"), health_notes: get("health_notes"), allergies: get("allergies"), behaviour: get("behaviour") },
+          consent: $<HTMLInputElement>("#consent").checked, signed_name: get("owner_name") ?? "", signature: pad.value(),
+          consent_version: old() ? `${CONSENT_VERSION}+${OLD_VERSION}` : CONSENT_VERSION,
+        }, dogId);
+        dogId = knownYear = null;
+        draft.clear();
+        client.reset();
+        pad.clear();
+        showOld();
+        client.hidden = true;
+        $("#thanks").hidden = false;
+        $("#unlock").hidden = false;
+        scrollTo(0, 0);
+      });
+    });
+    $("#another").addEventListener("click", () => { $("#thanks").hidden = $("#unlock").hidden = true; client.hidden = false; scrollTo(0, 0); });
+
+    $("#staff").addEventListener("click", () => {
+      // Nobody has the iPad yet (no code chosen): just go back.
+      if (!locked()) { location.replace(href("/")); return; }
+      $("#unlock").hidden = false; $("#unlock").scrollIntoView({ block: "center" }); code.focus();
+    });
+    $("#unlock").addEventListener("submit", (ev) => {
+      ev.preventDefault();
+      void attempt(async () => {
+        const right = (await data.getSettings()).pin === code.value;
+        code.value = "";
+        if (!right) throw new Error("Codice sbagliato.");
+        unlock();
+        location.replace(savedDog ? href(`/cani/scheda/?id=${encodeURIComponent(savedDog)}`) : href("/"));
+      });
+    });
+
+    void attempt(async () => {
+      if ((await data.getSettings()).pin) { start(); return; }
+      const setPin = $<HTMLFormElement>("#set-pin");
+      setPin.hidden = false;
+      setPin.addEventListener("submit", (ev) => {
+        ev.preventDefault();
+        void attempt(async () => { await data.saveSettings({ ...(await data.getSettings()), pin: $<HTMLInputElement>("#new-pin").value }); setPin.hidden = true; say(""); start(); });
+      });
+    });
+  </script>
+</AppLayout>

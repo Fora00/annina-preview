@@ -24,7 +24,6 @@ import AppLayout from "../../layouts/AppLayout.astro";
   </form>
 
   <script>
-    import { requireStaff } from "../../lib/guard";
     import { mode, supabase } from "../../lib/supabase";
     import { $, say } from "../../lib/ui";
     import { attempt } from "../../lib/views";
@@ -35,9 +34,12 @@ import AppLayout from "../../layouts/AppLayout.astro";
         say("Modalità demo: non serve accedere, quindi non c'è una password da impostare.");
         return;
       }
-      await requireStaff();
       const { data } = await supabase.auth.getUser();
-      const email = data.user?.email ?? "";
+      if (!data.user) {
+        $("#password-form").remove();
+        throw new Error("Per cambiare la password serve internet. Se sei connessa, tocca «Esci» in Altro e rientra: le schede restano qui.");
+      }
+      const email = data.user.email ?? "";
       $<HTMLInputElement>("#username").value = email;
       $("#who").textContent = email ? `Account: ${email}` : "";
       if (new URLSearchParams(location.search).has("benvenuta")) {

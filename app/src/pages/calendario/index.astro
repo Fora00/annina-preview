@@ -1,0 +1,105 @@
+---
+/** Her calendar, "tipo Google Calendar" (Annina, 30/12/2026): week or month, only on this iPad. */
+import AppLayout from "../../layouts/AppLayout.astro";
+const base = import.meta.env.BASE_URL.replace(/\/$/, "");
+---
+
+<AppLayout title="Calendario" active="calendario">
+  <a slot="actions" class="btn" href={`${base}/appuntamenti/nuovo/?from=calendario`}>+ Appuntamento</a>
+  <div class="cal-bar">
+    <h2 id="cal-title" aria-live="polite"></h2>
+    <div class="row">
+      <button id="view" class="btn secondary small" type="button"></button>
+      <button id="now" class="btn secondary small" type="button">Oggi</button>
+      <button id="prev" class="btn secondary small" type="button" aria-label="Indietro">‹</button>
+      <button id="next" class="btn secondary small" type="button" aria-label="Avanti">›</button>
+    </div>
+  </div>
+  <div id="cal"></div>
+  <p id="cal-hint" class="muted" style="margin-top:.5rem"></p>
+  <div id="picked" style="margin-top:1rem"></div>
+
+  <script>
+    import { addDays, hoursFor, monday, monthDays, place } from "../../lib/calendar";
+    import { data } from "../../lib/data";
+    import type { AppointmentRow } from "../../lib/types";
+    import { $, el, fmtTime, href, localDay, render, say } from "../../lib/ui";
+    import { appointmentItem, attempt, knowBox } from "../../lib/views";
+
+    const HOUR = 56; // px: half an hour is a target a finger can hit
+    const params = new URLSearchParams(location.search);
+    const asked = new Date(`${params.get("d")}T00:00:00`);
+    let day = Number.isNaN(asked.getTime()) ? addDays(new Date(), 0) : asked;
+    let month = params.get("v") === "mese";
+    let picked: string | null = null;
+
+    const f = (o: Intl.DateTimeFormatOptions) => (d: Date) => new Intl.DateTimeFormat("it-IT", o).format(d);
+    const weekday = f({ weekday: "short" }), monthName = f({ month: "long", year: "numeric" }), shortDay = f({ day: "numeric", month: "short" }), longDay = f({ weekday: "long", day: "numeric", month: "long" });
+    const nameOf = (a: AppointmentRow) => a.dog_name ?? a.title;
+
+    function week(rows: AppointmentRow[], days: Date[]) {
+      const perDay = days.map((d) => place(rows.filter((a) => localDay(new Date(a.starts_at)) === localDay(d))));
+      const [from, to] = hoursFor(perDay.flat()), today = localDay(new Date());
+      const hours = Array.from({ length: to - from }, (_, i) => from + i);
+      const column = (d: Date, i: number) => {
+        const col = el("div", { class: "cal-day", style: `height:${(to - from) * HOUR}px;--hour:${HOUR}px` },
+          ...perDay[i]!.map((p) => {
+            const b = el("button", {
+              type: "button", class: `cal-appt${p.item.status === "done" ? " done" : ""}`, "aria-label": `${nameOf(p.item)}, ${longDay(d)}, ore ${fmtTime(p.item.starts_at)}`,
+              style: `top:${(p.start / 60 - from) * HOUR}px;height:${Math.max(26, ((p.end - p.start) / 60) * HOUR - 2)}px;left:${(p.lane / p.lanes) * 100}%;width:${100 / p.lanes}%`,
+            }, el("strong", {}, nameOf(p.item)), el("span", {}, fmtTime(p.item.starts_at)));
+            b.addEventListener("click", (ev) => { ev.stopPropagation(); picked = p.item.id; void attempt(() => show(true)); });
+            return b;
+          }));
+        // A tap on a free half hour books it; with a keyboard there is "+ Appuntamento".
+        col.addEventListener("click", (ev) => {
+          const half = Math.floor((ev.clientY - col.getBoundingClientRect().top) / (HOUR / 2)), min = from * 60 + half * 30;
+          const time = `${String(Math.floor(min / 60)).padStart(2, "0")}:${String(min % 60).padStart(2, "0")}`;
+          location.href = href(`/appuntamenti/nuovo/?from=calendario&when=${localDay(d)}T${time}`);
+        });
+        return col;
+      };
+      return el("div", { class: "cal-scroll" }, el("div", { class: "cal-week" },
+        el("span", {}), ...days.map((d) => el("div", { class: `cal-head${localDay(d) === today ? " today" : ""}` }, weekday(d), el("strong", {}, String(d.getDate())))),
+        el("div", { class: "cal-hours" }, ...hours.map((h) => el("span", { style: `height:${HOUR}px` }, `${h}:00`))),
+        ...days.map(column)));
+    }
+
+    function monthGrid(rows: AppointmentRow[], days: Date[]) {
+      const today = localDay(new Date());
+      return el("div", { class: "cal-month" },
+        ...days.slice(0, 7).map((d) => el("div", { class: "cal-head" }, weekday(d))),
+        ...days.map((d) => {
+          const mine = rows.filter((a) => localDay(new Date(a.starts_at)) === localDay(d));
+          const cell = el("button", { type: "button", class: `cal-cell${localDay(d) === today ? " today" : ""}${d.getMonth() === day.getMonth() ? "" : " other"}`, "aria-label": `${longDay(d)}: ${mine.length === 1 ? "1 appuntamento" : `${mine.length} appuntamenti`}` },
+            el("strong", {}, String(d.getDate())),
+            ...mine.slice(0, 3).map((a) => el("span", {}, `${fmtTime(a.starts_at)} ${nameOf(a)}`)),
+            mine.length > 3 ? el("span", {}, `+ altri ${mine.length - 3}`) : null);
+          cell.addEventListener("click", () => { day = d; month = false; picked = null; void attempt(() => show()); });
+          return cell;
+        }));
+    }
+
+    async function show(scroll = false) {
+      const days = month ? monthDays(day) : Array.from({ length: 7 }, (_, i) => addDays(monday(day), i));
+      const rows = await data.listAppointments(days[0]!.toISOString(), addDays(days.at(-1)!, 1).toISOString());
+      $("#cal-title").textContent = month ? monthName(day) : `${shortDay(days[0]!)} – ${shortDay(days[6]!)} ${days[6]!.getFullYear()}`;
+      $("#view").textContent = month ? "Settimana" : "Mese";
+      $("#cal-hint").textContent = month ? "Tocca un giorno per aprire la sua settimana." : "Tocca un'ora libera per fissare un appuntamento, un nome per aprirlo.";
+      history.replaceState(null, "", `?d=${localDay(day)}${month ? "&v=mese" : ""}`);
+      render($("#cal"), month ? monthGrid(rows, days) : week(rows, days));
+      const one = rows.find((a) => a.id === picked);
+      const dog = one?.dog_id ? await data.getDog(one.dog_id) : null;
+      const box = $("#picked");
+      render(box, one ? el("ul", { class: "list" }, appointmentItem(one, { reload: show, bufferMin: (await data.getSettings()).bufferMin, withDay: true, know: dog ? knowBox(dog) : null })) : null);
+      if (one && scroll) box.scrollIntoView({ block: "center" });
+    }
+
+    const move = (n: number) => { day = month ? new Date(day.getFullYear(), day.getMonth() + n, 1) : addDays(day, n * 7); picked = null; void attempt(() => show()); };
+    $("#prev").addEventListener("click", () => move(-1));
+    $("#next").addEventListener("click", () => move(1));
+    $("#now").addEventListener("click", () => { day = addDays(new Date(), 0); picked = null; void attempt(() => show()); });
+    $("#view").addEventListener("click", () => { month = !month; picked = null; void attempt(() => show()); });
+    void attempt(async () => { await show(); if (params.has("aggiunto")) say("Appuntamento aggiunto."); });
+  </script>
+</AppLayout>

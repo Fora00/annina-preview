@@ -4,20 +4,16 @@ import Container from "@factory/design-system/components/Container.astro";
 import { site } from "../site.config.ts";
 import { i18n } from "../i18n/dictionaries.ts";
 import { url } from "../lib/path.ts";
-import { loadContacts, loadPrices } from "../lib/studio.ts";
+import { contact } from "../contact.ts";
 
 const t = i18n.useTranslations("it");
 const year = new Date().getFullYear();
 
-const contact = await loadContacts();
-const hasPrices = (await loadPrices()).rows.length > 0;
-
 const links = [
   { href: url("/#servizi"), label: t("nav.services") },
   { href: url("/#chi-sono"), label: t("nav.about") },
-  ...(hasPrices ? [{ href: url("/#prezzi"), label: t("nav.prices") }] : []),
+  { href: url("/#prezzi"), label: t("nav.prices") },
   { href: url("/#come-funziona"), label: t("nav.how") },
-  { href: url("/prenota/"), label: t("nav.book") },
 ];
 ---
 
@@ -32,20 +28,19 @@ const links = [
       {(contact.address || contact.hours || contact.maps) && <div>
         <p class="font-semibold">{t("contact.title")}</p>
         {contact.address && <p class="mt-2 whitespace-pre-line text-ink-muted">{contact.address}</p>}
-        {contact.hours && <p class="mt-2 whitespace-pre-line text-ink-muted">{contact.hours}{contact.example && " (esempio)"}</p>}
+        {contact.hours && <p class="mt-2 whitespace-pre-line text-ink-muted">{contact.hours}</p>}
         {contact.maps && <a href={contact.maps} class="inline-block py-1.5 text-accent">{t("contact.maps")}</a>}
       </div>}
-      {(contact.whatsapp || contact.phone || contact.email || contact.instagram) && <div>
+      {(contact.whatsapp || contact.phone || contact.instagram) && <div>
         <p class="font-semibold">{t("nav.contact")}</p>
         <ul class="mt-2 list-none p-0">
           {contact.whatsapp && <li><a href={contact.whatsapp} class="inline-block py-1.5 text-accent">{t("contact.whatsapp")}</a></li>}
           {contact.phone && <li><a href={contact.phone.href} class="inline-block py-1.5 text-accent">{t("contact.phone")} {contact.phone.text}</a></li>}
-          {contact.email && <li>{contact.example ? <span class="inline-block py-1.5 text-ink-muted">{t("contact.emailOff")}</span> : <a href={contact.email.href} class="inline-block py-1.5 text-accent">{t("contact.email")}</a>}</li>}
           {contact.instagram && <li><a href={contact.instagram} class="inline-block py-1.5 text-accent">{t("contact.instagram")}</a></li>}
         </ul>
       </div>}
     </div>
     <div class="mt-6 sm:hidden"><ThemeToggle label={t("nav.darkTheme")} storageKey="baubau-theme" class="size-11 rounded-full border border-line bg-transparent text-ink-muted hover:text-accent hover:border-accent" /></div>
-    <p class="mt-8 text-sm text-ink-muted">© {year} {site.name} · {t("footer.vat")} · <a href={url("/privacy/")} class="inline-block py-1.5 text-ink-muted">{t("footer.privacy")}</a> · <a href={url("/app/")} rel="nofollow" class="inline-block py-1.5 text-ink-muted">{t("footer.staff")}</a></p>
+    <p class="mt-8 text-sm text-ink-muted">© {year} {site.name} · {t("footer.vat")} · <a href={url("/privacy/")} class="inline-block py-1.5 text-ink-muted">{t("footer.privacy")}</a></p>
   </Container>
 </footer>

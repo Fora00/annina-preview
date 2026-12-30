@@ -20,7 +20,7 @@ import { randomBytes, randomUUID } from "node:crypto";
 import { MAX_BODY_BYTES, validate } from "../supabase/functions/_shared/validate.ts";
 import { intakeCheck, intakeFields, requestCheck, requestFields, sameRequest } from "../supabase/functions/_shared/specs.ts";
 import { buildFeed } from "../supabase/functions/_shared/ics-feed.ts";
-import { REFUSED } from "../../app/src/lib/data-errors.ts";
+import { REFUSED } from "./data-errors.ts";
 import { holidaysToAdd } from "../supabase/functions/_shared/holidays.ts";
 import { correctContacts } from "../supabase/functions/_shared/client-contacts.ts";
 import { NO_CONTACTS, checkContacts, checkListino } from "../supabase/functions/_shared/studio-info.ts";
@@ -81,7 +81,7 @@ const checkedOrThrow = (checked) => { if (!checked.ok) throw new Error(checked.e
 
 const byId = (list, id) => list.find((x) => x.id === id) ?? null;
 const ownerOf = (dog) => (dog ? byId(state.owners, dog.owner_id) : null);
-/** The CHECKs of migration 1 a person can run into (app/src/lib/data-errors.ts has the sentences). */
+/** The CHECKs of migration 1 a person can run into (data-errors.ts has the sentences). */
 const given = (v) => v !== null && v !== undefined && v !== "";
 const yearOk = (v) => !given(v) || (Number.isInteger(Number(v)) && v >= 1990 && v <= 2100);
 const weightOk = (v) => !given(v) || (Number(v) > 0 && Number(v) < 1000);

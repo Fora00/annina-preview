@@ -11,11 +11,10 @@ import { defineSiteConfig } from "@factory/common";
 export const site = defineSiteConfig({
   name: "BauBau Barber",
   siteUrl: "https://baubaubarber.example",
-  // PLACEHOLDER (2026-11-05), 110–160 characters on purpose: it is the meta description of
-  // every page without its own, and the summary line of llms.txt. "Cani" is an assumption
-  // until Annina says whether she takes cats too (plan/SEO-GEO.md). Rovereto: her flyer, 2026-12-24. Home meta, llms.txt and JSON-LD all use it.
+  // 110–160 characters on purpose: the meta description of every page without its own, and the
+  // summary line of llms.txt (plan/SEO-GEO.md).
   description:
-    "BauBau Barber è uno studio di toelettatura per cani a Rovereto (Trento), su appuntamento: bagno, taglio e trattamenti per la pelle, con attenzione a ogni cane.",
+    "BauBau Barber è uno studio di toelettatura per cani e gatti a Rovereto (Trento), su appuntamento: bagno, taglio, ritocchi, asilo per cani e foto.",
 
   locales: {
     default: "it",

@@ -1,5 +1,5 @@
 {
-  "_note": "TUTTO IL TESTO QUI È INVENTATO (2026-11-04): segnaposto finché Annina non fornisce i suoi testi, prezzi e orari. Non pubblicare prima di averlo sostituito.",
+  "_note": "Prezzi, servizi e contatti sono veri (content.ts, contact.ts). Ancora da approvare da Annina: il titolo della home e il testo «Chi sono», segnati con PreviewNote.",
   "nav": {
     "skip": "Vai al contenuto",
     "home": "Home",
@@ -9,26 +9,35 @@
     "contact": "Contatti",
     "book": "Prenota",
     "about": "Chi sono",
-    "whatsapp": "WhatsApp",
     "sections": "Sezioni",
     "darkTheme": "Tema scuro"
   },
   "home": {
     "tagline": "Toelettatura & cura per animali",
     "title": "Il bagno che il tuo cane si merita",
-    "lead": "BauBau Barber è uno studio di toelettatura per cani, su appuntamento: bagno, taglio e coccole con calma, e attenzione a pelle sensibile, cuore ed età.",
-    "area": "Toelettatura per cani a Rovereto",
-    "cta": "Prenota un appuntamento",
+    "lead": "BauBau Barber è uno studio di toelettatura per cani e gatti, su appuntamento: bagno, taglio e coccole con calma, e attenzione a pelle sensibile, cuore ed età.",
+    "area": "Toelettatura per cani e gatti a Rovereto",
+    "cta": "Prenota su WhatsApp",
     "ctaSecondary": "Guarda i servizi"
   },
   "services": {
     "title": "Servizi",
-    "lead": "Ogni cane è diverso: scegliamo insieme cosa serve al suo pelo e alla sua pelle."
+    "lead": "Dal bagno al ritocco veloce, per cani e gatti. E poi l'asilo e le foto."
   },
   "prices": {
     "title": "Prezzi",
-    "lead": "Indicativi: il prezzo finale dipende dal pelo e dalle condizioni del cane.",
-    "note": "Prezzi di esempio, da confermare."
+    "lead": "I prezzi sono «a partire da», tranne quelli dell'asilo. Tariffa di riferimento: 55 € l'ora.",
+    "size": "Taglia",
+    "from": "a partire da",
+    "bath": "Bagno",
+    "cut": "Bagno e taglio",
+    "touchUps": "Ritocchi",
+    "cats": "Gatti",
+    "daycare": "Asilo cani",
+    "photos": "Shooting fotografico",
+    "photosText": "Prezzo da concordare: scrivi ad Annina cosa hai in mente.",
+    "variation": "Il prezzo può variare per condizioni particolari: nodi, cani mordaci o molto agitati, parassiti, cani fuori taglia.",
+    "taxi": "Pet taxi: da valutare in caso di necessità."
   },
   "how": {
     "title": "Come funziona"
@@ -37,8 +46,6 @@
     "title": "Dove siamo",
     "lead": "Riceviamo su appuntamento.",
     "whatsapp": "Scrivici su WhatsApp",
-    "email": "Scrivici una email",
-    "emailOff": "Email: presto attiva",
     "reply": "Risponde Annina, appena ha le mani libere.",
     "maps": "Apri in Google Maps",
     "phone": "Chiama",
@@ -46,101 +53,10 @@
   },
   "footer": {
     "vat": "P. IVA 02794200226",
-    "staff": "Area riservata",
     "privacy": "Privacy"
-  },
-  "book": {
-    "title": "Prenota un appuntamento",
-    "lead": "Compila il modulo: ti rispondiamo per confermare giorno e orario. Ci si organizza di solito qualche settimana prima.",
-    "name": "Il tuo nome",
-    "phone": "Telefono (anche WhatsApp)",
-    "email": "Email",
-    "dog": "Nome del cane",
-    "breed": "Razza (facoltativa)",
-    "service": "Di cosa ha bisogno?",
-    "serviceUnsure": "Non so, consigliami tu",
-    "days": "Giorni e orari che ti vanno bene",
-    "message": "Altro che dobbiamo sapere",
-    "submit": "Invia la richiesta",
-    "privacy": "Usiamo questi dati solo per rispondere alla tua richiesta.",
-    "fallback": "Se non vedi la conferma, scrivici su WhatsApp.",
-    "calendar": {
-      "pickDay": "Scegli il giorno",
-      "pickTime": "Orari liberi",
-      "prev": "Mese precedente",
-      "next": "Mese successivo",
-      "slotOne": "orario libero",
-      "slotMany": "orari liberi",
-      "unavailable": "non disponibile",
-      "chosen": "Hai scelto:",
-      "pickError": "Scegli un giorno e un orario dal calendario.",
-      "none": "Al momento non ci sono giorni liberi nel calendario: scrivi qui sotto quando preferiresti venire.",
-      "duration": "Durata prevista:",
-      "noDays": "Per questa razza non ci sono giorni liberi nel calendario: scegline un'altra o scrivici.",
-      "slotGone": "L'orario che avevi scelto non è più disponibile per questa durata: scegline un altro.",
-      "breedLabel": "Razza del tuo cane",
-      "breedPlaceholder": "Scegli la razza",
-      "breedOther": "Altra razza o non so",
-      "hourShort": "h",
-      "minuteShort": "min"
-    },
-    "firstTime": "È la prima volta?",
-    "firstTimeLink": "Compila la scheda del tuo cane",
-    "emailHint": "Ti scriviamo qui per confermare l'appuntamento.",
-    "emailHintOff": "Facoltativa. Per ora la conferma arriva su WhatsApp o per telefono: controlla che il numero sia giusto.",
-    "slotTaken": "L'orario che avevi scelto è appena stato richiesto da qualcun altro. Scegline un altro dal calendario: i tuoi dati sono qui sotto da compilare di nuovo."
-  },
-  "thanks": {
-    "title": "Grazie!",
-    "lead": "Abbiamo ricevuto quello che ci hai inviato. L'appuntamento è fissato solo dopo la nostra conferma.",
-    "back": "Torna alla home",
-    "record": "Non hai ancora compilato la scheda del tuo cane? Compilala ora"
-  },
-  "form": {
-    "error": "Non siamo riusciti a inviare i dati. Controlla i campi obbligatori e riprova, oppure scrivici su WhatsApp.",
-    "emailPattern": "Scrivi l'indirizzo completo, per esempio nome@esempio.it",
-    "errorNoWhatsapp": "Non siamo riusciti a inviare i dati. Controlla i campi obbligatori e riprova."
-  },
-  "intake": {
-    "title": "La scheda del tuo cane",
-    "lead": "Compilala una volta, prima della prima visita: aiuta Annina a conoscere il tuo cane e a trattarlo come merita. Bastano pochi minuti.",
-    "required": "I campi con * sono obbligatori.",
-    "you": "I tuoi dati",
-    "ownerName": "Nome e cognome",
-    "ownerPhone": "Telefono (anche WhatsApp)",
-    "ownerEmail": "Email",
-    "dog": "Il tuo cane",
-    "dogName": "Nome del cane",
-    "breed": "Razza (facoltativa)",
-    "birthYear": "Anno di nascita",
-    "birthYearHint": "Anche approssimativo.",
-    "weight": "Peso in kg",
-    "weightHint": "Anche approssimativo.",
-    "coat": "Tipo di pelo",
-    "coatHint": "Per esempio: corto, lungo, perde molto pelo.",
-    "health": "Salute e carattere",
-    "healthNotes": "Problemi di salute",
-    "healthHint": "Pelle, cuore, età, interventi, cure in corso… Scrivi tutto quello che pensi sia utile sapere.",
-    "allergies": "Allergie",
-    "behaviour": "Carattere",
-    "behaviourHint": "Paure, il phon, i morsi, cosa lo rilassa…",
-    "consentTitle": "Consenso",
-    "consentExample": "Testo di esempio: da far rivedere prima della pubblicazione.",
-    "consentCheck": "Ho letto e accetto quanto scritto sopra.",
-    "signedName": "Per firmare, scrivi il tuo nome e cognome",
-    "submit": "Invia la scheda",
-    "privacy": "Usiamo questi dati solo per gestire gli appuntamenti e conoscere il tuo cane.",
-    "ownerEmailHintOff": "Facoltativa. Per ora ti rispondiamo su WhatsApp o per telefono: controlla che il numero sia giusto.",
-    "ownerEmailHint": "Ti scriviamo qui per confermare e per mandarti una copia di quello che hai firmato."
   },
   "faq": {
     "title": "Domande frequenti"
-  },
-  "remember": {
-    "label": "Ricorda i dati base su questo dispositivo",
-    "note": "Nome, contatti e dati base del cane restano solo nel tuo browser, per non riscriverli la prossima volta. Salute, allergie e consenso no: li scrivi ogni volta.",
-    "forget": "Dimentica i miei dati",
-    "forgotten": "Fatto: i dati salvati su questo dispositivo sono stati cancellati."
   },
   "about": {
     "title": "Ciao, sono Annina",
@@ -150,13 +66,12 @@
   },
   "record": {
     "title": "Il tuo cane ha la sua scheda",
-    "lead": "La compili una volta sola, in pochi minuti. Da lì in poi Annina sa già di cosa ha bisogno.",
-    "cta": "Compila la scheda",
+    "lead": "La compili una volta sola, in studio, in pochi minuti. Da lì in poi Annina sa già di cosa ha bisogno.",
     "sample": "Esempio di scheda"
   },
   "closing": {
     "title": "Ci vediamo in vasca?",
-    "text": "Scegli un giorno e un orario liberi: Annina ti conferma l'appuntamento."
+    "text": "Scrivi ad Annina: vi mettete d'accordo su giorno e ora."
   },
   "gallery": {
     "title": "Prima e dopo",

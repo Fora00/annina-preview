@@ -2,18 +2,18 @@
 import AppLayout from "../../../layouts/AppLayout.astro";
 ---
 
-<AppLayout title="Scheda del cane" active="cani">
-  <p><a href="../" class="muted">← Tutti i cani</a></p>
+<AppLayout title="Scheda" active="cani">
+  <p><a href="../" class="muted">← Tutti</a></p>
   <div id="dog" style="margin-top:1rem"></div>
 
   <script>
-    import { requireStaff } from "../../../lib/guard";
+    import { signatureSvg } from "../../../lib/signature";
     import { data } from "../../../lib/data";
-    import { $, el, fmtFull, num, say, text } from "../../../lib/ui";
+    import { savePdf } from "../../../lib/backup";
+    import { $, button, confirmDialog, el, fmtFull, localDay, num, say, text } from "../../../lib/ui";
     import { appointmentItem, attempt, field, knowBox, redraw, saved } from "../../../lib/views";
     import { href, telUrl, whatsappUrl } from "../../../lib/ui";
     import type { AppointmentRow, DogDetail } from "../../../lib/types";
-    import { showFlash } from "../../../lib/mail";
 
     let bufferMin = 0;
 
@@ -47,8 +47,8 @@ import AppLayout from "../../../layouts/AppLayout.astro";
         d.consents.length > 0
           ? el("ul", { class: "list" }, ...d.consents.map((c) =>
               el("li", { class: "card" }, el("strong", {}, c.signed_name),
-                el("span", { class: "muted" }, ` · ${fmtFull(c.signed_at)} · ${c.source === "paper" ? "su carta" : "dal modulo online"}`))))
-          : el("p", { class: "card warn" }, "Nessun consenso firmato per questo cane.");
+                el("span", { class: "muted" }, ` · ${fmtFull(c.signed_at)} · ${c.source === "paper" ? "su carta" : "sull'iPad"}`), c.signature ? signatureSvg(c.signature, `Firma di ${c.signed_name}`) : null)))
+          : el("p", { class: "card warn" }, "Nessun consenso firmato.");
       const paper = el("form", { class: "row", style: "justify-content:flex-start;margin-top:.75rem" },
         el("div", { class: "field" }, el("label", { for: "paper-name" }, "Consenso firmato su carta da"),
           el("input", { id: "paper-name", name: "name", class: "input", required: true })),
@@ -62,8 +62,8 @@ import AppLayout from "../../../layouts/AppLayout.astro";
       /* the health file */
       // Folded, because on a phone it was three screens long; each summary shows what is written inside.
       const form = el("form", { class: "card", novalidate: true },
-        fold("dog", "Il cane", [dog.breed, dog.birth_year ? `nato nel ${dog.birth_year}` : null, dog.weight_kg ? `${dog.weight_kg} kg` : null, dog.coat],
-          field("name", "Nome del cane", dog.name, { required: true }),
+        fold("dog", dog.species === "gatto" ? "Il gatto" : "Il cane", [dog.breed, dog.birth_year ? `nato nel ${dog.birth_year}` : null, dog.weight_kg ? `${dog.weight_kg} kg` : null, dog.coat],
+          field("name", "Nome", dog.name, { required: true }),
           field("breed", "Razza", dog.breed),
           field("birth_year", "Anno di nascita", dog.birth_year, { type: "number" }),
           field("weight_kg", "Peso (kg)", dog.weight_kg, { type: "number", step: "0.1" }),
@@ -92,7 +92,7 @@ import AppLayout from "../../../layouts/AppLayout.astro";
         const fd = new FormData(form);
         void attempt(async () => {
           const name = text(fd, "name");
-          if (!name) throw new Error("Il cane ha bisogno di un nome.");
+          if (!name) throw new Error("Manca il nome.");
           const ownerName = text(fd, "owner_name");
           await data.saveDog(
             dog.id,
@@ -108,7 +108,7 @@ import AppLayout from "../../../layouts/AppLayout.astro";
       });
 
       /* visits */
-      const today = new Date().toISOString().slice(0, 10);
+      const today = localDay(new Date());
       const visitForm = el("form", { class: "grid-form" },
         field("visited_on", "Giorno", today, { type: "date", required: true }),
         field("service", "Servizio", null),
@@ -146,11 +146,13 @@ import AppLayout from "../../../layouts/AppLayout.astro";
         el("div", { class: "row actions" },
           el("a", { class: "btn", href: href(`/appuntamenti/nuovo/?dog=${encodeURIComponent(dog.id)}`) }, "Fissa appuntamento"),
           owner?.phone ? el("a", { class: "btn secondary", href: telUrl(owner.phone) }, "Chiama") : null,
-          owner?.phone ? el("a", { class: "btn secondary", href: whatsappUrl(owner.phone), target: "_blank", rel: "noopener" }, "WhatsApp") : null),
+          owner?.phone ? el("a", { class: "btn secondary", href: whatsappUrl(owner.phone), target: "_blank", rel: "noopener" }, "WhatsApp") : null,
+          button("PDF", () => void attempt(async () => { if (await savePdf(dog.id)) say("PDF pronto."); }), "secondary")),
         owner?.name || owner?.phone ? el("p", { class: "muted", style: "margin-top:.5rem" }, [owner?.name, owner?.phone].filter(Boolean).join(" · ")) : null,
         // The same "Da sapere" as on Oggi; the missing consent has its own warning just below.
         knowBox(d, { consent: false }),
-        d.consents.length === 0 ? section("Consenso", consentBox, paper) : null,
+        d.consents.length === 0 ? section("Consenso", consentBox,
+          el("p", { style: "margin-top:.75rem" }, el("a", { class: "btn", href: href(`/cliente/?dog=${encodeURIComponent(dog.id)}`) }, "Fai compilare la scheda al cliente")), paper) : null,
         section("Scheda", form),
         section("Prossimi appuntamenti", upcoming.length
           ? el("ul", { class: "list" }, ...upcoming.reverse().map((a) => appointmentItem(
@@ -159,19 +161,26 @@ import AppLayout from "../../../layouts/AppLayout.astro";
           : el("p", { class: "muted" }, "Nessun appuntamento in programma.")),
         section("Storico visite", visitBox, visits),
         d.consents.length > 0 ? section("Consenso", consentBox) : null,
+        section("Elimina", el("p", { class: "muted" }, "Se il cliente chiede di cancellare i suoi dati, o la scheda è un doppione."),
+          button("Elimina questa scheda", () => void attempt(async () => {
+            const yes = await confirmDialog(`Eliminare la scheda di ${dog.name}?`, { confirmLabel: "Sì, elimina", cancelLabel: "No",
+              detail: "Spariscono anche visite, appuntamenti e consenso. Le copie di sicurezza già fatte la contengono ancora." });
+            if (!yes) return;
+            await data.deleteDog(dog.id);
+            location.href = href("/cani/");
+          }), "danger")),
       ];
     }
 
     async function load() {
       const id = new URLSearchParams(location.search).get("id");
-      if (!id) throw new Error("Cane non indicato.");
-      bufferMin = await data.getAvailabilitySettings().then((x) => x.bufferMin).catch(() => 0);
+      if (!id) throw new Error("Scheda non indicata.");
+      bufferMin = (await data.getSettings()).bufferMin;
       const detail = await data.getDog(id);
-      if (!detail) throw new Error("Cane non trovato.");
+      if (!detail) throw new Error("Scheda non trovata.");
       redraw($("#dog"), ...view(detail, load));
-      showFlash(); // e.g. what happened to the confirmation email after accepting a request
     }
 
-    void attempt(async () => { await requireStaff(); await load(); });
+    void attempt(async () => { await load(); });
   </script>
 </AppLayout>

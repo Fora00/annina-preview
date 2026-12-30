@@ -2,8 +2,8 @@
 import AppLayout from "../../layouts/AppLayout.astro";
 ---
 
-<AppLayout title="Accesso" plain>
-  <p class="muted" id="intro">Entra con email e password. Primo accesso o password dimenticata? Ricevi un'email di accesso.</p>
+<AppLayout title="Accesso" entrance>
+  <p class="muted" id="intro">Serve internet solo adesso: da qui in poi questo dispositivo resta abilitato, anche senza connessione. Entra con email e password. Primo accesso o password dimenticata? Ricevi un'email di accesso.</p>
   <form id="login" class="card" style="max-width:24rem;margin-top:1rem">
     <div class="field">
       <label for="email">Email</label>
@@ -28,6 +28,7 @@ import AppLayout from "../../layouts/AppLayout.astro";
   </form>
 
   <script>
+    import { admit } from "../../lib/access";
     import { configured, mode, problem, supabase } from "../../lib/supabase";
     import { $, href, say } from "../../lib/ui";
     import { attempt } from "../../lib/views";
@@ -35,14 +36,11 @@ import AppLayout from "../../layouts/AppLayout.astro";
     // Back from an OLD email link (before codes) that no longer works: Supabase puts the reason in
     // the hash (#error=access_denied&error_code=otp_expired…). Each new email
     // cancels the previous link, and a link lasts one hour.
+    const fromLink = /access_token=/.test(location.hash);
     const hash = new URLSearchParams(location.hash.slice(1));
     if (hash.get("error")) {
       say("Questo link di accesso non è più valido: ogni nuova email annulla quella prima, e un link dura un'ora. Usa l'ultima email ricevuta, oppure chiedine una nuova.", true);
       history.replaceState(null, "", location.pathname + location.search);
-    }
-
-    if (new URLSearchParams(location.search).has("negato")) {
-      say("Questo indirizzo non ha accesso all'area riservata.", true);
     }
 
     const email = () => $<HTMLInputElement>("#email").value.trim().toLowerCase();
@@ -57,14 +55,13 @@ import AppLayout from "../../layouts/AppLayout.astro";
       $("#intro").hidden = true;
       say(problem ?? "Area riservata non configurata.", true);
     } else {
-      // Already signed in on this browser (the session is kept in localStorage
-      // and refreshed by supabase-js): go straight to the dashboard. `?negato`
-      // means the guard just signed a non-staff account out — stay here then.
-      if (!new URLSearchParams(location.search).has("negato")) {
-        void supabase.auth.getSession().then(({ data }) => {
-          if (data.session) location.replace(href("/"));
-        });
-      }
+      // A session is already here: she tapped the email link (then a password is next), or signed in before.
+      void attempt(async () => {
+        const { data } = await supabase.auth.getSession();
+        if (!data.session) return;
+        await admit();
+        location.replace(href(fromLink ? "/account/?benvenuta=1" : "/"));
+      });
 
       // Email + password: no email is sent, so no mailer rate limit. The
       // password is set once from /account/ after a first sign-in by link; the
@@ -76,9 +73,11 @@ import AppLayout from "../../layouts/AppLayout.astro";
           if (!password) throw new Error("Scrivi la password, oppure usa «Inviami un'email di accesso».");
           const { error } = await supabase.auth.signInWithPassword({ email: email(), password });
           if (error) {
+            if (!error.status) throw new Error("Per il primo accesso serve internet: controlla la connessione e riprova.");
             if (error.status === 429) throw new Error("Troppi tentativi: aspetta qualche minuto e riprova.");
             throw new Error("Email o password non corretti. Se non hai ancora una password, usa «Inviami un'email di accesso».");
           }
+          await admit();
           location.replace(href("/"));
         });
       });
@@ -103,7 +102,7 @@ import AppLayout from "../../layouts/AppLayout.astro";
               throw new Error("Troppe email di accesso in poco tempo: aspetta un po' (fino a un'ora) e riprova. Se hai già ricevuto un'email, usa la più recente.");
             }
             if (/signups not allowed|user not found/i.test(error.message)) {
-              throw new Error("Questo indirizzo non ha accesso all'area riservata.");
+              throw new Error("Questo indirizzo non ha accesso all'app.");
             }
             throw new Error("Non è stato possibile inviare l'email. Controlla l'indirizzo e riprova.");
           }
@@ -126,6 +125,7 @@ import AppLayout from "../../layouts/AppLayout.astro";
           const { error } = await supabase.auth.verifyOtp({ email: email(), token, type: "email" });
           if (error) throw new Error("Codice non valido o scaduto: controlla di usare l'ultimo ricevuto, oppure chiedine uno nuovo.");
           // First time in: suggest a password so the next sign-in needs no email.
+          await admit();
           location.replace(href("/account/?benvenuta=1"));
         });
       });

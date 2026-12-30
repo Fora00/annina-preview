@@ -1,5 +1,6 @@
 import { attempt, button, confirmDialog, el, field, fmtDuration, fmtFull, fmtTime, friendlyError, localDay, num, render, say, telUrl, text, toLocalInput, whatsappUrl } from "./ui";
 import { findConflicts } from "@factory/common/app";
+import { needsOldNotice } from "./consent";
 import { data } from "./data";
 import { href } from "./ui";
 import type { AppointmentRow, DogDetail } from "./types";
@@ -90,6 +91,7 @@ export interface ItemOptions {
  */
 export function knowBox(d: DogDetail, { consent = true } = {}): HTMLElement | null {
   const missing = consent && d.consents.length === 0;
+  const old = !missing && d.consents.length > 0 && needsOldNotice(d.dog.birth_year, d.consents);
   const last = [...d.visits].sort((a, b) => b.visited_on.localeCompare(a.visited_on)).find((v) => v.notes || v.products_used);
   const lines: [string, string | null | undefined][] = [
     ["Allergie", d.dog.allergies],
@@ -98,11 +100,12 @@ export function knowBox(d: DogDetail, { consent = true } = {}): HTMLElement | nu
     [last ? `Ultima volta (${new Date(`${last.visited_on}T12:00:00`).toLocaleDateString("it-IT", { day: "numeric", month: "short" })})` : "", last ? [last.notes, last.products_used].filter(Boolean).join(" · ") : null],
   ];
   const shown = lines.filter(([, v]) => v && v.trim());
-  if (shown.length === 0 && !missing) return null;
+  if (shown.length === 0 && !missing && !old) return null;
   return el("div", { class: "know" },
     el("p", { class: "font-semibold" }, "Da sapere"),
     ...shown.map(([k, v]) => el("p", {}, el("span", { class: "muted" }, `${k}: `), v!.trim())),
-    missing ? el("p", {}, el("strong", {}, "Manca il consenso firmato.")) : null);
+    missing ? el("p", {}, el("strong", {}, "Manca il consenso firmato.")) : null,
+    old ? el("p", {}, el("strong", {}, "È anziano: manca l'informativa firmata.")) : null);
 }
 
 /**
@@ -171,7 +174,7 @@ export function appointmentItem(a: AppointmentRow, opts: ItemOptions) {
             await data.addVisit(a.dog_id, { visited_on: localDay(new Date(a.starts_at)), service: null, products_used: null, notes: note, price_eur: null });
           } catch (e) {
             // The appointment IS done; only the note is missing. Say so, and keep what she wrote on screen.
-            say(`Segnato come fatto, ma la nota non è stata salvata: ${friendlyError(e)} Aggiungila dalla scheda del cane.`, true);
+            say(`Segnato come fatto, ma la nota non è stata salvata: ${friendlyError(e)} Aggiungila dalla scheda.`, true);
             return;
           }
         }

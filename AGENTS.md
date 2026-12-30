@@ -4,15 +4,15 @@ A standalone repo: one friend's project (public site, private app, backend),
 built from the **website factory**. Everything needed to install, check and build
 is inside this folder. Git repo `Fora00/annina-preview` (public): every push to `main`
 builds site + app with GitHub Actions (`.github/workflows/pages.yml`) and publishes
-https://fora00.github.io/annina-preview/ — the name stays until the live Supabase
-project (SITE_URL, auth redirects, CORS) is moved to a new URL.
+https://fora00.github.io/annina-preview/ — the app's
+data is tied to this address: changing it means copy + restore on her iPad.
 
 | Folder | What |
 |---|---|
 | `site/` | Public Astro site (package `annina`). |
-| `app/` | Private app (package `annina-app`). |
-| `backend/` | Supabase migrations/functions + the local mock (package `annina-backend`). |
-| `e2e/` | Browser tests (real Chrome). Still wired to the factory's demo scripts — see plan/ROADMAP.md. |
+| `app/` | Annina's app (package `annina-app`): offline PWA on her iPad, data in IndexedDB; Supabase only signs a device in, once (2026-12-30). |
+| `backend/` | Mostly RETIRED 2026-12-30: only Auth + the `staff` table are in use (the app's sign-in). The rest serves its own tests and `pnpm demo`, which serves files through it. |
+| `e2e/` | Browser tests (real Chrome) on a mock build: `pnpm test:e2e`. `pnpm demo` serves the same build to look at. |
 | `vendor/` | **Copied from the factory by `pnpm sync annina` — never edit here.** `@factory/common`, `@factory/design-system`, `tsconfig.base.json`, the factory's CONVENTIONS and DECISIONS. |
 | `plan/` | This project's memory between sessions: ROADMAP, RESUME, BRIEF, DECISIONS. State, not docs. **Git-ignored** (notes about the client stay local). |
 
@@ -25,7 +25,7 @@ project (SITE_URL, auth redirects, CORS) is moved to a new URL.
 ## Commands
 
 `pnpm install` · `pnpm dev` / `pnpm dev:app` · `pnpm check` · `pnpm test` · `pnpm build` ·
-`pnpm --filter annina-backend check:functions` (Deno) · `pnpm vendor:check` · `pnpm a11y` (after a build). pnpm only, never npm/yarn.
+`pnpm --filter annina-backend check:functions` (Deno) · `pnpm sb …` (Supabase CLI as Annina's account — never plain `supabase`) · `pnpm golive` (conditions for going live) · `pnpm vendor:check` · `pnpm a11y` (after a build). pnpm only, never npm/yarn.
 
 ## Shared code
 

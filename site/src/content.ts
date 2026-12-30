@@ -1,31 +1,17 @@
 import type { ImageMetadata } from "astro";
 
 /**
- * PLACEHOLDER lists, all invented (2026-11-04) — see `_note` in i18n/it.json.
- * They live here, not in the dictionary, because dictionaries hold strings only
- * (`astro check` rejects arrays). Italian-only until an English build exists.
+ * Lists the pages and llms.txt share. They live here, not in the dictionary, because dictionaries
+ * hold strings only (`astro check` rejects arrays). Services and prices are REAL: Annina's own price
+ * list (PDF, 2026-12-30). The descriptions are ours, and say nothing the list does not.
  */
 export const services = [
-  {
-    "icon": "bath",
-    "title": "Bagno e asciugatura",
-    "text": "Shampoo adatto al tipo di pelo, risciacquo accurato e asciugatura delicata."
-  },
-  {
-    "icon": "scissors",
-    "title": "Taglio e rifinitura",
-    "text": "Toelettatura su misura per razza e stagione, dal taglio igienico alla rifinitura completa."
-  },
-  {
-    "icon": "drop",
-    "title": "Trattamenti per la pelle",
-    "text": "Shampoo dermatologici e trattamenti per cani con pelle delicata o problemi cutanei."
-  },
-  {
-    "icon": "paw",
-    "title": "Unghie, orecchie, igiene",
-    "text": "Taglio unghie, pulizia delle orecchie e cura dei piccoli dettagli che fanno stare bene."
-  }
+  { icon: "bath", title: "Bagno", text: "Per ogni taglia, a pelo raso, medio o lungo." },
+  { icon: "scissors", title: "Bagno e taglio", text: "Interamente a forbice, oppure con macchinetta e rifinitura a forbice." },
+  { icon: "paw", title: "Ritocchi", text: "Unghie, orecchie, zampe e testa, shampoo, antiparassitario." },
+  { icon: "cat", title: "Anche i gatti", text: "Bagno, tosatura e spazzolatura." },
+  { icon: "ball", title: "Asilo cani", text: "Porta il tuo cane a fare nuove amicizie senza sensi di colpa. Niente più divani distrutti, ciabatte scomparse o occhioni tristi sulla porta." },
+  { icon: "camera", title: "Shooting fotografico", text: "Per il tuo migliore amico, per te insieme a lui o per tutta la famiglia. Anche per chi lascia i peli sul divano." },
 ] as const;
 
 /** Real: from the studio's own flyer (2026-12-24). The home shows it up to and including `day`. */
@@ -35,30 +21,44 @@ export const opening = {
   text: "Inaugurazione sabato 9 gennaio 2027, dalle 16 in poi.",
 } as const;
 
-export interface PriceRow { size: string; example: string | null; price: string }
-
-/** INVENTED. Real prices come from the app (src/lib/studio.ts); these fill a preview until then, marked as examples. */
-export const examplePrices: readonly PriceRow[] = [
-  { size: "Taglia piccola", example: "fino a 10 kg", price: "da 30 €" },
-  { size: "Taglia media", example: "10–25 kg", price: "da 40 €" },
-  { size: "Taglia grande", example: "oltre 25 kg", price: "da 50 €" },
-];
+/**
+ * Annina's price list, whole euros. Every price is "a partire da", except the daycare ones.
+ * To change one: edit it here and push. Home and llms.txt both read this.
+ */
+export const prices = {
+  hourly: 55,
+  coats: ["Pelo raso", "Pelo medio", "Pelo lungo"],
+  bath: [
+    { size: "Taglia piccola", from: [25, 30, 35] },
+    { size: "Taglia media", from: [35, 45, 55] },
+    { size: "Taglia grande", from: [45, 55, 65] },
+    { size: "Taglia gigante", from: [60, 70, 80] },
+  ],
+  cuts: ["Interamente a forbice", "Macchinetta e rifinitura a forbice"],
+  cut: [
+    { size: "Taglia piccola", from: [60, 50] },
+    { size: "Taglia media", from: [75, 60] },
+    { size: "Taglia grande", from: [90, 70] },
+    { size: "Taglia gigante", from: [100, 85] },
+  ],
+  touchUps: { from: 5, items: ["Taglio unghie", "Pulizia orecchie", "Sistemazione zampe e testa", "Shampoo", "Antiparassitario"] },
+  cats: [
+    { name: "Bagno", from: 40 },
+    { name: "Tosatura", from: 30 },
+    { name: "Bagno e tosatura", from: 50 },
+    { name: "Spazzolatura", from: 35 },
+  ],
+  daycare: [
+    { name: "Prima ora", price: "15 €" },
+    { name: "Ore successive", price: "10 € l'ora" },
+    { name: "Giornata", price: "50 €" },
+  ],
+} as const;
 
 export const steps = [
-  {
-    "title": "Scrivici",
-    "href": "/prenota/",
-    "text": "Scegli un giorno e un orario liberi, meglio con qualche settimana di anticipo."
-  },
-  {
-    "title": "Compila la scheda",
-    "href": "/scheda/",
-    "text": "La prima volta raccogliamo le esigenze del tuo cane: pelle, salute, carattere."
-  },
-  {
-    "title": "Porta il tuo cane",
-    "text": "Sappiamo già come trattarlo. Ti aspettiamo e, a fine seduta, lo ritrovi pulito e felice."
-  }
+  { title: "Scrivi su WhatsApp", text: "Basta un messaggio: Annina ti risponde e fissate insieme giorno e ora." },
+  { title: "Compila la scheda in studio", text: "Solo la prima volta, sul tablet di Annina: pelle, salute, carattere." },
+  { title: "Al resto pensa Annina", text: "Sa già come trattarlo. A fine seduta lo ritrovi pulito e felice." },
 ] as const;
 
 /** Why the dog's record is worth filling in: said as care, not paperwork. PLACEHOLDER (2026-12-22). */
@@ -85,51 +85,17 @@ export const sampleRecord = [
 export const gallery: { dog: string; breed?: string; before: ImageMetadata; after: ImageMetadata }[] = [];
 
 /**
- * Frequently asked questions — PLACEHOLDER (2026-11-05), written only from what the
- * site and the booking flow actually do. Deliberately absent until Annina supplies
- * them: price, how long a visit takes, the cancellation rule. One source: the page
- * renders it and llms.txt lists it. No FAQPage JSON-LD on purpose: Google no longer
- * shows FAQ rich results, so the markup would earn nothing (plan/SEO-GEO.md).
+ * Frequently asked questions, written from Annina's price list and from how booking works (WhatsApp,
+ * record filled in at the studio). Absent until she supplies them: how long a visit takes, the
+ * cancellation rule. One source: the page renders it and llms.txt lists it. No FAQPage JSON-LD on
+ * purpose: Google no longer shows FAQ rich results (plan/SEO-GEO.md).
  */
 export const faq = [
-  {
-    question: "Come prenoto un appuntamento?",
-    answer:
-      "Dalla pagina Prenota scegli un giorno e un orario liberi e compili il modulo. Annina conferma la richiesta: l'appuntamento è fissato solo dopo la sua conferma.",
-  },
-  {
-    question: "Perché devo compilare la scheda del mio cane?",
-    answer:
-      "La scheda serve ad Annina per conoscere il tuo cane prima della prima visita: salute, pelle, carattere e allergie. Così può trattarlo come merita, tenendo conto di quello che serve a lui.",
-  },
-  {
-    question: "Devo compilare la scheda a ogni visita?",
-    answer:
-      "No, la scheda si compila una sola volta. Alle visite successive Annina ritrova le informazioni sul tuo cane, per esempio quale shampoo gli faceva bene.",
-  },
-  {
-    question: "Quali informazioni servono per prenotare?",
-    answer:
-      "Il tuo nome e un telefono, il nome del cane e, se vuoi, email, razza e tipo di servizio.",
-  },
-  {
-    question: "Il mio cane è agitato o ha paura: posso portarlo?",
-    answer:
-      "Scrivilo nella scheda, alla voce Carattere, o nel messaggio quando prenoti: cosa lo spaventa e cosa lo calma. Annina lo legge prima di confermare e, se serve, ti contatta per capire come organizzarsi.",
-  },
-  {
-    question: "Il mio cane è anziano o ha problemi di salute: cosa devo dire?",
-    answer:
-      "Tutto quello che pensi sia utile: cuore, articolazioni, interventi, farmaci. Nella scheda c'è uno spazio apposta. Se hai un dubbio sulla sua salute, chiedi prima al veterinario.",
-  },
-  {
-    question: "Ha la pelle delicata o usa uno shampoo particolare?",
-    answer:
-      "Indicalo nella scheda insieme alle allergie. Se il veterinario ha consigliato un prodotto, scrivi il nome: Annina lo tiene annotato anche per le volte successive.",
-  },
-  {
-    question: "È un cucciolo, alla sua prima toelettatura: come funziona?",
-    answer:
-      "Prenota come per gli altri cani e scrivi nel messaggio che è la prima volta e quanti mesi ha: Annina ti dice se è il momento giusto e come prepararlo.",
-  },
+  { question: "Come prenoto un appuntamento?", answer: "Scrivi ad Annina su WhatsApp: vi mettete d'accordo lì su giorno e ora." },
+  { question: "Perché i prezzi sono «a partire da»?", answer: "Perché dipendono dall'animale: nodi, parassiti, cani mordaci o molto agitati e cani fuori taglia possono richiedere più lavoro. La tariffa di riferimento è di 55 € l'ora." },
+  { question: "Perché serve la scheda del mio cane?", answer: "Perché Annina lo conosca prima di iniziare: salute, pelle, carattere e allergie. La compili una volta sola, in studio; alle visite successive ritrova le sue informazioni, per esempio quale shampoo gli faceva bene." },
+  { question: "Il mio cane è agitato o ha paura: posso portarlo?", answer: "Dillo ad Annina quando le scrivi: cosa lo spaventa e cosa lo calma. Così potete capire insieme come organizzarvi." },
+  { question: "Il mio cane è anziano o ha problemi di salute: cosa devo dire?", answer: "Tutto quello che pensi sia utile: cuore, articolazioni, interventi, farmaci. Nella scheda c'è uno spazio apposta. Se hai un dubbio sulla sua salute, chiedi prima al veterinario." },
+  { question: "Fate anche i gatti?", answer: "Sì: bagno, tosatura e spazzolatura." },
+  { question: "Non riesco a portarlo in studio: c'è un pet taxi?", answer: "Si valuta in caso di necessità: chiedilo ad Annina su WhatsApp." },
 ] as const;
