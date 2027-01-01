@@ -1,6 +1,6 @@
 {
-  "factory": "fa36fc029945",
-  "syncedAt": "2026-12-30T15:27:53.281Z",
+  "factory": "2961a6914ad2",
+  "syncedAt": "2027-01-01T20:50:03.143Z",
   "files": {
     "common/package.json": "5253c01cd8a021568f32678237bee2bbdfead354c2a387d4f09aadce7282357d",
     "common/src/ai/index.ts": "aeb0cbb9bd72108dfd8843d1078b445a7cb1c8983d74f0ac48289f6b6b68ff7e",
@@ -68,7 +68,7 @@
     "design-system/tsconfig.json": "c133c16d6b27d54c913fc9c41547edb61c0c0c57940f4320aa197d9802755245",
     "tsconfig.base.json": "048695c1bdd53e160077cf5e5caac5b1c12d7d3a30cee3b109d022ff1223c40e",
     "plan/CONVENTIONS.md": "98a475052ced92f641921c2a6f10c8bf2962c436f78bde2f75538f05eed9b610",
-    "plan/DECISIONS.md": "5e3cc0b29c19862875c36b8e90688fdf01b61efd3bb2cd90b9e5625cfcd60b03",
+    "plan/DECISIONS.md": "3003ca3f3000026577eecb12ed904398ce3a90eb067fd0fd903758f023474b35",
     "scripts/_vendor.mjs": "b7ab5740c42b948a779056a5937f241f0f2aae6002d872d27b45b1e6a50243b9",
     "scripts/vendor-check.mjs": "4d3db5be9fa6c0a11929cdf02f0fb391ecca5ebcac75acead1500def8180fdb2",
     "scripts/vendor-sync.mjs": "3b9bddb7a96736efb67c607b6f4b872d4ba50004300342018eada44f6359c95e",
