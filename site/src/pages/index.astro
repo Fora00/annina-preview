@@ -24,7 +24,7 @@ const tables = [
   { title: t("prices.bath"), columns: prices.coats, rows: prices.bath },
   { title: t("prices.cut"), columns: prices.cuts, rows: prices.cut },
 ];
-/** Gone by itself after the day: the site is rebuilt every night. */
+/** After the day the address takes its place by itself: the site is rebuilt every night. */
 const showOpening = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Rome" }).format(new Date()) <= opening.day;
 ---
 
@@ -42,7 +42,14 @@ const showOpening = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Rome" }
               <Button href={contact.whatsapp} size="lg" external>{t("home.cta")}</Button>
               <Button href="#servizi" variant="secondary" size="lg">{t("home.ctaSecondary")}</Button>
             </Stack>
-            {showOpening && <p class="rounded-lg border border-line bg-surface-raised px-4 py-3 text-pretty text-ink"><strong>{opening.title}</strong><br />{opening.text}</p>}
+            {showOpening ? (
+              <div class="poster mt-4 max-w-sm border-2 border-bubble-line bg-surface-raised px-5 pt-6 pb-4 shadow-lift">
+                <p class="font-hand text-2xl/tight text-balance">{opening.title}</p>
+                <p class="mt-2 text-pretty">{opening.text}</p>
+              </div>
+            ) : contact.address && (
+              <p><strong>{contact.address}</strong><br />{t("home.byAppointment")}</p>
+            )}
           </Stack>
             <Image
               src={dog}
@@ -66,14 +73,17 @@ const showOpening = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Rome" }
             <Heading level={2}>{t("services.title")}</Heading>
             <p class="max-w-reading text-ink-muted text-pretty">{t("services.lead")}</p>
           </Stack>
-          <ul class="grid list-none gap-5 p-0 sm:grid-cols-2 lg:grid-cols-3">
+          <ul class="grid list-none gap-3 p-0 sm:grid-cols-2 sm:gap-5 lg:grid-cols-3">
             {
               services.map((item) => (
                 <li>
-                  <Card as="div" class="lift h-full">
+                  {/* On a phone a compact row, icon beside the text; a card from 640 px up. */}
+                  <Card as="div" padding="none" class="lift flex h-full items-start gap-4 p-4 sm:block sm:p-6">
                     <ServiceIcon name={item.icon} />
-                    <Heading level={3} size="md" class="mt-4">{item.title}</Heading>
-                    <p class="mt-2 text-ink-muted text-pretty">{item.text}</p>
+                    <div>
+                      <Heading level={3} size="md" class="sm:mt-4">{item.title}</Heading>
+                      <p class="mt-1 text-ink-muted text-pretty sm:mt-2">{item.text}</p>
+                    </div>
                   </Card>
                 </li>
               ))
@@ -83,18 +93,17 @@ const showOpening = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Rome" }
       </Container>
     </Section>
 
-    <Section space="md" tone="muted" id="chi-sono">
-      <Container>
-        <div class="grid items-center gap-10 md:grid-cols-[auto_1fr]">
-            <Image src={dog} alt={t("about.photoAlt")} width={300} height={276} class="mx-auto h-auto w-56 md:w-72" />
-          <Stack gap="md" align="start">
-            <Heading level={2}>{t("about.title")}</Heading>
-              <div class="grid max-w-reading gap-4">
-                <p class="text-lg text-pretty">{t("about.lead")}</p>
-                <p class="text-ink-muted text-pretty">{t("about.text")}</p>
-              </div>
-          </Stack>
-        </div>
+    {/* Words only until there is a photo of her: the dog is already in the hero. */}
+    <Section space="md" tone="muted" class="relative overflow-hidden" id="chi-sono">
+      <Bubbles set="about" />
+      <Container class="relative">
+        <Stack gap="md" align="start">
+          <Heading level={2}>{t("about.title")}</Heading>
+          <div class="grid max-w-[46rem] gap-4">
+            <p class="text-xl/relaxed text-pretty sm:text-2xl/relaxed">{t("about.lead")}</p>
+            <p class="text-ink-muted text-pretty sm:text-lg/relaxed">{t("about.text")}</p>
+          </div>
+        </Stack>
       </Container>
     </Section>
 
@@ -141,7 +150,7 @@ const showOpening = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Rome" }
           </Stack>
           <div class="grid gap-5 lg:grid-cols-2">
             {tables.map((table) => (
-              <Card as="div">
+              <Card as="div" padding="none" class="p-4 sm:p-6">
                 <table class="w-full border-collapse text-center">
                   <caption class="pb-3 text-left font-hand text-3xl/tight">{table.title}</caption>
                   <thead>
@@ -153,8 +162,8 @@ const showOpening = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Rome" }
                   <tbody>
                     {table.rows.map((row) => (
                       <tr class="border-t border-line-strong">
-                        <th scope="row" class="py-3 pr-2 text-left font-semibold">{row.size}</th>
-                        {row.from.map((n) => <td class="px-1 py-3 font-hand text-2xl/none text-accent"><span class="sr-only">{t("prices.from")} </span>{n}&nbsp;€</td>)}
+                        <th scope="row" class="py-2 pr-2 text-left sm:py-3 font-semibold">{row.size}</th>
+                        {row.from.map((n) => <td class="px-1 py-2 font-hand sm:py-3 text-2xl/none text-accent"><span class="sr-only">{t("prices.from")} </span>{n}&nbsp;€</td>)}
                       </tr>
                     ))}
                   </tbody>
@@ -162,24 +171,24 @@ const showOpening = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Rome" }
               </Card>
             ))}
           </div>
-          <div class="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
-            <Card as="div" class="h-full">
+          <div class="grid gap-3 sm:grid-cols-2 sm:gap-5 lg:grid-cols-4">
+            <Card as="div" padding="none" class="h-full p-4 sm:p-6">
               <Heading level={3} size="md">{t("prices.touchUps")}</Heading>
               <p class="mt-1">{t("prices.from")} <span class="font-hand text-2xl/none text-accent">{prices.touchUps.from}&nbsp;€</span></p>
-              <ul class="mt-3 grid list-none gap-1 p-0 text-ink-muted">{prices.touchUps.items.map((i) => <li>{i}</li>)}</ul>
+              <ul class="in-line mt-1 grid list-none gap-1 p-0 text-ink-muted sm:mt-3">{prices.touchUps.items.map((i) => <li>{i}</li>)}</ul>
             </Card>
-            <Card as="div" class="h-full">
+            <Card as="div" padding="none" class="h-full p-4 sm:p-6">
               <Heading level={3} size="md">{t("prices.cats")}</Heading>
-              <dl class="mt-3 grid gap-2">{prices.cats.map((r) => <div class="flex items-baseline justify-between gap-3"><dt>{r.name}</dt><dd class="m-0 shrink-0 font-hand text-2xl/none text-accent"><span class="sr-only">{t("prices.from")} </span>{r.from}&nbsp;€</dd></div>)}</dl>
+              <dl class="mt-2 grid gap-1 sm:mt-3 sm:gap-2">{prices.cats.map((r) => <div class="flex items-baseline justify-between gap-3"><dt>{r.name}</dt><dd class="m-0 shrink-0 font-hand text-2xl/none text-accent"><span class="sr-only">{t("prices.from")} </span>{r.from}&nbsp;€</dd></div>)}</dl>
             </Card>
-            <Card as="div" class="h-full">
+            <Card as="div" padding="none" class="h-full p-4 sm:p-6">
               <Heading level={3} size="md">{t("prices.daycare")}</Heading>
-              <dl class="mt-3 grid gap-2">{prices.daycare.map((r) => <div class="flex items-baseline justify-between gap-3"><dt>{r.name}</dt><dd class="m-0 shrink-0 font-hand text-2xl/none text-accent">{r.price}</dd></div>)}</dl>
+              <dl class="mt-2 grid gap-1 sm:mt-3 sm:gap-2">{prices.daycare.map((r) => <div class="flex items-baseline justify-between gap-3"><dt>{r.name}</dt><dd class="m-0 shrink-0 font-hand text-2xl/none text-accent">{r.price}</dd></div>)}</dl>
             </Card>
-            <Card as="div" class="h-full">
+            <Card as="div" padding="none" class="h-full p-4 sm:p-6">
               <Heading level={3} size="md">{t("prices.photos")}</Heading>
-              <p class="mt-3 text-pretty">{t("prices.photosText")}</p>
-              <a href={contact.whatsapp} class="mt-2 inline-flex min-h-11 items-center font-semibold text-accent">{t("contact.whatsapp")}</a>
+              <p class="mt-1 text-pretty sm:mt-3">{t("prices.photosText")}</p>
+              <a href={contact.whatsapp} class="inline-flex min-h-11 items-center sm:mt-2 font-semibold text-accent">{t("contact.whatsapp")}</a>
             </Card>
           </div>
           <div class="grid max-w-reading gap-2 text-pretty">

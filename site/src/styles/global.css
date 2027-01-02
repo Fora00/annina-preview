@@ -89,6 +89,14 @@ html { scroll-padding-top: 5rem; }
     linear-gradient(215deg, var(--bubble-from) 25%, var(--bubble-to));
 }
 
+/* A short list read as one sentence on a phone ("a, b, c"), one per line from 640 px up. */
+@media (max-width: 39.99rem) {
+  .in-line { display: block; }
+  .in-line > li { display: inline; }
+  .in-line > li:not(:first-child) { text-transform: lowercase; }
+  .in-line > li:not(:last-child)::after { content: ", "; }
+}
+
 /* A foam edge at the bottom of a section, in the colour of the next one (--next). */
 .foam { position: relative; padding-bottom: calc(var(--foam-pad, 6rem) + 1.5rem); }
 .foam::after {
@@ -108,9 +116,10 @@ html { scroll-padding-top: 5rem; }
   .lift:hover { transform: translateY(-4px) rotate(-0.6deg); }
 }
 
-/* The page of a health booklet: ruled lines, held by a strip of tape. */
-.booklet { position: relative; transform: rotate(1.5deg); }
-.booklet::before {
+/* The page of a health booklet and the opening poster: paper held by a strip of tape. */
+.booklet, .poster { position: relative; transform: rotate(1.5deg); }
+.poster { transform: rotate(-1.5deg); }
+.booklet::before, .poster::before {
   content: ""; position: absolute; top: -0.8rem; left: 50%; width: 7rem; height: 1.6rem;
   transform: translateX(-50%) rotate(-3deg); background: var(--foam-ring); opacity: 0.85;
 }

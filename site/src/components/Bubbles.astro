@@ -4,7 +4,7 @@
  * 5 seconds, then still: no endless motion, WCAG 2.2.2) and not at all with "reduce motion".
  * The parent needs `relative overflow-hidden`.
  */
-interface Props { set?: "hero" | "quiet" | "band" }
+interface Props { set?: "hero" | "quiet" | "band" | "about" }
 const { set = "hero" } = Astro.props;
 // left %, top %, size rem, delay s, ring (the logo's green ones) or bubble
 const sets = {
@@ -13,6 +13,8 @@ const sets = {
   quiet: [[3, 20, 5, 0.2, 1], [8, 66, 2, 0.5, 0], [90, 16, 3, 0.1, 0], [95, 60, 5, 0.4, 1], [86, 76, 1.5, 0.7, 0]],
   // Beside the reading column only; the ones that would touch the text go on small screens.
   band: [[4, 14, 4, 0.2, 1], [12, 55, 2, 0.5, 0], [84, 12, 2.5, 0.1, 0], [92, 40, 5, 0.4, 1], [88, 70, 1.5, 0.7, 0]],
+  // Right of the text; on a phone only the first two, beside the title and in the corner.
+  about: [[84, 10, 3.25, 0.2, 0], [92, 88, 4, 0.4, 1], [76, 22, 7, 0.1, 0], [90, 48, 4, 0.5, 1], [74, 74, 2, 0.7, 0], [70, 12, 1.25, 0.6, 0]],
 } as const;
 ---
 
@@ -32,5 +34,6 @@ const sets = {
   @keyframes rise { from { transform: translateY(9rem) scale(0.4); opacity: 0; } }
   /* In one column the text is everywhere: only the ones beside the dog and in the corner stay. */
   @media (max-width: 48rem) { .hero > span:nth-child(-n + 7):not(:first-child) { display: none; } }
+  @media (max-width: 64rem) { .about > span:nth-child(n + 3) { display: none; } }
   @media (max-width: 64rem) { .band, .quiet { display: none; } }
 </style>

@@ -18,7 +18,8 @@
     "lead": "BauBau Barber è uno studio di toelettatura per cani e gatti, su appuntamento: bagno, taglio e coccole con calma, e attenzione a pelle sensibile, cuore ed età.",
     "area": "Toelettatura per cani e gatti a Rovereto",
     "cta": "Prenota su WhatsApp",
-    "ctaSecondary": "Guarda i servizi"
+    "ctaSecondary": "Guarda i servizi",
+    "byAppointment": "Su appuntamento"
   },
   "services": {
     "title": "Servizi",
@@ -61,8 +62,7 @@
   "about": {
     "title": "Ciao, sono Anna",
     "lead": "Mi occupo di toelettatura per cani, e lavoro su appuntamento per dedicare a ognuno il tempo che gli serve.",
-    "text": "Ogni cane arriva con la sua storia: la pelle delicata, il cuore, l'età, la paura del phon. Per questo prima di iniziare voglio conoscerlo, e ogni volta che torna riparto da quello che ho imparato.",
-    "photoAlt": "Il cane del logo di BauBau Barber nella sua bolla di sapone"
+    "text": "Ogni cane arriva con la sua storia: la pelle delicata, il cuore, l'età, la paura del phon. Per questo prima di iniziare voglio conoscerlo, e ogni volta che torna riparto da quello che ho imparato."
   },
   "record": {
     "title": "Il tuo cane ha la sua scheda",
